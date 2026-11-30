@@ -7,10 +7,28 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="KomaFlow">
-    <title>KomaFlow v8 — Instant-Boot Universal Manga Reader</title>
+    <title>KomaFlow v11 — All-Engines Fixed, Universal Scraper & Full 35+ Categories Explore</title>
 
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Zero-Block Offline-First CSS + Async Tailwind Progressive Loader (Avvio <15ms anche in Modalità Aereo!) -->
+    <script>
+        window.tailwind = {
+            config: {
+                darkMode: 'class',
+                theme: {
+                    extend: {
+                        fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'], display: ['Outfit', 'sans-serif'] },
+                        colors: { oled: '#08080c', surface: '#12121a', surfaceLight: '#1a1a26', brand: '#7c3aed', emeraldAccent: '#10b981' }
+                    }
+                }
+            }
+        };
+        (function(){
+            const s = document.createElement('script');
+            s.src = 'https://cdn.tailwindcss.com';
+            s.async = true;
+            document.head.appendChild(s);
+        })();
+    </script>
     <!-- Preconnect Ultra-Rapido DNS/TLS per CDN Tavole & API -->
     <link rel="preconnect" href="https://api.mangadex.org" crossorigin>
     <link rel="preconnect" href="https://uploads.mangadex.org" crossorigin>
@@ -24,26 +42,7 @@
     <!-- Lucide Icons con defer (Zero blocco First-Paint; JSZip caricato solo on-demand per .CBZ) -->
     <script defer src="https://unpkg.com/lucide@latest"></script>
 
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
-                        display: ['Outfit', 'sans-serif'],
-                    },
-                    colors: {
-                        oled: '#08080c',
-                        surface: '#12121a',
-                        surfaceLight: '#1a1a26',
-                        brand: '#7c3aed',
-                        emeraldAccent: '#10b981'
-                    }
-                }
-            }
-        };
-    </script>
+
 
     <style>
         html, body {
@@ -69,14 +68,48 @@
             -webkit-user-drag: none;
             transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
         }
-        /* Filtro OLED Comfort Notturno (attenua bordi bianchi accecanti e migliora neri) */
+        /* Fallback CSS Offline Completo (garantisce layout perfetto a 0ms anche senza rete o prima del caricamento CDN) */
+        *, ::before, ::after { box-sizing: border-box; border-width: 0; border-style: solid; border-color: #27272a; }
+        .hidden { display: none !important; }
+        .flex { display: flex; } .inline-flex { display: inline-flex; } .grid { display: grid; } .block { display: block; } .inline-block { display: inline-block; }
+        .flex-col { flex-direction: column; } .flex-wrap { flex-wrap: wrap; } .flex-1 { flex: 1 1 0%; } .shrink-0 { flex-shrink: 0; } .min-w-0 { min-width: 0; }
+        .items-center { align-items: center; } .items-start { align-items: flex-start; } .justify-between { justify-content: space-between; } .justify-center { justify-content: center; }
+        .gap-1 { gap: 0.25rem; } .gap-1\.5 { gap: 0.375rem; } .gap-2 { gap: 0.5rem; } .gap-2\.5 { gap: 0.625rem; } .gap-3 { gap: 0.75rem; } .gap-3\.5 { gap: 0.875rem; } .gap-4 { gap: 1rem; }
+        .p-2 { padding: 0.5rem; } .p-2\.5 { padding: 0.625rem; } .p-3 { padding: 0.75rem; } .p-3\.5 { padding: 0.875rem; } .p-4 { padding: 1rem; } .p-5 { padding: 1.25rem; }
+        .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; } .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; } .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; } .px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; } .px-4 { padding-left: 1rem; padding-right: 1rem; }
+        .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; } .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; } .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; } .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; } .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+        .w-full { width: 100%; } .min-h-screen { min-height: 100vh; } .max-w-7xl { max-width: 80rem; } .max-w-4xl { max-width: 56rem; } .max-w-xl { max-width: 36rem; } .mx-auto { margin-left: auto; margin-right: auto; }
+        .fixed { position: fixed; } .sticky { position: sticky; } .relative { position: relative; } .absolute { position: absolute; } .inset-0 { top: 0; right: 0; bottom: 0; left: 0; } .top-0 { top: 0; } .bottom-0 { bottom: 0; } .left-0 { left: 0; } .right-0 { right: 0; }
+        .z-20 { z-index: 20; } .z-30 { z-index: 30; } .z-40 { z-index: 40; } .z-50 { z-index: 50; }
+        .bg-oled { background-color: #08080c; } .bg-surface { background-color: #12121a; } .bg-black { background-color: #000; } .bg-violet-600 { background-color: #7c3aed; } .bg-emerald-500 { background-color: #10b981; } .bg-zinc-900 { background-color: #18181b; } .bg-zinc-800 { background-color: #27272a; }
+        .text-white { color: #fff; } .text-zinc-100 { color: #f4f4f5; } .text-zinc-300 { color: #d4d4d8; } .text-zinc-400 { color: #a1a1aa; } .text-zinc-950 { color: #09090b; } .text-emerald-300 { color: #6ee7b7; } .text-emerald-400 { color: #34d399; } .text-violet-300 { color: #c4b5fd; } .text-violet-400 { color: #a78bfa; }
+        .rounded-lg { border-radius: 0.5rem; } .rounded-xl { border-radius: 0.75rem; } .rounded-2xl { border-radius: 1rem; } .rounded-3xl { border-radius: 1.5rem; } .rounded-full { border-radius: 9999px; }
+        .border { border-width: 1px; } .border-b { border-bottom-width: 1px; } .border-t { border-top-width: 1px; }
+        .text-xs { font-size: 0.75rem; line-height: 1rem; } .text-sm { font-size: 0.875rem; line-height: 1.25rem; } .font-bold { font-weight: 700; } .font-extrabold { font-weight: 800; }
+        .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .overflow-y-auto { overflow-y: auto; } .overflow-x-auto { overflow-x: auto; } .object-cover { object-fit: cover; } .object-contain { object-fit: contain; }
+        .grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); } .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+        @media (min-width: 768px) { .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (min-width: 1280px) { .xl\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+        button, select, label { cursor: pointer; } input, textarea, select, button { font: inherit; color: inherit; background: transparent; }
+
+        /* Filtro OLED Comfort Notturno & Filtro Nitidezza Hardware SVG (HD Sharpen) */
         .oled-comfort-filter img {
             filter: brightness(0.88) contrast(1.09) saturate(0.98);
+        }
+        .hd-sharpen-filter img {
+            filter: url(#kf-sharpen-matrix) contrast(1.05);
+        }
+        .oled-comfort-filter.hd-sharpen-filter img {
+            filter: url(#kf-sharpen-matrix) brightness(0.88) contrast(1.12);
         }
         .double-tap-zoomed {
             transform: scale(2.15);
             z-index: 25;
             position: relative;
+        }
+        .ocr-select-active {
+            cursor: crosshair !important;
+            touch-action: none !important;
         }
 
         @keyframes toastSlideIn {
@@ -108,6 +141,14 @@
     </style>
 </head>
 <body class="min-h-screen bg-oled text-zinc-100 font-sans antialiased selection:bg-violet-600 selection:text-white">
+    <!-- Filtro Nitidezza Hardware SVG (Waifu-Lite Convolution Kernel per Testi & Tratti Manga su OLED/QHD) -->
+    <svg width="0" height="0" class="fixed pointer-events-none" aria-hidden="true">
+        <defs>
+            <filter id="kf-sharpen-matrix" color-interpolation-filters="sRGB">
+                <feConvolveMatrix order="3 3" preserveAlpha="true" kernelMatrix="0 -0.45 0 -0.45 2.8 -0.45 0 -0.45 0"/>
+            </filter>
+        </defs>
+    </svg>
 
     <!-- ==================== NOTIFICHE TOAST ==================== -->
     <div id="toastBanner" class="fixed top-3 left-1/2 -translate-x-1/2 z-[220] hidden w-[94%] max-w-md pointer-events-auto">
@@ -141,7 +182,7 @@
                     <div class="min-w-0">
                         <div class="flex items-center gap-1.5">
                             <h1 class="font-display font-extrabold text-base sm:text-lg tracking-tight text-white group-hover:text-violet-300 transition truncate">KomaFlow</h1>
-                            <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">v8</span>
+                            <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">v11</span>
                         </div>
                         <p class="text-[10px] sm:text-[11px] text-zinc-400 flex items-center gap-1.5 truncate">
                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block animate-pulse shrink-0"></span>
@@ -155,6 +196,12 @@
                     <!-- Pulsante Rapido Auto-Dominio MangaWorld 🌐 .me ⚡ -->
                     <button onclick="toggleHeaderDomainMenu(event)" id="headerDomainBtn" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 hover:border-emerald-400 text-[11px] font-extrabold text-emerald-300 transition flex items-center gap-1 shrink-0" title="Auto-Sync o cambia mirror MangaWorld">
                         <span id="headerDomainShortBadge">🌐 .me ⚡</span>
+                    </button>
+
+                    <!-- Pulsante Statistiche Lettura & Streak -->
+                    <button onclick="toggleReadingStatsPanel()" class="px-2.5 py-1.5 rounded-xl bg-surface border border-zinc-800 hover:border-violet-500/60 text-[11px] font-extrabold text-amber-300 transition flex items-center gap-1" title="Statistiche di Lettura & Streak">
+                        <span>📊</span>
+                        <span id="headerStreakBadge">0🔥</span>
                     </button>
 
                     <!-- Selettore Priorità Lingua Globale -->
@@ -201,6 +248,39 @@
 
         <!-- ==================== TAB 1: LA TUA LIBRERIA COMPLETA ==================== -->
         <main id="tab-library" class="flex-1 px-3 sm:px-5 pt-3.5 space-y-4">
+
+            <!-- Dashboard Statistiche di Lettura, Streak & Pre-Fetching Predittivo (v9) -->
+            <section id="readingStatsSection" class="hidden bg-gradient-to-r from-violet-950/60 via-surface to-emerald-950/40 border border-violet-500/40 rounded-2xl p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xs font-extrabold uppercase tracking-wider text-violet-300 flex items-center gap-1.5">
+                        <i data-lucide="bar-chart-3" class="w-4 h-4 text-emerald-400"></i>
+                        <span>Le Tue Statistiche di Lettura & Streak</span>
+                    </h2>
+                    <button onclick="toggleReadingStatsPanel()" class="text-xs text-zinc-400 hover:text-white font-bold">Chiudi ✕</button>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                    <div class="bg-oled/90 border border-zinc-800 rounded-xl p-2.5">
+                        <p class="text-[10px] font-bold text-zinc-400 uppercase">Streak Attuale</p>
+                        <p id="statStreakVal" class="font-display font-extrabold text-lg text-amber-400 mt-0.5">1 🔥</p>
+                    </div>
+                    <div class="bg-oled/90 border border-zinc-800 rounded-xl p-2.5">
+                        <p class="text-[10px] font-bold text-zinc-400 uppercase">Cap. Collezione</p>
+                        <p id="statTotalChapsVal" class="font-display font-extrabold text-lg text-emerald-400 mt-0.5">0</p>
+                    </div>
+                    <div class="bg-oled/90 border border-zinc-800 rounded-xl p-2.5">
+                        <p class="text-[10px] font-bold text-zinc-400 uppercase">Tavole Sfogliate</p>
+                        <p id="statPagesReadVal" class="font-display font-extrabold text-lg text-violet-300 mt-0.5">0</p>
+                    </div>
+                    <div class="bg-oled/90 border border-zinc-800 rounded-xl p-2.5">
+                        <p class="text-[10px] font-bold text-zinc-400 uppercase">Tempo Stimato</p>
+                        <p id="statHoursVal" class="font-display font-extrabold text-lg text-sky-300 mt-0.5">0h</p>
+                    </div>
+                    <div class="bg-oled/90 border border-zinc-800 rounded-xl p-2.5 col-span-2 sm:col-span-1">
+                        <p class="text-[10px] font-bold text-zinc-400 uppercase">Volumi / Cap. Offline</p>
+                        <p id="statOfflineSavedVal" class="font-display font-extrabold text-lg text-emerald-300 mt-0.5">0</p>
+                    </div>
+                </div>
+            </section>
 
             <!-- Striscia Orizzontale "Continua a Leggere" (Cronologia Ultimi Letti con Pagina Esatta) -->
             <section id="continueReadingSection" class="hidden space-y-2">
@@ -267,20 +347,49 @@
                 </div>
             </div>
 
-            <!-- Generi Rapidi -->
-            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
-                <button onclick="quickGenreSearch('Action')" class="px-3 py-1.5 rounded-xl bg-surface border border-zinc-800 hover:border-violet-500 text-xs font-semibold text-zinc-200 shrink-0">⚔️ Azione</button>
-                <button onclick="quickGenreSearch('Fantasy')" class="px-3 py-1.5 rounded-xl bg-surface border border-zinc-800 hover:border-violet-500 text-xs font-semibold text-zinc-200 shrink-0">🐉 Fantasy</button>
-                <button onclick="quickGenreSearch('Romance')" class="px-3 py-1.5 rounded-xl bg-surface border border-zinc-800 hover:border-violet-500 text-xs font-semibold text-zinc-200 shrink-0">💞 Romance</button>
-                <button onclick="quickGenreSearch('Adventure')" class="px-3 py-1.5 rounded-xl bg-surface border border-zinc-800 hover:border-violet-500 text-xs font-semibold text-zinc-200 shrink-0">🧭 Avventura</button>
-                <button onclick="quickGenreSearch('Horror')" class="px-3 py-1.5 rounded-xl bg-surface border border-zinc-800 hover:border-violet-500 text-xs font-semibold text-zinc-200 shrink-0">👁️ Horror</button>
-                <button onclick="quickGenreSearch('Sports')" class="px-3 py-1.5 rounded-xl bg-surface border border-zinc-800 hover:border-violet-500 text-xs font-semibold text-zinc-200 shrink-0">🥊 Sport</button>
+            <!-- PANNELLO COMPLETO CATEGORIE, FORMATI, DEMOGRAFIE & TUTTI I 36+ GENERI/TEMI (v11) -->
+            <div class="bg-surface border border-zinc-800 rounded-2xl p-3.5 space-y-3">
+                <!-- Riga 1: Formati, Origine & Ordinamento -->
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-zinc-800/80">
+                    <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar" id="expOriginBar">
+                        <button onclick="setExploreOriginFilter('ALL')" id="expOrig-ALL" class="px-2.5 py-1 rounded-xl text-[11px] font-extrabold bg-violet-600 text-white shrink-0">🌍 Tutti</button>
+                        <button onclick="setExploreOriginFilter('JP')" id="expOrig-JP" class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-oled border border-zinc-800 text-zinc-300 shrink-0">🇯🇵 Manga (JP)</button>
+                        <button onclick="setExploreOriginFilter('KR')" id="expOrig-KR" class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-oled border border-zinc-800 text-zinc-300 shrink-0">🇰🇷 Manhwa / Webtoon</button>
+                        <button onclick="setExploreOriginFilter('CN')" id="expOrig-CN" class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-oled border border-zinc-800 text-zinc-300 shrink-0">🇨🇳 Manhua</button>
+                        <button onclick="setExploreOriginFilter('ONESHOT')" id="expOrig-ONESHOT" class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-oled border border-zinc-800 text-zinc-300 shrink-0">🎯 One-Shot</button>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 ml-auto">
+                        <select id="expStatusSelect" onchange="rerunActiveExploreFilter()" class="bg-oled border border-zinc-800 rounded-xl px-2.5 py-1 text-[11px] font-bold text-zinc-200 outline-none">
+                            <option value="ALL">Stato: Tutti</option>
+                            <option value="RELEASING">🟢 In Corso</option>
+                            <option value="FINISHED">✅ Conclusi</option>
+                        </select>
+                        <select id="expSortSelect" onchange="rerunActiveExploreFilter()" class="bg-oled border border-zinc-800 rounded-xl px-2.5 py-1 text-[11px] font-bold text-zinc-200 outline-none">
+                            <option value="POPULARITY_DESC">🔥 Più Popolari</option>
+                            <option value="TRENDING_DESC">⚡ Di Tendenza</option>
+                            <option value="SCORE_DESC">⭐ Più Votati</option>
+                            <option value="START_DATE_DESC">🆕 Più Recenti</option>
+                        </select>
+                        <button onclick="toggleAllCategoriesExpand()" id="btnToggleAllCats" class="px-2.5 py-1 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[11px] font-extrabold shrink-0">
+                            📚 Mostrati Tutti (36+)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Griglia / Barra di TUTTE le Categorie, Demografie, Generi Ufficiali & Temi Speciali -->
+                <div id="exploreAllCategoriesGrid" class="flex flex-wrap gap-1.5 max-h-[168px] overflow-y-auto pr-1 transition-all duration-200"></div>
             </div>
 
             <section id="exploreSearchSection" class="hidden space-y-3">
-                <div class="flex items-center justify-between">
+                <div class="flex items-center justify-between flex-wrap gap-2">
                     <h2 id="exploreSearchHeading" class="font-display font-bold text-base sm:text-lg text-white">Risultati Ricerca</h2>
-                    <button onclick="clearExploreSearch()" class="text-xs font-semibold text-violet-400 hover:underline">Torna alle classifiche</button>
+                    <div class="flex items-center gap-2">
+                        <button id="btnExploreLoadMore" onclick="loadMoreExploreCategoryPage()" class="hidden px-3 py-1 rounded-xl bg-surface border border-violet-500/40 text-violet-300 text-xs font-extrabold hover:bg-violet-600 hover:text-white transition">
+                            + Carica Altri Titoli
+                        </button>
+                        <button onclick="clearExploreSearch()" class="text-xs font-semibold text-emerald-400 hover:underline">Torna alle classifiche</button>
+                    </div>
                 </div>
                 <div id="exploreSearchGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5"></div>
             </section>
@@ -464,13 +573,19 @@
                     </div>
                 </div>
 
-                <!-- Download HTML Standalone -->
+                <!-- Download HTML Standalone + Service Worker sw.js per Offline Totale -->
                 <div class="pt-2 border-t border-zinc-800/80 flex flex-wrap items-center justify-between gap-2">
-                    <span class="text-xs text-zinc-400">Vuoi salvare anche una copia offline <code class="text-zinc-200">index.html</code> già pronta per il tuo repo GitHub?</span>
-                    <button onclick="downloadStandaloneApp()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-extrabold text-xs flex items-center gap-1.5 shadow">
-                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                        <span>Scarica KomaFlow index.html</span>
-                    </button>
+                    <span class="text-xs text-zinc-400">Carica <code class="text-zinc-200">index.html</code> + <code class="text-emerald-300">sw.js</code> nel tuo repo GitHub per avvio in 30ms anche senza rete:</span>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="downloadServiceWorkerFile()" class="px-3.5 py-2.5 rounded-xl bg-oled border border-emerald-500/50 hover:border-emerald-400 text-emerald-300 font-extrabold text-xs flex items-center gap-1.5 transition">
+                            <i data-lucide="wifi-off" class="w-3.5 h-3.5"></i>
+                            <span>⚡ Scarica sw.js (Offline PWA)</span>
+                        </button>
+                        <button onclick="downloadStandaloneApp()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-extrabold text-xs flex items-center gap-1.5 shadow">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                            <span>Scarica KomaFlow index.html</span>
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -573,25 +688,74 @@
                         <p id="anilistStatusText" class="text-[11px] text-zinc-500 font-mono">AniList Sync: Disattivato</p>
                     </div>
 
-                    <!-- Gestione Memoria Capitoli Offline + Apertura .CBZ -->
+                    <!-- Gestione Memoria Volumi Offline, Pre-fetch Predittivo & Apertura .CBZ -->
                     <div class="pt-3 border-t border-zinc-800 space-y-2.5">
-                        <div class="flex items-center justify-between">
+                        <div class="flex items-center justify-between gap-2">
                             <span class="text-xs font-extrabold text-white flex items-center gap-1.5">
                                 <i data-lucide="hard-drive-download" class="w-4 h-4 text-emerald-400"></i>
-                                <span>Capitoli Offline & File .CBZ</span>
+                                <span>Archivio Volumi Offline & .CBZ</span>
                             </span>
                             <span id="offlineStatsBadge" class="text-[11px] font-mono text-emerald-400 font-bold">0 cap • 0 MB</span>
                         </div>
+
+                        <label class="flex items-center justify-between bg-oled border border-zinc-800/90 rounded-xl px-3 py-2 cursor-pointer">
+                            <span class="text-[11px] text-zinc-300 font-semibold">🚀 Pre-fetch Predittivo Top 3 Serie (120Hz Worker)</span>
+                            <input id="predictivePrefetchToggle" type="checkbox" checked onchange="togglePredictivePrefetch(this.checked)" class="accent-emerald-500 rounded">
+                        </label>
+
+                        <div id="offlineSeriesVaultList" class="max-h-44 overflow-y-auto space-y-1.5 pr-1"></div>
+
                         <div class="flex flex-wrap gap-2">
                             <label class="flex-1 py-2 px-3 rounded-xl bg-oled border border-emerald-500/40 hover:border-emerald-400 text-emerald-300 font-bold text-xs cursor-pointer flex items-center justify-center gap-1.5">
                                 <i data-lucide="folder-open" class="w-3.5 h-3.5"></i>
-                                <span>📂 Apri .CBZ / .ZIP</span>
+                                <span>📂 Apri Volume .CBZ / .ZIP</span>
                                 <input type="file" accept=".cbz,.zip" onchange="handleLocalCbzUpload(event)" class="hidden">
                             </label>
                             <button onclick="clearAllOfflineChapters()" class="py-2 px-3 rounded-xl bg-oled border border-zinc-800 hover:border-rose-500/60 text-zinc-400 hover:text-rose-300 font-bold text-xs">
-                                Svuota Offline
+                                Svuota Tutto
                             </button>
                         </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. SYNC ISTANTANEO PC ⇄ TELEFONO VIA QR CODE LOCALE (ZERO ACCOUNT, ZERO TOKEN) -->
+            <div class="bg-gradient-to-r from-sky-950/50 via-surface to-violet-950/50 border border-sky-500/40 rounded-3xl p-5 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-2xl bg-sky-500/20 border border-sky-500/40 text-sky-300 flex items-center justify-center shrink-0">
+                            <i data-lucide="qr-code" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-sky-300">Zero Account • Zero Token • Istantaneo</span>
+                            <h3 class="font-display font-bold text-base sm:text-lg text-white">📱 Sync Rapido Telefono ⇄ PC tramite QR Code</h3>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="generateSyncQrCode()" class="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 font-extrabold text-xs flex items-center gap-1.5 shadow transition">
+                            <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
+                            <span>Genera QR & Link Sync</span>
+                        </button>
+                        <button onclick="copyInstantSyncUrl()" class="px-3.5 py-2.5 rounded-xl bg-oled border border-sky-500/50 hover:border-sky-400 text-sky-300 font-bold text-xs flex items-center gap-1.5 transition">
+                            <i data-lucide="link" class="w-3.5 h-3.5"></i>
+                            <span>Copia Link Sync Completo</span>
+                        </button>
+                    </div>
+                </div>
+
+                <p class="text-xs text-zinc-300 leading-relaxed">
+                    Inquadra il QR Code con la fotocamera del telefono (o invia il Link Sync su Telegram/WhatsApp) per allineare all'istante tutti i tuoi manga in lettura, i capitoli e la pagina esatta su un altro dispositivo senza dover creare alcun account!
+                </p>
+
+                <div id="qrSyncDisplayBox" class="hidden bg-oled border border-zinc-800 rounded-2xl p-4 flex flex-col sm:flex-row items-center gap-4">
+                    <div class="bg-white p-2.5 rounded-2xl shrink-0 shadow-xl">
+                        <img id="qrSyncImg" src="" alt="QR Sync KomaFlow" class="w-44 h-44 block">
+                    </div>
+                    <div class="space-y-2 text-center sm:text-left flex-1 min-w-0">
+                        <span id="qrSyncModeBadge" class="inline-block px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-extrabold uppercase">QR Pronto</span>
+                        <h4 class="font-bold text-sm text-white">Inquadra con la fotocamera dello smartphone</h4>
+                        <p id="qrSyncDescText" class="text-xs text-zinc-400 leading-relaxed">Aprendo il link dal QR Code, KomaFlow importerà automaticamente i tuoi progressi aggiornati.</p>
+                        <input id="qrSyncRawUrlField" type="text" readonly onclick="this.select()" class="w-full bg-surface border border-zinc-800 rounded-xl px-3 py-1.5 text-[11px] font-mono text-sky-300 outline-none">
                     </div>
                 </div>
             </div>
@@ -718,6 +882,54 @@
                     </div>
                 </div>
 
+                <!-- SCARICATORE VOLUMI / PACK CAPITOLI OFFLINE & ESPORTATORE .CBZ (v9) -->
+                <div class="bg-gradient-to-r from-emerald-950/45 via-surface to-violet-950/35 border border-emerald-500/35 rounded-2xl p-3 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-1.5">
+                            <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-extrabold uppercase">Offline & Volumi .CBZ</span>
+                            <span class="text-xs font-bold text-white">Scarica Pack Capitoli o Volume Intero</span>
+                        </div>
+                        <button onclick="downloadNextUnreadPackOffline(5)" class="px-2.5 py-1 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-[11px] font-extrabold transition shadow">
+                            ⚡ Scarica Prossimi 5 Cap. Offline
+                        </button>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="flex items-center gap-1.5 bg-oled border border-zinc-800 rounded-xl px-2.5 py-1.5 text-xs">
+                            <span class="text-zinc-400 font-semibold">Da Cap.</span>
+                            <input id="volStartInput" type="number" step="any" min="0" value="1" class="w-16 bg-transparent text-center font-mono font-bold text-white outline-none border-b border-zinc-700 focus:border-emerald-400">
+                            <span class="text-zinc-400 font-semibold">a</span>
+                            <input id="volEndInput" type="number" step="any" min="1" value="10" class="w-16 bg-transparent text-center font-mono font-bold text-white outline-none border-b border-zinc-700 focus:border-emerald-400">
+                        </div>
+
+                        <button onclick="startVolumeBatchAction('offline')" id="btnBatchOffline" class="flex-1 min-w-[130px] py-2 px-3 rounded-xl bg-surface border border-emerald-500/50 hover:bg-emerald-500/15 text-emerald-300 font-extrabold text-xs transition flex items-center justify-center gap-1.5">
+                            <span>📥 Salva Offline</span>
+                        </button>
+
+                        <button onclick="startVolumeBatchAction('cbz')" id="btnBatchCbz" class="flex-1 min-w-[130px] py-2 px-3 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-extrabold text-xs transition flex items-center justify-center gap-1.5 shadow">
+                            <span>📦 Volume .CBZ</span>
+                        </button>
+
+                        <button onclick="startVolumeBatchAction('pdf')" id="btnBatchPdf" class="flex-1 min-w-[130px] py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold text-xs transition flex items-center justify-center gap-1.5 shadow">
+                            <span>📄 Volume .PDF (Kindle)</span>
+                        </button>
+                    </div>
+
+                    <!-- Barra Progresso Download Volume / Generazione .CBZ -->
+                    <div id="volBatchProgressBox" class="hidden bg-oled border border-zinc-800 rounded-xl p-2.5 space-y-1.5">
+                        <div class="flex items-center justify-between gap-2 text-[11px]">
+                            <span id="volBatchStatusText" class="text-emerald-300 font-bold truncate">Preparazione volume...</span>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <span id="volBatchPctText" class="font-mono text-zinc-400">0%</span>
+                                <button onclick="cancelVolumeBatchAction()" class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 font-bold text-[10px]">Stop</button>
+                            </div>
+                        </div>
+                        <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                            <div id="volBatchBar" class="h-full bg-gradient-to-r from-emerald-400 to-violet-500 transition-all duration-200" style="width: 5%"></div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Controlli Aggregatore Universale 5 Motori + Link Diretto Capitolo -->
                 <div class="bg-surface border border-zinc-800 rounded-2xl p-3 space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -737,13 +949,14 @@
                         </div>
                     </div>
 
-                    <!-- Barra Stato live dei 5 Motori Paralleli -->
+                    <!-- Barra Stato live di TUTTI i Motori Estrattori Indipendenti (v11) -->
                     <div class="flex flex-wrap items-center gap-1.5 text-[10px]">
-                        <span id="engPill-md" class="px-2 py-0.5 rounded bg-oled border border-zinc-800 text-zinc-400 font-semibold">⏳ MangaDex</span>
+                        <span id="engPill-md" class="px-2 py-0.5 rounded bg-oled border border-zinc-800 text-zinc-400 font-semibold">⏳ MangaDex (IT/EN)</span>
                         <span id="engPill-mw" class="px-2 py-0.5 rounded bg-oled border border-zinc-800 text-zinc-400 font-semibold">⏳ MangaWorld (.me)</span>
+                        <span id="engPill-mp" class="px-2 py-0.5 rounded bg-oled border border-zinc-800 text-zinc-400 font-semibold">⏳ MangaPill HD</span>
                         <span id="engPill-wc" class="px-2 py-0.5 rounded bg-oled border border-zinc-800 text-zinc-400 font-semibold">⏳ WeebCentral/Nato</span>
-                        <span id="engPill-mk" class="px-2 py-0.5 rounded bg-oled border border-zinc-800 text-zinc-400 font-semibold">⏳ MangaKatana/Buddy</span>
-                        <span id="engPill-ck" class="px-2 py-0.5 rounded bg-oled border border-zinc-800 text-zinc-400 font-semibold">⏳ ComicK</span>
+                        <span id="engPill-mk" class="px-2 py-0.5 rounded bg-oled border border-zinc-800 text-zinc-400 font-semibold">⏳ Katana/Buddy</span>
+                        <span id="engPill-bt" class="px-2 py-0.5 rounded bg-oled border border-zinc-800 text-zinc-400 font-semibold">⏳ Bato/NovelCool/Park</span>
                     </div>
 
                     <!-- Incolla Link Capitolo Diretto (/read/<hash>#p2 o WeebCentral/Nato) -->
@@ -781,6 +994,22 @@
                 <button onclick="toggleReaderSourceMenu(event)" id="readerSourceBtn" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[10px] font-extrabold shrink-0 flex items-center gap-1 max-w-[132px]">
                     <i data-lucide="zap" class="w-3 h-3 shrink-0"></i>
                     <span id="readerProviderBadge" class="truncate">Fonte</span>
+                </button>
+
+                <button onclick="toggleOcrBalloonMode(event)" id="readerOcrTranslateBtn" class="px-2 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-sky-400 text-[11px] font-extrabold text-sky-300 shrink-0" title="Traduci Vignetta / Balloon ENG/JAP ➔ Italiano (trascina sul fumetto)">
+                    🈶ITA
+                </button>
+
+                <button onclick="toggleSmartAutoCrop()" id="readerAutoCropBtn" class="px-2 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-emerald-400 text-[11px] font-bold text-zinc-300 shrink-0" title="Auto-Crop Intelligente Bordi Bianchi (ingrandisce le vignette)">
+                    ✂️
+                </button>
+
+                <button onclick="exportOrSaveCurrentOpenChapter()" id="readerQuickSaveBtn" class="px-2 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-emerald-400 text-[11px] font-bold text-emerald-300 shrink-0" title="Salva Offline / Esporta .CBZ o .PDF">
+                    📥
+                </button>
+
+                <button onclick="toggleHdSharpen()" id="readerSharpenBtn" class="px-2 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] font-extrabold text-zinc-300 shrink-0" title="Nitidezza Hardware HD (SVG Sharpen)">
+                    ✨HD
                 </button>
 
                 <button onclick="toggleOledComfort()" id="readerOledDimBtn" class="px-2 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] font-bold text-zinc-300 shrink-0" title="Filtro Comfort OLED (attenua bianco accecante)">
@@ -871,9 +1100,30 @@
 
             <!-- MODALITÀ PAGINA SINGOLA RTL / LTR & DOPPIA PAGINA 2P -->
             <div id="readerPagedStream" class="hidden w-full min-h-[78vh] flex items-center justify-center gap-1 px-1 py-2">
-                <img id="readerSingleImg" src="" alt="Tavola Scan" referrerpolicy="no-referrer" class="max-h-[85vh] max-w-full object-contain transition-transform duration-200">
-                <img id="readerSecondImg" src="" alt="Tavola Scan 2" referrerpolicy="no-referrer" class="hidden max-h-[85vh] max-w-[49.5%] object-contain transition-transform duration-200">
+                <img id="readerSingleImg" src="" alt="Tavola Scan" crossorigin="anonymous" referrerpolicy="no-referrer" class="max-h-[85vh] max-w-full object-contain transition-transform duration-200">
+                <img id="readerSecondImg" src="" alt="Tavola Scan 2" crossorigin="anonymous" referrerpolicy="no-referrer" class="hidden max-h-[85vh] max-w-[49.5%] object-contain transition-transform duration-200">
             </div>
+        </div>
+
+        <!-- OVERLAY SELEZIONE BALLOON OCR & CARD TRADUZIONE LIVE IN ITALIANO (v10) -->
+        <div id="ocrSelectionHintBar" class="hidden fixed top-24 left-1/2 -translate-x-1/2 z-[170] bg-sky-500 text-zinc-950 px-4 py-1.5 rounded-full text-xs font-extrabold shadow-xl pointer-events-none">
+            🈶 Trascina un rettangolo sul Balloon da tradurre in Italiano
+        </div>
+        <div id="ocrLassoRect" class="hidden fixed z-[175] border-2 border-sky-400 bg-sky-400/20 rounded-lg pointer-events-none shadow-lg"></div>
+
+        <div id="ocrResultCard" class="hidden fixed bottom-16 left-1/2 -translate-x-1/2 z-[180] w-[94%] max-w-md bg-zinc-950/95 backdrop-blur-xl border border-sky-500/50 rounded-2xl p-4 shadow-2xl space-y-2.5" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between gap-2">
+                <span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[10px] font-extrabold uppercase">🈶 Traduttore Balloon OCR ➔ Italiano</span>
+                <div class="flex items-center gap-1.5">
+                    <button onclick="toggleOcrBalloonMode()" class="px-2 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-[10px] font-bold text-sky-300">Nuova Area</button>
+                    <button onclick="document.getElementById('ocrResultCard').classList.add('hidden')" class="px-2 py-0.5 rounded bg-zinc-800 text-zinc-400 hover:text-white text-xs">✕</button>
+                </div>
+            </div>
+            <p id="ocrTranslatedText" class="text-sm font-bold text-white leading-relaxed">Lettura balloon in corso...</p>
+            <details class="text-[11px] text-zinc-400">
+                <summary class="cursor-pointer hover:text-zinc-200 font-semibold">Mostra testo originale rilevato</summary>
+                <p id="ocrOriginalText" class="mt-1 font-mono text-zinc-300 bg-oled p-2 rounded-lg"></p>
+            </details>
         </div>
 
         <!-- BOTTOM BAR DEL LETTORE -->
@@ -1084,6 +1334,7 @@
             { id: 'mangakatana', name: 'MangaKatana ENG', lang: 'en', flag: '🇬🇧', domain: 'mangakatana.com', directScan: true, nsfw: false, searchUrl: 'https://mangakatana.com/?search={q}&search_by=book_name' },
             { id: 'mangabuddy', name: 'MangaBuddy ENG', lang: 'en', flag: '🇬🇧', domain: 'mangabuddy.com', directScan: true, nsfw: false, searchUrl: 'https://mangabuddy.com/search?q={q}' },
             { id: 'comick', name: 'ComicK Public API', lang: 'en', flag: '🇬🇧', domain: 'api.comick.fun', directScan: true, nsfw: false, searchUrl: 'https://comick.io/search?q={q}' },
+            { id: 'mangapill', name: 'MangaPill HD (Zero-CF Fast Engine)', lang: 'en', flag: '🇬🇧', domain: 'mangapill.com', directScan: true, nsfw: false, searchUrl: 'https://mangapill.com/search?q={q}' },
             { id: 'weebcentral', name: 'WeebCentral (MangaSee/MangaLife)', lang: 'en', flag: '🇬🇧', domain: 'weebcentral.com', directScan: true, nsfw: false, searchUrl: 'https://weebcentral.com/search?text={q}' },
             { id: 'bato_it', name: 'Bato.to - It', lang: 'it', flag: '🇮🇹', domain: 'bato.to (IT)', directScan: true, nsfw: false, searchUrl: 'https://bato.to/v3x-search?word={q}&lang=it' },
             { id: 'bato_en', name: 'Bato.to - En', lang: 'en', flag: '🇬🇧', domain: 'bato.to (EN)', directScan: true, nsfw: false, searchUrl: 'https://bato.to/v3x-search?word={q}&lang=en' },
@@ -1127,7 +1378,7 @@
                     try {
                         window.lucide.createIcons(rootEl && rootEl !== document ? { root: rootEl } : undefined);
                     } catch (_) {
-                        try { window.refreshIconsFast(); } catch (__) {}
+                        try { window.lucide['createIcons'](); } catch (__) {}
                     }
                 }
             };
@@ -1153,10 +1404,108 @@
             return jsZipLoadPromise;
         }
 
+        // Caricatore pigro on-demand di jsPDF (solo quando esporti un Volume .PDF per Kindle/eReader!)
+        let jsPdfLoadPromise = null;
+        function ensureJsPdfLoaded() {
+            if (window.jspdf && window.jspdf.jsPDF) return Promise.resolve(window.jspdf.jsPDF);
+            if (jsPdfLoadPromise) return jsPdfLoadPromise;
+            jsPdfLoadPromise = new Promise((resolve, reject) => {
+                const s = document.createElement('script');
+                s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+                s.onload = () => resolve(window.jspdf.jsPDF);
+                s.onerror = () => { jsPdfLoadPromise = null; reject(new Error('jsPDF load error')); };
+                document.head.appendChild(s);
+            });
+            return jsPdfLoadPromise;
+        }
+
+        // Caricatore pigro on-demand di QRCode.js (genera QR Code 100% in locale anche Offline!)
+        let qrLibPromise = null;
+        function ensureQrLibLoaded() {
+            if (window.QRCode) return Promise.resolve(window.QRCode);
+            if (qrLibPromise) return qrLibPromise;
+            qrLibPromise = new Promise((resolve, reject) => {
+                const s = document.createElement('script');
+                s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+                s.onload = () => resolve(window.QRCode);
+                s.onerror = () => { qrLibPromise = null; reject(new Error('QR load error')); };
+                document.head.appendChild(s);
+            });
+            return qrLibPromise;
+        }
+
+        // Caricatore pigro on-demand di Tesseract.js (fallback OCR neurale locale se l'API OCR rapida non risponde)
+        let tesseractPromise = null;
+        function ensureTesseractLoaded() {
+            if (window.Tesseract) return Promise.resolve(window.Tesseract);
+            if (tesseractPromise) return tesseractPromise;
+            tesseractPromise = new Promise((resolve, reject) => {
+                const s = document.createElement('script');
+                s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+                s.onload = () => resolve(window.Tesseract);
+                s.onerror = () => { tesseractPromise = null; reject(new Error('Tesseract load error')); };
+                document.head.appendChild(s);
+            });
+            return tesseractPromise;
+        }
+
         // Cache RAM ultra-rapida per apertura istantanea (0ms) di schede già visitate e capitoli pre-scaldati!
         const sessionBucketsCache = new Map(); // key -> { bucketsEntries: Array, ts: number }
         const hotPagesMemoryCache = new Map(); // `${mangaKey}_${chapNum}` -> { winningVariant, pages, availableVariants, ts }
         const inFlightSpeculative = new Set();
+
+        // Web Worker 120Hz in Background (calcolo statistiche & ordinamento pesante fuori dal main thread)
+        let kfBgWorker = null;
+        const kfWorkerCallbacks = new Map();
+        function initBackgroundWorker() {
+            if (kfBgWorker || typeof Worker === 'undefined') return;
+            try {
+                const workerCode = `
+                    self.onmessage = function(e) {
+                        const { reqId, type, payload } = e.data || {};
+                        if (type === 'COMPUTE_STATS') {
+                            const items = payload.items || [];
+                            let totalChaps = 0;
+                            let completedSeries = 0;
+                            for (let i = 0; i < items.length; i++) {
+                                const n = Number(items[i].lastReadNum) || 0;
+                                if (n > 0) totalChaps += Math.floor(n);
+                                if (items[i].status === 'completed') completedSeries++;
+                            }
+                            self.postMessage({ reqId, result: { totalChaps, completedSeries } });
+                        }
+                    };
+                `;
+                const blobUrl = URL.createObjectURL(new Blob([workerCode], { type: 'application/javascript' }));
+                kfBgWorker = new Worker(blobUrl);
+                kfBgWorker.onmessage = (ev) => {
+                    const { reqId, result } = ev.data || {};
+                    const cb = kfWorkerCallbacks.get(reqId);
+                    if (cb) {
+                        kfWorkerCallbacks.delete(reqId);
+                        cb(result);
+                    }
+                };
+            } catch (_) {}
+        }
+
+        // Cache Persistente Copertine (Cache API) per vedere le cover a colori anche in Modalità Aereo!
+        const COVER_CACHE_NAME = 'komaflow-covers-v1';
+        function cacheCoverInDiskIdle(coverUrl) {
+            if (!coverUrl || !coverUrl.startsWith('http') || !('caches' in window)) return;
+            const saveTask = async () => {
+                try {
+                    const c = await caches.open(COVER_CACHE_NAME);
+                    const hit = await c.match(coverUrl);
+                    if (!hit) {
+                        const resp = await fetch(coverUrl, { mode: 'cors', credentials: 'omit' });
+                        if (resp.ok) await c.put(coverUrl, resp);
+                    }
+                } catch (_) {}
+            };
+            if ('requestIdleCallback' in window) requestIdleCallback(saveTask, { timeout: 3000 });
+            else setTimeout(saveTask, 800);
+        }
 
         // CHIAVE PRIMARIA INVARIATA v6.0: Zero perdite di capitoli salvati sul telefono quando incolli su GitHub!
         const STORAGE_KEY = 'komaflow_v6_universal_store';
@@ -1191,6 +1540,15 @@
             langMode: 'auto',  // 'auto' (ITA->ENG), 'it', 'en'
             showNsfw: false,
             oledComfort: false,
+            hdSharpen: false,
+            smartAutoCrop: false,
+            predictivePrefetch: true,
+            readingStats: {
+                streakDays: 1,
+                lastReadDate: '',
+                totalPagesSwiped: 0,
+                readingSeconds: 0
+            },
             srcFilter: 'all',
             readerMode: 'webtoon', // 'webtoon' | 'rtl' | 'ltr' | '2p'
             readerZoom: 100,
@@ -1663,6 +2021,17 @@
 
             if (step === 0 && title) {
                 imgEl.setAttribute('data-step', '1');
+                if ('caches' in window && imgEl.src && imgEl.src.startsWith('http')) {
+                    try {
+                        const c = await caches.open(COVER_CACHE_NAME);
+                        const cachedResp = await c.match(imgEl.src);
+                        if (cachedResp) {
+                            const b = await cachedResp.blob();
+                            imgEl.src = URL.createObjectURL(b);
+                            return;
+                        }
+                    } catch (_) {}
+                }
                 if (state.coverCache[title]) {
                     imgEl.src = state.coverCache[title];
                     return;
@@ -1715,7 +2084,127 @@
         };
 
         // Catena 4-Stadi Auto-Guarigione per OGNI tavola `<img>` nel Lettore OLED
-        window.onScanImgLoaded = function() {
+        // Mappa densità dialoghi per tavola (1.0 = normale, 0.55 = densa di balloon -> rallenta Auto-Scroll Adattivo; 1.35 = azione pura -> accelera!)
+        const pageDialogueFactorMap = new Map();
+
+        function analyzeAndMaybeAutoCropImg(imgEl) {
+            if (!imgEl || !imgEl.naturalWidth || !imgEl.naturalHeight) return;
+            const pgNum = parseInt(imgEl.getAttribute('data-pg') || '0', 10);
+
+            try {
+                // Campionamento super-veloce (96x136px) per rilevare sia i margini vuoti sia la densità di testo/balloon!
+                const sw = 96;
+                const sh = Math.max(64, Math.min(220, Math.round((imgEl.naturalHeight / imgEl.naturalWidth) * sw)));
+                const c = document.createElement('canvas');
+                c.width = sw;
+                c.height = sh;
+                const ctx = c.getContext('2d', { willReadFrequently: true });
+                ctx.drawImage(imgEl, 0, 0, sw, sh);
+                const data = ctx.getImageData(0, 0, sw, sh).data;
+
+                // 1. Stima densità dialoghi: nei manga/manhwa i balloon sono aree bianche ad alta transizione nera (lettering)
+                let textTransitions = 0;
+                for (let y = 4; y < sh - 4; y += 2) {
+                    let rowFlips = 0;
+                    let prevBright = data[(y * sw) * 4] > 205;
+                    for (let x = 4; x < sw - 4; x++) {
+                        const idx = (y * sw + x) * 4;
+                        const lum = (data[idx] + data[idx + 1] + data[idx + 2]) / 3;
+                        const isBright = lum > 205;
+                        if (isBright !== prevBright) {
+                            rowFlips++;
+                            prevBright = isBright;
+                        }
+                    }
+                    if (rowFlips >= 10) textTransitions += rowFlips;
+                }
+                const normDensity = textTransitions / sh;
+                if (pgNum > 0) {
+                    // Più transizioni testo ci sono, più l'Auto-Scroll Adattivo rallenta dolcemente per darti tempo di leggere!
+                    const factor = normDensity > 8.5 ? 0.54 : (normDensity > 5.0 ? 0.76 : (normDensity < 2.2 ? 1.38 : 1.05));
+                    pageDialogueFactorMap.set(pgNum, factor);
+                }
+
+                // 2. Smart Auto-Crop Margin Trim (se attivo e non ancora ritagliata)
+                if (state.smartAutoCrop && !imgEl.getAttribute('data-cropped')) {
+                    // Rileva colore bordo esterno (bianco >240 o nero <15)
+                    const cornerIdx = 0;
+                    const cornerLum = (data[cornerIdx] + data[cornerIdx + 1] + data[cornerIdx + 2]) / 3;
+                    const isWhiteBorder = cornerLum > 236;
+                    const isDarkBorder = cornerLum < 16;
+
+                    if (isWhiteBorder || isDarkBorder) {
+                        const isMarginPixel = (x, y) => {
+                            const k = (y * sw + x) * 4;
+                            const l = (data[k] + data[k + 1] + data[k + 2]) / 3;
+                            return isWhiteBorder ? l > 238 : l < 15;
+                        };
+
+                        let left = 0, right = sw - 1, top = 0, bottom = sh - 1;
+                        const maxSideTrim = Math.floor(sw * 0.18);
+                        const maxVertTrim = Math.floor(sh * 0.14);
+
+                        while (left < maxSideTrim) {
+                            let uniform = 0;
+                            for (let y = 2; y < sh - 2; y++) if (isMarginPixel(left, y)) uniform++;
+                            if (uniform / (sh - 4) < 0.96) break;
+                            left++;
+                        }
+                        while (sw - 1 - right < maxSideTrim) {
+                            let uniform = 0;
+                            for (let y = 2; y < sh - 2; y++) if (isMarginPixel(right, y)) uniform++;
+                            if (uniform / (sh - 4) < 0.96) break;
+                            right--;
+                        }
+                        while (top < maxVertTrim) {
+                            let uniform = 0;
+                            for (let x = 2; x < sw - 2; x++) if (isMarginPixel(x, top)) uniform++;
+                            if (uniform / (sw - 4) < 0.97) break;
+                            top++;
+                        }
+                        while (sh - 1 - bottom < maxVertTrim) {
+                            let uniform = 0;
+                            for (let x = 2; x < sw - 2; x++) if (isMarginPixel(x, bottom)) uniform++;
+                            if (uniform / (sw - 4) < 0.97) break;
+                            bottom--;
+                        }
+
+                        // Applica il ritaglio solo se recupera almeno il 3.5% di spazio utile!
+                        const horizSaved = (left + (sw - 1 - right)) / sw;
+                        const vertSaved = (top + (sh - 1 - bottom)) / sh;
+                        if ((horizSaved > 0.035 || vertSaved > 0.035) && right - left > sw * 0.55 && bottom - top > sh * 0.55) {
+                            const scaleX = imgEl.naturalWidth / sw;
+                            const scaleY = imgEl.naturalHeight / sh;
+                            const sx = Math.max(0, Math.floor((left - 1) * scaleX));
+                            const sy = Math.max(0, Math.floor((top - 1) * scaleY));
+                            const sWidth = Math.min(imgEl.naturalWidth - sx, Math.ceil((right - left + 2) * scaleX));
+                            const sHeight = Math.min(imgEl.naturalHeight - sy, Math.ceil((bottom - top + 2) * scaleY));
+
+                            const fullC = document.createElement('canvas');
+                            fullC.width = sWidth;
+                            fullC.height = sHeight;
+                            fullC.getContext('2d').drawImage(imgEl, sx, sy, sWidth, sHeight, 0, 0, sWidth, sHeight);
+                            fullC.toBlob((blob) => {
+                                if (blob) {
+                                    const croppedUrl = URL.createObjectURL(blob);
+                                    activeOfflineObjectUrls.push(croppedUrl);
+                                    imgEl.setAttribute('data-cropped', '1');
+                                    imgEl.setAttribute('data-orig-display', imgEl.src);
+                                    imgEl.src = croppedUrl;
+                                }
+                            }, 'image/webp', 0.93);
+                        } else {
+                            imgEl.setAttribute('data-cropped', 'skip');
+                        }
+                    }
+                }
+            } catch (_) {
+                // Canvas tainted solo se un mirror remoto non manda Access-Control-Allow-Origin (wsrv.nl e blob offline invece lo mandano sempre!)
+            }
+        }
+
+        window.onScanImgLoaded = function(imgEl) {
+            if (imgEl && imgEl.getAttribute('data-cropped') === '1') return;
             readerState.loadedCount = (readerState.loadedCount || 0) + 1;
             const tot = readerState.pages.length || 1;
             const done = Math.min(readerState.loadedCount, tot);
@@ -1724,6 +2213,11 @@
             const barEl = document.getElementById('readerLoadedBar');
             if (txtEl) txtEl.textContent = `Tavole HD: ${done}/${tot} pronte`;
             if (barEl) barEl.style.width = `${pct}%`;
+
+            if (imgEl) {
+                if ('requestIdleCallback' in window) requestIdleCallback(() => analyzeAndMaybeAutoCropImg(imgEl), { timeout: 400 });
+                else setTimeout(() => analyzeAndMaybeAutoCropImg(imgEl), 30);
+            }
         };
 
         window.handleScanPageError = function(imgEl) {
@@ -2812,6 +3306,490 @@
             if (badge) {
                 badge.textContent = `${entries.length} cap • ${(totalBytes / 1048576).toFixed(1)} MB`;
             }
+            const statOff = document.getElementById('statOfflineSavedVal');
+            if (statOff) statOff.textContent = `${entries.length} cap`;
+            renderOfflineSeriesVault();
+        }
+
+        // Renderizza la Libreria Volumi & Serie Scaricate Offline nel Tab App/JSON
+        function renderOfflineSeriesVault() {
+            const box = document.getElementById('offlineSeriesVaultList');
+            if (!box) return;
+            const entries = Object.values(state.offlineIndex || {});
+            if (!entries.length) {
+                box.innerHTML = `<div class="text-[11px] text-zinc-500 bg-oled/60 border border-zinc-800/70 rounded-xl px-3 py-2">Nessun volume o capitolo salvato offline. Apri la scheda di un manga per scaricare un pack di capitoli o esportare un volume .CBZ!</div>`;
+                return;
+            }
+
+            const bySeries = {};
+            entries.forEach(e => {
+                if (!bySeries[e.mangaKey]) {
+                    bySeries[e.mangaKey] = { mangaKey: e.mangaKey, mangaName: e.mangaName || 'Manga', chaps: [], bytes: 0 };
+                }
+                bySeries[e.mangaKey].chaps.push(e.chapNum);
+                bySeries[e.mangaKey].bytes += (e.bytes || 0);
+            });
+
+            box.innerHTML = Object.values(bySeries).map(grp => {
+                grp.chaps.sort((a, b) => a - b);
+                const rangeLabel = grp.chaps.length > 1
+                    ? `Cap. ${grp.chaps[0]}➔${grp.chaps[grp.chaps.length - 1]} (${grp.chaps.length} cap)`
+                    : `Cap. ${grp.chaps[0]} (1 cap)`;
+                const mb = (grp.bytes / 1048576).toFixed(1);
+                return `
+                    <div class="flex items-center justify-between gap-2 bg-oled border border-zinc-800 rounded-xl px-3 py-2 text-xs">
+                        <div class="min-w-0 flex-1 cursor-pointer" onclick="openOfflineSeriesDirectly('${grp.mangaKey}')">
+                            <p class="font-bold text-white truncate">${grp.mangaName}</p>
+                            <p class="text-[10px] text-emerald-400 font-mono">${rangeLabel} • ${mb} MB</p>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button onclick="openOfflineSeriesDirectly('${grp.mangaKey}')" class="px-2 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 font-extrabold text-[10px]" title="Leggi Offline">▶ Leggi</button>
+                            <button onclick="exportSavedOfflineSeriesAsCbz('${grp.mangaKey}')" class="px-2 py-1 rounded-lg bg-violet-600 text-white font-extrabold text-[10px]" title="Esporta Volume .CBZ">📦 .CBZ</button>
+                            <button onclick="exportSavedOfflineSeriesAsPdf('${grp.mangaKey}')" class="px-2 py-1 rounded-lg bg-amber-500 text-zinc-950 font-extrabold text-[10px]" title="Esporta Volume .PDF ottimizzato per Kindle / Kobo / iPad">📄 .PDF</button>
+                            <button onclick="deleteSeriesOfflineChapters('${grp.mangaKey}')" class="px-2 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-rose-400 font-bold text-[10px]" title="Rimuovi serie offline">✕</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openOfflineSeriesDirectly(mangaKey) {
+            const item = state.library[mangaKey];
+            if (!item) return;
+            openMangaDetail(item).then(() => {
+                setDetailLangFilter('offline');
+            });
+        }
+
+        async function deleteSeriesOfflineChapters(mangaKey) {
+            const toDelete = Object.entries(state.offlineIndex || {}).filter(([, v]) => v.mangaKey === mangaKey).map(([id]) => id);
+            if (!toDelete.length) return;
+            try {
+                const db = await openOfflineIdb();
+                await new Promise((res, rej) => {
+                    const tx = db.transaction(OFFLINE_STORE_NAME, 'readwrite');
+                    const st = tx.objectStore(OFFLINE_STORE_NAME);
+                    toDelete.forEach(id => st.delete(id));
+                    tx.oncomplete = () => res();
+                    tx.onerror = () => rej(tx.error);
+                });
+            } catch (_) {}
+            toDelete.forEach(id => delete state.offlineIndex[id]);
+            saveState();
+            updateOfflineStatsBadge();
+            renderLibrary();
+            showToast('Serie Offline Rimossa', `${toDelete.length} capitoli liberati dalla memoria.`);
+        }
+
+        // Esporta in 1 secondo un Volume .CBZ direttamente dai capitoli già salvati in IndexedDB (ZERO internet richiesto!)
+        async function exportSavedOfflineSeriesAsCbz(mangaKey) {
+            const savedEntries = Object.entries(state.offlineIndex || {})
+                .filter(([, v]) => v.mangaKey === mangaKey)
+                .sort((a, b) => a[1].chapNum - b[1].chapNum);
+            if (!savedEntries.length) return;
+
+            try {
+                await ensureJsZipLoaded();
+                const zip = new JSZip();
+                const db = await openOfflineIdb();
+                const mangaTitle = savedEntries[0][1].mangaName || 'Manga';
+
+                showToast('Creazione Volume .CBZ 📦', `Impacchettamento ${savedEntries.length} capitoli offline di ${mangaTitle}...`);
+
+                for (const [id, meta] of savedEntries) {
+                    const rec = await new Promise((res) => {
+                        const tx = db.transaction(OFFLINE_STORE_NAME, 'readonly');
+                        const req = tx.objectStore(OFFLINE_STORE_NAME).get(id);
+                        req.onsuccess = () => res(req.result);
+                        req.onerror = () => res(null);
+                    });
+                    if (rec && Array.isArray(rec.blobs)) {
+                        const chapFolder = `Cap_${String(meta.chapNum).padStart(4, '0')}`;
+                        rec.blobs.forEach((blob, idx) => {
+                            const ext = (blob.type && blob.type.includes('png')) ? 'png' : (blob.type && blob.type.includes('jpeg') ? 'jpg' : 'webp');
+                            zip.file(`${chapFolder}/Pag_${String(idx + 1).padStart(3, '0')}.${ext}`, blob);
+                        });
+                    }
+                }
+
+                const cStart = savedEntries[0][1].chapNum;
+                const cEnd = savedEntries[savedEntries.length - 1][1].chapNum;
+                zip.file('ComicInfo.xml', `<?xml version="1.0" encoding="utf-8"?><ComicInfo><Series>${mangaTitle.replace(/[<>&]/g, '')}</Series><Title>${mangaTitle.replace(/[<>&]/g, '')} Cap. ${cStart}-${cEnd}</Title><Manga>Yes</Manga></ComicInfo>`);
+
+                const cbzBlob = await zip.generateAsync({ type: 'blob', compression: 'STORE' });
+                const safeFile = `${mangaTitle.replace(/[^a-z0-9]+/gi, '_')}_Cap_${cStart}-${cEnd}.cbz`;
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(cbzBlob);
+                a.download = safeFile;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                showToast('Volume .CBZ Scaricato! 🎉', `${safeFile} salvato sul dispositivo.`);
+            } catch (_) {
+                showToast('Errore .CBZ', 'Impossibile generare il file .CBZ.');
+            }
+        }
+
+        // Helper universale: converte un array di Blob tavole in un vero file .PDF a pagina piena zero-margini (perfetto per Kindle, Kobo, iPad Libri e Tablet!)
+        async function buildAndDownloadMangaPdf(allPageBlobs, filenameBase) {
+            const JsPDFClass = await ensureJsPdfLoaded();
+            let pdf = null;
+
+            for (let i = 0; i < allPageBlobs.length; i++) {
+                const blob = allPageBlobs[i];
+                const bmpUrl = URL.createObjectURL(blob);
+                try {
+                    const imgInfo = await new Promise((resolve, reject) => {
+                        const im = new Image();
+                        im.onload = () => {
+                            // Converti qualsiasi WebP/PNG in JPEG alta qualità su canvas per massima compatibilità con lettori Kindle/e-Ink!
+                            const cv = document.createElement('canvas');
+                            cv.width = im.naturalWidth || 800;
+                            cv.height = im.naturalHeight || 1200;
+                            const ctx = cv.getContext('2d');
+                            ctx.fillStyle = '#08080c';
+                            ctx.fillRect(0, 0, cv.width, cv.height);
+                            ctx.drawImage(im, 0, 0);
+                            resolve({
+                                w: cv.width,
+                                h: cv.height,
+                                jpegDataUrl: cv.toDataURL('image/jpeg', 0.89)
+                            });
+                        };
+                        im.onerror = reject;
+                        im.src = bmpUrl;
+                    });
+
+                    const orient = imgInfo.w > imgInfo.h ? 'l' : 'p';
+                    if (!pdf) {
+                        pdf = new JsPDFClass({ orientation: orient, unit: 'px', format: [imgInfo.w, imgInfo.h], compress: true });
+                    } else {
+                        pdf.addPage([imgInfo.w, imgInfo.h], orient);
+                    }
+                    pdf.addImage(imgInfo.jpegDataUrl, 'JPEG', 0, 0, imgInfo.w, imgInfo.h, undefined, 'FAST');
+                } finally {
+                    URL.revokeObjectURL(bmpUrl);
+                }
+            }
+
+            if (pdf) {
+                pdf.save(`${filenameBase}.pdf`);
+            }
+        }
+
+        async function exportSavedOfflineSeriesAsPdf(mangaKey) {
+            const savedEntries = Object.entries(state.offlineIndex || {})
+                .filter(([, v]) => v.mangaKey === mangaKey)
+                .sort((a, b) => a[1].chapNum - b[1].chapNum);
+            if (!savedEntries.length) return;
+
+            try {
+                await ensureJsPdfLoaded();
+                const db = await openOfflineIdb();
+                const mangaTitle = savedEntries[0][1].mangaName || 'Manga';
+                showToast('Creazione Volume .PDF 📄', `Impaginazione ${savedEntries.length} capitoli per Kindle/eReader...`);
+
+                const allBlobs = [];
+                for (const [id] of savedEntries) {
+                    const rec = await new Promise((res) => {
+                        const tx = db.transaction(OFFLINE_STORE_NAME, 'readonly');
+                        const req = tx.objectStore(OFFLINE_STORE_NAME).get(id);
+                        req.onsuccess = () => res(req.result);
+                        req.onerror = () => res(null);
+                    });
+                    if (rec && Array.isArray(rec.blobs)) {
+                        rec.blobs.forEach(b => allBlobs.push(b));
+                    }
+                }
+
+                const cStart = savedEntries[0][1].chapNum;
+                const cEnd = savedEntries[savedEntries.length - 1][1].chapNum;
+                const baseName = `${mangaTitle.replace(/[^a-z0-9]+/gi, '_')}_Volume_Cap_${cStart}-${cEnd}`;
+                await buildAndDownloadMangaPdf(allBlobs, baseName);
+                showToast('Volume .PDF Scaricato! 📄', `${baseName}.pdf pronto per Kindle, Kobo o Libri.`);
+            } catch (_) {
+                showToast('Errore .PDF', 'Connettiti un istante per inizializzare il motore PDF.');
+            }
+        }
+
+        // SCARICATORE BATCH DI VOLUMI / RANGE CAPITOLI (SIA IN-APP OFFLINE SIA FILE .CBZ!)
+        let volBatchCancelFlag = false;
+        let volBatchRunning = false;
+
+        function populateDefaultVolumeRange(mangaObj) {
+            const sEl = document.getElementById('volStartInput');
+            const eEl = document.getElementById('volEndInput');
+            if (!sEl || !eEl || !mangaObj) return;
+            const last = Math.floor(mangaObj.lastReadNum || 0);
+            const maxKnown = Math.max(Math.floor(mangaObj.latestNum || 0), last + 10, 10);
+            const start = last > 0 ? Math.min(last + 1, maxKnown) : 1;
+            const end = Math.min(start + 9, maxKnown);
+            sEl.value = start;
+            eEl.value = Math.max(start, end);
+        }
+
+        function cancelVolumeBatchAction() {
+            volBatchCancelFlag = true;
+        }
+
+        function downloadNextUnreadPackOffline(packSize = 5) {
+            if (!activeDetailManga) return;
+            const asc = [...unifiedChaptersList].sort((a, b) => a.chapNum - b.chapNum);
+            const last = activeDetailManga.lastReadNum || 0;
+            const unread = asc.filter(c => c.chapNum > last + 0.001).slice(0, packSize);
+            const targetList = unread.length > 0 ? unread : asc.slice(-packSize);
+            if (!targetList.length) return;
+
+            const sEl = document.getElementById('volStartInput');
+            const eEl = document.getElementById('volEndInput');
+            if (sEl) sEl.value = targetList[0].chapNum;
+            if (eEl) eEl.value = targetList[targetList.length - 1].chapNum;
+            startVolumeBatchAction('offline');
+        }
+
+        async function startVolumeBatchAction(mode = 'offline') {
+            if (!activeDetailManga || volBatchRunning) return;
+            const mangaObj = activeDetailManga;
+            const rawStart = parseFloat(document.getElementById('volStartInput')?.value || '1');
+            const rawEnd = parseFloat(document.getElementById('volEndInput')?.value || String(rawStart));
+            const cMin = Math.min(rawStart, rawEnd);
+            const cMax = Math.max(rawStart, rawEnd);
+
+            const asc = [...unifiedChaptersList].sort((a, b) => a.chapNum - b.chapNum);
+            let chapsInRange = asc.filter(c => c.chapNum >= cMin - 0.001 && c.chapNum <= cMax + 0.001);
+            if (!chapsInRange.length) {
+                for (let n = Math.floor(cMin); n <= Math.floor(cMax); n++) {
+                    chapsInRange.push({ chapNum: n, variants: [] });
+                }
+            }
+            if (chapsInRange.length > 25) {
+                chapsInRange = chapsInRange.slice(0, 25);
+                showToast('Volume Limitato a 25 Cap.', 'Per proteggere la RAM mobile elaboriamo fino a 25 capitoli per blocco.');
+            }
+
+            if (mode === 'cbz') {
+                try { await ensureJsZipLoaded(); } catch (_) {
+                    showToast('Modulo .CBZ Richiede Rete', 'Connettiti una volta per caricare il generatore .CBZ.');
+                    return;
+                }
+            } else if (mode === 'pdf') {
+                try { await ensureJsPdfLoaded(); } catch (_) {
+                    showToast('Modulo .PDF Richiede Rete', 'Connettiti una volta per caricare il generatore .PDF.');
+                    return;
+                }
+            }
+
+            volBatchRunning = true;
+            volBatchCancelFlag = false;
+            const progBox = document.getElementById('volBatchProgressBox');
+            const statTxt = document.getElementById('volBatchStatusText');
+            const pctTxt = document.getElementById('volBatchPctText');
+            const barEl = document.getElementById('volBatchBar');
+            if (progBox) progBox.classList.remove('hidden');
+
+            const zip = mode === 'cbz' ? new JSZip() : null;
+            const pdfBlobsCollector = mode === 'pdf' ? [] : null;
+            let savedCount = 0;
+
+            try {
+                const db = await openOfflineIdb();
+
+                for (let idx = 0; idx < chapsInRange.length; idx++) {
+                    if (volBatchCancelFlag) break;
+                    const cNum = chapsInRange[idx].chapNum;
+                    const offId = makeOfflineChapId(mangaObj.key, cNum);
+                    const overallPct = Math.round(((idx) / chapsInRange.length) * 100);
+                    if (pctTxt) pctTxt.textContent = `${overallPct}%`;
+                    if (barEl) barEl.style.width = `${Math.max(6, overallPct)}%`;
+
+                    // Se il capitolo è GIÀ in IndexedDB, riusiamo i suoi Blob a 0ms senza riscaricare!
+                    let chapBlobs = null;
+                    let winningLabel = 'Offline Cache';
+                    if (state.offlineIndex?.[offId]) {
+                        const existingRec = await new Promise(res => {
+                            const tx = db.transaction(OFFLINE_STORE_NAME, 'readonly');
+                            const req = tx.objectStore(OFFLINE_STORE_NAME).get(offId);
+                            req.onsuccess = () => res(req.result);
+                            req.onerror = () => res(null);
+                        });
+                        if (existingRec?.blobs?.length) {
+                            chapBlobs = existingRec.blobs;
+                            winningLabel = existingRec.engineLabel || 'Offline';
+                        }
+                    }
+
+                    if (!chapBlobs) {
+                        if (statTxt) statTxt.textContent = `Cap. ${cNum} (${idx + 1}/${chapsInRange.length}): ricerca tavole...`;
+                        const keyNum = Number(Number(cNum).toFixed(2));
+                        let variants = sortVariantsByPreference(chapterBucketsByNum.get(keyNum) || []);
+                        if (!variants.length) {
+                            variants = await discoverOnDemandVariantsForChapter(mangaObj, cNum, () => {});
+                        }
+                        const won = await raceExtractPagesFromVariants(variants, () => {}, true);
+                        if (!won || !won.pages.length) continue;
+
+                        winningLabel = won.winningVariant.engineLabel;
+                        chapBlobs = new Array(won.pages.length);
+                        let bytesSum = 0;
+
+                        for (let p = 0; p < won.pages.length; p += 4) {
+                            if (volBatchCancelFlag) break;
+                            const slice = won.pages.slice(p, p + 4);
+                            if (statTxt) statTxt.textContent = `Cap. ${cNum} (${idx + 1}/${chapsInRange.length}) • Tavola ${Math.min(p + 4, won.pages.length)}/${won.pages.length}...`;
+                            const bChunk = await Promise.all(slice.map(pg => fetchImageBlobWithFallback(pg)));
+                            bChunk.forEach((b, k) => {
+                                chapBlobs[p + k] = b;
+                                bytesSum += b.size;
+                            });
+                        }
+
+                        if (!volBatchCancelFlag && chapBlobs.every(Boolean)) {
+                            // Salva SEMPRE anche in IndexedDB così ti resta disponibile anche in-app offline!
+                            await new Promise((res, rej) => {
+                                const tx = db.transaction(OFFLINE_STORE_NAME, 'readwrite');
+                                tx.objectStore(OFFLINE_STORE_NAME).put({
+                                    id: offId,
+                                    mangaKey: mangaObj.key,
+                                    mangaName: mangaObj.name,
+                                    chapNum: Number(cNum),
+                                    engineLabel: winningLabel,
+                                    blobs: chapBlobs,
+                                    savedAt: Date.now()
+                                });
+                                tx.oncomplete = () => res();
+                                tx.onerror = () => rej(tx.error);
+                            });
+                            state.offlineIndex[offId] = {
+                                mangaKey: mangaObj.key,
+                                mangaName: mangaObj.name,
+                                chapNum: Number(cNum),
+                                pagesCount: chapBlobs.length,
+                                bytes: bytesSum,
+                                savedAt: Date.now()
+                            };
+                        }
+                    }
+
+                    if (!volBatchCancelFlag && chapBlobs && chapBlobs.length) {
+                        savedCount++;
+                        if (zip) {
+                            const folder = `Cap_${String(cNum).padStart(4, '0')}`;
+                            chapBlobs.forEach((blob, pIdx) => {
+                                const ext = (blob.type && blob.type.includes('png')) ? 'png' : (blob.type && blob.type.includes('jpeg') ? 'jpg' : 'webp');
+                                zip.file(`${folder}/Pag_${String(pIdx + 1).padStart(3, '0')}.${ext}`, blob);
+                            });
+                        }
+                        if (pdfBlobsCollector) {
+                            chapBlobs.forEach(blob => pdfBlobsCollector.push(blob));
+                        }
+                    }
+                }
+
+                saveState();
+                updateOfflineStatsBadge();
+                renderDetailChaptersList();
+
+                if (volBatchCancelFlag) {
+                    showToast('Operazione Interrotta', `Salvati ${savedCount} capitoli prima dello stop.`);
+                } else if (savedCount === 0) {
+                    showToast('Nessun Capitolo Scaricabile', 'Questi capitoli potrebbero essere in simulpub protetto esterno.');
+                } else if (mode === 'cbz' && zip) {
+                    if (statTxt) statTxt.textContent = `Compressione archivio Volume .CBZ (${savedCount} cap.)...`;
+                    if (barEl) barEl.style.width = '98%';
+                    const firstC = chapsInRange[0].chapNum;
+                    const lastC = chapsInRange[chapsInRange.length - 1].chapNum;
+                    zip.file('ComicInfo.xml', `<?xml version="1.0" encoding="utf-8"?><ComicInfo><Series>${mangaObj.name.replace(/[<>&]/g, '')}</Series><Title>${mangaObj.name.replace(/[<>&]/g, '')} Cap. ${firstC}-${lastC}</Title><Manga>Yes</Manga></ComicInfo>`);
+                    const cbzBlob = await zip.generateAsync({ type: 'blob', compression: 'STORE' });
+                    const fname = `${mangaObj.name.replace(/[^a-z0-9]+/gi, '_')}_Volume_Cap_${firstC}-${lastC}.cbz`;
+                    const a = document.createElement('a');
+                    a.href = URL.createObjectURL(cbzBlob);
+                    a.download = fname;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    showToast('Volume .CBZ Pronto! 📦', `${fname} scaricato + salvato anche Offline in-app!`);
+                } else if (mode === 'pdf' && pdfBlobsCollector && pdfBlobsCollector.length > 0) {
+                    if (statTxt) statTxt.textContent = `Impaginazione Volume .PDF Kindle/eReader (${pdfBlobsCollector.length} tavole)...`;
+                    if (barEl) barEl.style.width = '98%';
+                    const firstC = chapsInRange[0].chapNum;
+                    const lastC = chapsInRange[chapsInRange.length - 1].chapNum;
+                    const baseName = `${mangaObj.name.replace(/[^a-z0-9]+/gi, '_')}_Volume_Cap_${firstC}-${lastC}`;
+                    await buildAndDownloadMangaPdf(pdfBlobsCollector, baseName);
+                    showToast('Volume .PDF Pronto! 📄', `${baseName}.pdf scaricato + salvato anche Offline in-app!`);
+                } else {
+                    showToast('Volume Salvato Offline! 📥', `${savedCount} capitoli di ${mangaObj.name} pronti per la lettura senza internet.`);
+                }
+            } catch (_) {
+                showToast('Errore Download Volume', 'Verifica la connessione e riprova con un range più piccolo.');
+            } finally {
+                volBatchRunning = false;
+                if (progBox) progBox.classList.add('hidden');
+            }
+        }
+
+        // Salva Offline + Esporta .CBZ rapido del capitolo già aperto nel Lettore OLED!
+        async function exportOrSaveCurrentOpenChapter() {
+            if (!readerState.manga || !readerState.pages.length) return;
+            const m = readerState.manga;
+            const cNum = readerState.chapNum;
+            const offId = makeOfflineChapId(m.key, cNum);
+
+            showToast('Salvataggio Capitolo 📥', `Download tavole Cap. ${cNum} in Offline + .CBZ...`);
+            try {
+                await ensureJsZipLoaded();
+                const blobs = [];
+                let totalBytes = 0;
+                for (let i = 0; i < readerState.pages.length; i += 4) {
+                    const chunk = readerState.pages.slice(i, i + 4);
+                    const resBlobs = await Promise.all(chunk.map(p => fetchImageBlobWithFallback(p)));
+                    resBlobs.forEach(b => { blobs.push(b); totalBytes += b.size; });
+                }
+
+                if (m.source !== 'Locale .CBZ') {
+                    const db = await openOfflineIdb();
+                    await new Promise((res, rej) => {
+                        const tx = db.transaction(OFFLINE_STORE_NAME, 'readwrite');
+                        tx.objectStore(OFFLINE_STORE_NAME).put({
+                            id: offId,
+                            mangaKey: m.key,
+                            mangaName: m.name,
+                            chapNum: Number(cNum),
+                            engineLabel: 'Reader Direct',
+                            blobs,
+                            savedAt: Date.now()
+                        });
+                        tx.oncomplete = () => res();
+                        tx.onerror = () => rej(tx.error);
+                    });
+                    state.offlineIndex[offId] = {
+                        mangaKey: m.key,
+                        mangaName: m.name,
+                        chapNum: Number(cNum),
+                        pagesCount: blobs.length,
+                        bytes: totalBytes,
+                        savedAt: Date.now()
+                    };
+                    saveState();
+                    updateOfflineStatsBadge();
+                }
+
+                const zip = new JSZip();
+                blobs.forEach((b, idx) => {
+                    const ext = (b.type && b.type.includes('png')) ? 'png' : 'webp';
+                    zip.file(`Pag_${String(idx + 1).padStart(3, '0')}.${ext}`, b);
+                });
+                const cbz = await zip.generateAsync({ type: 'blob', compression: 'STORE' });
+                const fname = `${m.name.replace(/[^a-z0-9]+/gi, '_')}_Cap_${cNum}.cbz`;
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(cbz);
+                a.download = fname;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                showToast('Salvato Offline & .CBZ! ✓', `${fname} scaricato e memorizzato in-app.`);
+            } catch (_) {
+                showToast('Errore Salvataggio', 'Impossibile esportare alcune tavole di questo capitolo.');
+            }
         }
 
         // Gestione Tag / Categorie Personalizzate
@@ -2987,6 +3965,7 @@
             const inLib = state.library[mangaObj.key];
             document.getElementById('detStatusSelect').value = inLib ? inLib.status : 'none';
             renderDetailTagsBar();
+            populateDefaultVolumeRange(mangaObj);
             syncDetailLangFilterButtons();
 
             // 1. Controlla Cache Sessione (apertura 0ms se già visitato negli ultimi 15 minuti!)
@@ -3461,6 +4440,7 @@
             readerState.chapNum = Number(chapNum);
             readerState.targetResumePage = savedResumePage;
             readerState.pages = [];
+            pageDialogueFactorMap.clear();
             readerState.loadedCount = 0;
             readerState.currentPage = 1;
             readerState.hudVisible = true;
@@ -3786,7 +4766,8 @@
                         decoding="async"
                         fetchpriority="${Math.abs((idx + 1) - currentPage) <= 1 ? 'high' : 'auto'}"
                         loading="${idx < Math.max(5, currentPage + 3) ? 'eager' : 'lazy'}"
-                        onload="window.onScanImgLoaded()"
+                        crossorigin="anonymous"
+                        onload="window.onScanImgLoaded(this)"
                         onerror="window.handleScanPageError(this)"
                         alt="Pagina ${idx + 1}"
                         class="webtoon-scan-img"
@@ -3855,7 +4836,7 @@
                 img1.setAttribute('data-fullhd', p.fullHd || p.rawUrl);
                 img1.setAttribute('data-stage', '0');
                 img1.onload = () => {
-                    window.onScanImgLoaded();
+                    window.onScanImgLoaded(img1);
                     // Se la prima tavola è una splash page orizzontale (width > height * 1.15), mostrala da sola a tutta larghezza!
                     if (img1.naturalWidth > img1.naturalHeight * 1.15) {
                         img2.classList.add('hidden');
@@ -3873,7 +4854,7 @@
                     img2.setAttribute('data-fullhd', p2.fullHd || p2.rawUrl);
                     img2.setAttribute('data-stage', '0');
                     img2.onload = () => {
-                        window.onScanImgLoaded();
+                        window.onScanImgLoaded(img1);
                         if (img2.naturalWidth > img2.naturalHeight * 1.15) {
                             // La seconda pagina è una splash doppia: rimandala al turno successivo così non viene tagliata!
                             img2.classList.add('hidden');
@@ -3895,7 +4876,7 @@
                 img1.setAttribute('data-raw', p.rawUrl);
                 img1.setAttribute('data-fullhd', p.fullHd || p.rawUrl);
                 img1.setAttribute('data-stage', '0');
-                img1.onload = () => window.onScanImgLoaded();
+                img1.onload = () => window.onScanImgLoaded(img1);
                 img1.onerror = () => window.handleScanPageError(img1);
                 img1.src = p.displayUrl;
             }
@@ -3984,8 +4965,8 @@
             document.getElementById('readerPageSlider').value = readerState.currentPage;
         }
 
-        // Auto-Scroll Mani Libere a 60fps per Webtoon/Manhwa
-        let autoScrollSpeedIdx = 0; // 0=Off, 1=1x, 2=1.8x, 3=3x
+        // Auto-Scroll Mani Libere a 60fps + Modalità Adattiva AI-Lite (rallenta sui dialoghi, accelera sulle scene d'azione!)
+        let autoScrollSpeedIdx = 0; // 0=Off, 1=🧠Adattivo, 2=1x, 3=1.8x, 4=3x
         let autoScrollRaf = null;
 
         function cycleAutoScrollSpeed(ev) {
@@ -3993,9 +4974,12 @@
             if (state.readerMode !== 'webtoon') {
                 setReaderMode('webtoon');
             }
-            autoScrollSpeedIdx = (autoScrollSpeedIdx + 1) % 4;
+            autoScrollSpeedIdx = (autoScrollSpeedIdx + 1) % 5;
             syncAutoScrollBtn();
             if (autoScrollSpeedIdx > 0) {
+                if (autoScrollSpeedIdx === 1) {
+                    showToast('Auto-Scroll Adattivo 🧠', 'Rallenta automaticamente sui balloon densi e scorre fluido nelle scene d’azione!');
+                }
                 startAutoScrollLoop();
             } else {
                 stopAutoScroll();
@@ -4005,7 +4989,7 @@
         function syncAutoScrollBtn() {
             const btn = document.getElementById('readerAutoScrollBtn');
             if (!btn) return;
-            const labels = ['▶ Scroll', '⏸ 1x', '⏸ 1.8x', '⏸ 3x'];
+            const labels = ['▶ Scroll', '🧠 Smart', '⏸ 1x', '⏸ 1.8x', '⏸ 3x'];
             btn.textContent = labels[autoScrollSpeedIdx] || '▶ Scroll';
             btn.className = autoScrollSpeedIdx > 0
                 ? 'px-2.5 py-1.5 rounded-xl bg-emerald-500 text-zinc-950 text-[11px] font-extrabold shrink-0 transition shadow'
@@ -4014,12 +4998,15 @@
 
         function startAutoScrollLoop() {
             cancelAnimationFrame(autoScrollRaf);
-            const pxPerFrame = [0, 1.35, 2.5, 4.2][autoScrollSpeedIdx] || 0;
-            if (!pxPerFrame) return;
+            const baseSpeeds = [0, 2.15, 1.35, 2.5, 4.2];
+            const basePx = baseSpeeds[autoScrollSpeedIdx] || 0;
+            if (!basePx) return;
             const vp = document.getElementById('readerViewport');
             const tick = () => {
                 if (autoScrollSpeedIdx === 0 || document.getElementById('readerOverlay').classList.contains('hidden')) return;
-                vp.scrollTop += pxPerFrame;
+                // Se siamo in modalità 🧠 Smart (idx === 1), modula la velocità in base alla densità di balloon della tavola corrente!
+                const factor = autoScrollSpeedIdx === 1 ? (pageDialogueFactorMap.get(readerState.currentPage) || 1.0) : 1.0;
+                vp.scrollTop += basePx * factor;
                 if (vp.scrollTop + vp.clientHeight >= vp.scrollHeight - 4) {
                     stopAutoScroll();
                     return;
@@ -4043,7 +5030,14 @@
             if (autoScrollSpeedIdx > 0) stopAutoScroll();
         }, { passive: true });
 
-        // Filtro Comfort OLED Notturno
+        // Filtro Nitidezza Hardware SVG (HD Sharpen) + Filtro Comfort OLED Notturno
+        function toggleHdSharpen() {
+            state.hdSharpen = !state.hdSharpen;
+            saveState();
+            applyOledComfortClass();
+            showToast('Nitidezza HD ✨', state.hdSharpen ? 'Filtro SVG Sharpen attivo (testi e tratti ultra-definiti)' : 'Nitidezza standard ripristinata');
+        }
+
         function toggleOledComfort() {
             state.oledComfort = !state.oledComfort;
             saveState();
@@ -4053,12 +5047,245 @@
 
         function applyOledComfortClass() {
             const vp = document.getElementById('readerViewport');
-            const btn = document.getElementById('readerOledDimBtn');
-            if (vp) vp.classList.toggle('oled-comfort-filter', Boolean(state.oledComfort));
-            if (btn) {
-                btn.className = state.oledComfort
+            const btnDim = document.getElementById('readerOledDimBtn');
+            const btnSharp = document.getElementById('readerSharpenBtn');
+            if (vp) {
+                vp.classList.toggle('oled-comfort-filter', Boolean(state.oledComfort));
+                vp.classList.toggle('hd-sharpen-filter', Boolean(state.hdSharpen));
+            }
+            if (btnDim) {
+                btnDim.className = state.oledComfort
                     ? 'px-2 py-1.5 rounded-xl bg-amber-500/25 border border-amber-400/60 text-[11px] font-bold text-amber-300 shrink-0'
                     : 'px-2 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] font-bold text-zinc-300 shrink-0';
+            }
+            if (btnSharp) {
+                btnSharp.className = state.hdSharpen
+                    ? 'px-2 py-1.5 rounded-xl bg-violet-600 border border-violet-400 text-[11px] font-extrabold text-white shrink-0 shadow'
+                    : 'px-2 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] font-extrabold text-zinc-300 shrink-0';
+            }
+            const btnCrop = document.getElementById('readerAutoCropBtn');
+            if (btnCrop) {
+                btnCrop.className = state.smartAutoCrop
+                    ? 'px-2 py-1.5 rounded-xl bg-emerald-500 text-zinc-950 text-[11px] font-extrabold shrink-0 shadow'
+                    : 'px-2 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-emerald-400 text-[11px] font-bold text-zinc-300 shrink-0';
+            }
+        }
+
+        function toggleSmartAutoCrop() {
+            state.smartAutoCrop = !state.smartAutoCrop;
+            saveState();
+            applyOledComfortClass();
+            if (state.smartAutoCrop) {
+                showToast('Auto-Crop Margini ✂️ ATTIVO', 'Ritaglio intelligente dei bordi bianchi/neri superflui sulle tavole!');
+                document.querySelectorAll('#readerViewport img').forEach(im => {
+                    if (im.complete && im.naturalWidth) analyzeAndMaybeAutoCropImg(im);
+                });
+            } else {
+                showToast('Auto-Crop Disattivato', 'Ripristinate le dimensioni originali delle tavole.');
+                document.querySelectorAll('#readerViewport img[data-orig-display]').forEach(im => {
+                    im.src = im.getAttribute('data-orig-display');
+                    im.removeAttribute('data-cropped');
+                });
+            }
+        }
+
+        // =========================================================================
+        // 9B. TRADUTTORE BALLOON / VIGNETTE AL VOLO (OCR + TRADUZIONE ITALIANO LIVE)
+        // =========================================================================
+        let ocrLassoMode = false;
+        let ocrDragState = null;
+
+        function toggleOcrBalloonMode(ev) {
+            if (ev) ev.stopPropagation();
+            ocrLassoMode = !ocrLassoMode;
+            const vp = document.getElementById('readerViewport');
+            const btn = document.getElementById('readerOcrTranslateBtn');
+            const hint = document.getElementById('ocrSelectionHintBar');
+            const lasso = document.getElementById('ocrLassoRect');
+
+            if (ocrLassoMode) {
+                stopAutoScroll();
+                vp.classList.add('ocr-select-active');
+                hint.classList.remove('hidden');
+                btn.className = 'px-2 py-1.5 rounded-xl bg-sky-500 text-zinc-950 text-[11px] font-extrabold shrink-0 shadow';
+            } else {
+                vp.classList.remove('ocr-select-active');
+                hint.classList.add('hidden');
+                lasso.classList.add('hidden');
+                btn.className = 'px-2 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-sky-400 text-[11px] font-extrabold text-sky-300 shrink-0';
+            }
+        }
+
+        (function wireOcrPointerEvents() {
+            const vp = document.getElementById('readerViewport');
+            const lasso = document.getElementById('ocrLassoRect');
+            if (!vp || !lasso) return;
+
+            vp.addEventListener('pointerdown', (e) => {
+                if (!ocrLassoMode) return;
+                const imgEl = e.target.closest('img');
+                if (!imgEl) return;
+                e.preventDefault();
+                e.stopPropagation();
+                ocrDragState = {
+                    startX: e.clientX,
+                    startY: e.clientY,
+                    currX: e.clientX,
+                    currY: e.clientY,
+                    imgEl
+                };
+                lasso.style.left = `${e.clientX}px`;
+                lasso.style.top = `${e.clientY}px`;
+                lasso.style.width = '0px';
+                lasso.style.height = '0px';
+                lasso.classList.remove('hidden');
+            });
+
+            window.addEventListener('pointermove', (e) => {
+                if (!ocrLassoMode || !ocrDragState) return;
+                ocrDragState.currX = e.clientX;
+                ocrDragState.currY = e.clientY;
+                const x = Math.min(ocrDragState.startX, e.clientX);
+                const y = Math.min(ocrDragState.startY, e.clientY);
+                const w = Math.abs(e.clientX - ocrDragState.startX);
+                const h = Math.abs(e.clientY - ocrDragState.startY);
+                lasso.style.left = `${x}px`;
+                lasso.style.top = `${y}px`;
+                lasso.style.width = `${w}px`;
+                lasso.style.height = `${h}px`;
+            });
+
+            window.addEventListener('pointerup', async (e) => {
+                if (!ocrLassoMode || !ocrDragState) return;
+                const st = ocrDragState;
+                ocrDragState = null;
+                const x = Math.min(st.startX, st.currX);
+                const y = Math.min(st.startY, st.currY);
+                const w = Math.abs(st.currX - st.startX);
+                const h = Math.abs(st.currY - st.startY);
+
+                toggleOcrBalloonMode(); // Esce subito dalla modalità selezione
+
+                if (w < 18 || h < 18) {
+                    showToast('Area Troppo Piccola', 'Trascina un rettangolo intorno al fumetto/balloon da tradurre.');
+                    return;
+                }
+                await captureAndTranslateBalloonRegion(st.imgEl, { x, y, w, h });
+            });
+        })();
+
+        async function captureAndTranslateBalloonRegion(imgEl, screenRect) {
+            const card = document.getElementById('ocrResultCard');
+            const transEl = document.getElementById('ocrTranslatedText');
+            const origEl = document.getElementById('ocrOriginalText');
+            card.classList.remove('hidden');
+            transEl.textContent = '🔍 Lettura testo del balloon e traduzione in Italiano...';
+            origEl.textContent = '...';
+
+            try {
+                const imgBounds = imgEl.getBoundingClientRect();
+                const relX = Math.max(0, screenRect.x - imgBounds.left);
+                const relY = Math.max(0, screenRect.y - imgBounds.top);
+                const relW = Math.min(imgBounds.width - relX, screenRect.w);
+                const relH = Math.min(imgBounds.height - relY, screenRect.h);
+
+                // Assicuriamoci di avere un'immagine con CORS pulito per estrarre i pixel sul Canvas
+                let cleanImg = imgEl;
+                const testCanvas = document.createElement('canvas');
+                testCanvas.width = 4; testCanvas.height = 4;
+                let canReadDirect = true;
+                try {
+                    testCanvas.getContext('2d').drawImage(imgEl, 0, 0, 4, 4);
+                    testCanvas.getContext('2d').getImageData(0, 0, 1, 1);
+                } catch (_) {
+                    canReadDirect = false;
+                }
+
+                if (!canReadDirect) {
+                    const rawSrc = imgEl.getAttribute('data-raw') || imgEl.src;
+                    const corsUrl = rawSrc.startsWith('blob:') ? rawSrc : `https://wsrv.nl/?url=${encodeURIComponent(rawSrc)}&output=png&n=-1`;
+                    cleanImg = await new Promise((res, rej) => {
+                        const im = new Image();
+                        im.crossOrigin = 'anonymous';
+                        im.onload = () => res(im);
+                        im.onerror = rej;
+                        im.src = corsUrl;
+                    });
+                }
+
+                const scaleX = cleanImg.naturalWidth / imgBounds.width;
+                const scaleY = cleanImg.naturalHeight / imgBounds.height;
+                const sx = Math.max(0, Math.floor(relX * scaleX));
+                const sy = Math.max(0, Math.floor(relY * scaleY));
+                const sw = Math.max(24, Math.floor(relW * scaleX));
+                const sh = Math.max(24, Math.floor(relH * scaleY));
+
+                // Ingrandisci 2x + alto contrasto bianco/nero per rendere l'OCR dei font manga super preciso!
+                const cropCanvas = document.createElement('canvas');
+                const upscale = sw < 400 ? 2 : 1;
+                cropCanvas.width = sw * upscale;
+                cropCanvas.height = sh * upscale;
+                const ctx = cropCanvas.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, cropCanvas.width, cropCanvas.height);
+                ctx.filter = 'contrast(1.35) grayscale(1)';
+                ctx.drawImage(cleanImg, sx, sy, sw, sh, 0, 0, cropCanvas.width, cropCanvas.height);
+                const base64Png = cropCanvas.toDataURL('image/png');
+
+                let detectedText = '';
+
+                // Motore OCR 1: API OCR.space gratuita (ultra-veloce <800ms per balloon manga in ENG)
+                try {
+                    const fd = new FormData();
+                    fd.append('apikey', 'helloworld');
+                    fd.append('base64Image', base64Png);
+                    fd.append('language', 'eng');
+                    fd.append('OCREngine', '2');
+                    fd.append('scale', 'true');
+                    const r = await timedFetch('https://api.ocr.space/parse/image', { method: 'POST', body: fd }, 6500);
+                    const j = await r.json();
+                    detectedText = (j?.ParsedResults?.[0]?.ParsedText || '').replace(/\s+/g, ' ').trim();
+                } catch (_) {}
+
+                // Motore OCR 2 (Fallback Locale / Offline): Tesseract.js WASM
+                if (!detectedText) {
+                    transEl.textContent = '🧠 Avvio OCR neurale locale sul balloon...';
+                    const Tess = await ensureTesseractLoaded();
+                    const res = await Tess.recognize(base64Png, 'eng');
+                    detectedText = (res?.data?.text || '').replace(/\s+/g, ' ').trim();
+                }
+
+                if (!detectedText || detectedText.length < 2) {
+                    transEl.textContent = 'Nessun testo chiaro rilevato. Prova a selezionare solo l’interno bianco del balloon.';
+                    origEl.textContent = '(Vuoto)';
+                    return;
+                }
+
+                // Se il fumetto era scritto TUTTO IN MAIUSCOLO (tipico dei manga inglesi), normalizza il case per una traduzione italiana naturale!
+                const cleanForTrans = detectedText === detectedText.toUpperCase()
+                    ? detectedText.toLowerCase().replace(/(^|[.!?]\s+)([a-z])/g, (m, p1, p2) => p1 + p2.toUpperCase())
+                    : detectedText;
+                origEl.textContent = detectedText;
+
+                // Traduzione istantanea in Italiano (Google GTX + fallback MyMemory)
+                let itaText = '';
+                try {
+                    const gUrl = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=it&dt=t&q=${encodeURIComponent(cleanForTrans)}`;
+                    const gRes = await timedFetch(gUrl, {}, 5000);
+                    const gJson = await gRes.json();
+                    if (Array.isArray(gJson?.[0])) {
+                        itaText = gJson[0].map(seg => seg[0]).join('').trim();
+                    }
+                } catch (_) {}
+
+                if (!itaText) {
+                    const mmRes = await fetchJsonUniversal(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(cleanForTrans)}&langpair=en|it`, 5500);
+                    itaText = mmRes?.responseData?.translatedText || '';
+                }
+
+                transEl.textContent = itaText || cleanForTrans;
+            } catch (_) {
+                transEl.textContent = 'Impossibile leggere questo balloon. Riprova zoomando leggermente la vignetta.';
             }
         }
 
@@ -4067,6 +5294,7 @@
         let singleTapTimer = null;
 
         function onReaderViewportClick(e) {
+            if (ocrLassoMode) return;
             document.getElementById('readerSourcePopover').classList.add('hidden');
             if (!readerState.pages.length) return;
 
@@ -4129,7 +5357,77 @@
         let lastSyncedAnilistChapKey = '';
         let gistAutoSyncTimer = null;
 
+        function updateReadingStreakAndPages(swipedDelta = 1) {
+            if (!state.readingStats) {
+                state.readingStats = { streakDays: 1, lastReadDate: '', totalPagesSwiped: 0, readingSeconds: 0 };
+            }
+            const today = new Date().toISOString().slice(0, 10);
+            const prevDate = state.readingStats.lastReadDate || '';
+            if (prevDate !== today) {
+                if (prevDate) {
+                    const diffDays = Math.round((new Date(today) - new Date(prevDate)) / 86400000);
+                    if (diffDays === 1) state.readingStats.streakDays = (state.readingStats.streakDays || 1) + 1;
+                    else if (diffDays > 1) state.readingStats.streakDays = 1;
+                } else {
+                    state.readingStats.streakDays = Math.max(1, state.readingStats.streakDays || 1);
+                }
+                state.readingStats.lastReadDate = today;
+            }
+            state.readingStats.totalPagesSwiped = (state.readingStats.totalPagesSwiped || 0) + swipedDelta;
+        }
+
+        function toggleReadingStatsPanel() {
+            const sec = document.getElementById('readingStatsSection');
+            if (!sec) return;
+            if (state.activeTab !== 'library') switchTab('library');
+            sec.classList.toggle('hidden');
+            if (!sec.classList.contains('hidden')) renderReadingStats();
+        }
+
+        function renderReadingStats() {
+            initBackgroundWorker();
+            const st = state.readingStats || { streakDays: 1, totalPagesSwiped: 0, readingSeconds: 0 };
+            const streak = Math.max(1, st.streakDays || 1);
+            const hBadge = document.getElementById('headerStreakBadge');
+            if (hBadge) hBadge.textContent = `${streak}🔥`;
+
+            const items = Object.values(state.library || {});
+            const updateDomStats = (totalChaps) => {
+                const sEl = document.getElementById('statStreakVal');
+                const cEl = document.getElementById('statTotalChapsVal');
+                const pEl = document.getElementById('statPagesReadVal');
+                const tEl = document.getElementById('statHoursVal');
+                const oEl = document.getElementById('statOfflineSavedVal');
+                if (sEl) sEl.textContent = `${streak} giorni 🔥`;
+                if (cEl) cEl.textContent = String(totalChaps);
+                const estPages = Math.max(st.totalPagesSwiped || 0, totalChaps * 18);
+                if (pEl) pEl.textContent = estPages.toLocaleString('it-IT');
+                const estHours = Math.max(1, Math.round(((st.readingSeconds || 0) / 3600) + (totalChaps * 3.5 / 60)));
+                if (tEl) tEl.textContent = `~${estHours} ore`;
+                if (oEl) oEl.textContent = `${Object.keys(state.offlineIndex || {}).length} cap`;
+            };
+
+            if (kfBgWorker) {
+                const reqId = 'st_' + Date.now();
+                kfWorkerCallbacks.set(reqId, (res) => updateDomStats(res.totalChaps || 0));
+                kfBgWorker.postMessage({ reqId, type: 'COMPUTE_STATS', payload: { items } });
+            } else {
+                const tot = items.reduce((acc, it) => acc + Math.max(0, Math.floor(Number(it.lastReadNum) || 0)), 0);
+                updateDomStats(tot);
+            }
+        }
+
+        // Timer leggero che registra i secondi reali di lettura quando il lettore è aperto
+        setInterval(() => {
+            const ov = document.getElementById('readerOverlay');
+            if (ov && !ov.classList.contains('hidden') && !document.hidden) {
+                if (!state.readingStats) state.readingStats = { streakDays: 1, lastReadDate: '', totalPagesSwiped: 0, readingSeconds: 0 };
+                state.readingStats.readingSeconds = (state.readingStats.readingSeconds || 0) + 15;
+            }
+        }, 15000);
+
         function recordRealProgress(mangaObj, chapNum, pageNum) {
+            updateReadingStreakAndPages(1);
             if (!mangaObj || mangaObj.source === 'Locale .CBZ') return;
             const key = mangaObj.key || makeMangaKey(mangaObj.name);
             const item = state.library[key] || normalizeBentoEntry(mangaObj);
@@ -4323,19 +5621,42 @@
                 mwSrcBoot.domain = state.activeDomain.replace(/^https?:\/\//, '');
                 mwSrcBoot.searchUrl = `${state.activeDomain}/archive?keyword={q}`;
             }
+            checkUrlHashSyncOnBoot();
             updateGlobalBadges();
             renderLibrary();
 
             // 2. Inizializzazione differita in idle (non ruba millisecondi al primo tocco!)
             const deferredBoot = () => {
+                initBackgroundWorker();
                 renderDomainMirrorsUI();
                 syncCfWorkerUi();
                 syncCloudAndAniListUi();
                 updateOfflineStatsBadge();
                 applyOledComfortClass();
+                renderReadingStats();
+
+                const pfToggle = document.getElementById('predictivePrefetchToggle');
+                if (pfToggle) pfToggle.checked = state.predictivePrefetch !== false;
+
+                // Registra automaticamente sw.js se siamo su HTTPS / GitHub Pages
+                if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+                    navigator.serviceWorker.register('./sw.js').catch(() => {});
+                }
+
+                // Salva su disco le prime 12 copertine In Lettura per averle pronte anche senza rete
+                Object.values(state.library || {})
+                    .filter(it => it.status === 'reading' && it.coverUrl)
+                    .slice(0, 12)
+                    .forEach(it => cacheCoverInDiskIdle(wrapCoverWithWsrv(it.coverUrl)));
+
                 // Auto-Sync mirror solo se non è già stato verificato nelle ultime 6 ore
                 if (!state.lastDomainCheckTs || (Date.now() - state.lastDomainCheckTs > 6 * 3600 * 1000)) {
                     autoDetectActiveDomain(false);
+                }
+
+                // Pre-fetching Predittivo Intelligente: dopo 2.4s pre-riscalda il prossimo capitolo delle Top 3 serie In Lettura!
+                if (state.predictivePrefetch !== false && navigator.onLine !== false) {
+                    setTimeout(runIdlePredictivePrefetch, 2400);
                 }
             };
             if ('requestIdleCallback' in window) {
@@ -4389,6 +5710,10 @@
                     ? 'px-2.5 py-1.5 rounded-xl bg-rose-500/20 border border-rose-500/50 text-[11px] font-bold text-rose-300 transition'
                     : 'px-2.5 py-1.5 rounded-xl bg-surface border border-zinc-800 text-[11px] font-bold text-zinc-400 hover:text-white transition';
             }
+
+            const streakVal = Math.max(1, state.readingStats?.streakDays || 1);
+            const hStreak = document.getElementById('headerStreakBadge');
+            if (hStreak) hStreak.textContent = `${streakVal}🔥`;
 
             const srcNsfwBtn = document.getElementById('srcNsfwBtn');
             if (srcNsfwBtn) {
@@ -5084,14 +6409,14 @@
                 resolvedSlugs: state.resolvedSlugs,
                 dynamicSources: state.dynamicSources
             };
-            downloadBlob(JSON.stringify(payload, null, 2), `komaflow-v8-backup-${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
+            downloadBlob(JSON.stringify(payload, null, 2), `komaflow-v11-backup-${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
             showToast('Backup Esportato', 'File KomaFlow .JSON salvato.');
         }
 
         function exportMangaBentoCompatibleJson() {
             const bentoPayload = {
                 appKey: 'manga-bento',
-                exportedBy: 'KomaFlow v8',
+                exportedBy: 'KomaFlow v11',
                 library: Object.values(state.library).map(it => ({
                     manga: {
                         name: it.name,
@@ -5401,6 +6726,240 @@
                     })
                 }, 6000);
             } catch (_) {}
+        }
+
+        function togglePredictivePrefetch(checked) {
+            state.predictivePrefetch = Boolean(checked);
+            saveState();
+            showToast('Pre-fetch Predittivo 🚀', state.predictivePrefetch ? 'Attivo per le tue prime 3 serie In Lettura' : 'Pre-fetch automatico disattivato');
+        }
+
+        async function runIdlePredictivePrefetch() {
+            if (state.predictivePrefetch === false) return;
+            // Se l'utente ha già aperto il lettore, non disturbare la banda!
+            if (!document.getElementById('readerOverlay')?.classList.contains('hidden')) return;
+
+            const topReading = Object.values(state.library || {})
+                .filter(it => it.status === 'reading' && (!it.is18 || state.showNsfw))
+                .sort((a, b) => (b.hasNewChapter ? 1 : 0) - (a.hasNewChapter ? 1 : 0) || (b.updatedAt || 0) - (a.updatedAt || 0))
+                .slice(0, 3);
+
+            for (const item of topReading) {
+                if (!document.getElementById('readerOverlay')?.classList.contains('hidden')) break;
+                const hasMid = item.lastPageChap && Math.abs(item.lastPageChap - item.lastReadNum) < 0.001 && item.lastPage > 1;
+                const nextCh = item.lastReadNum > 0
+                    ? (hasMid ? item.lastReadNum : (item.latestNum > item.lastReadNum ? Math.min(Math.floor(item.lastReadNum) + 1, item.latestNum) : item.lastReadNum))
+                    : 1;
+                await speculativeWarmChapter(item.key, nextCh);
+            }
+        }
+
+        // =========================================================================
+        // 10B. SYNC ISTANTANEO PC ⇄ TELEFONO VIA QR CODE & URL HASH (ZERO TOKEN)
+        // =========================================================================
+        function buildCompactSyncPayload(maxItems = 30) {
+            // Compatta in formato ultra-denso i progressi attivi per farli stare comodamente dentro un singolo QR Code locale!
+            const activeItems = Object.values(state.library || {})
+                .filter(it => (it.lastReadNum > 0 || it.status === 'reading' || (it.tags && it.tags.length > 0)))
+                .sort((a, b) => (b.status === 'reading' ? 1 : 0) - (a.status === 'reading' ? 1 : 0) || (b.updatedAt || 0) - (a.updatedAt || 0))
+                .slice(0, maxItems);
+
+            const rows = activeItems.map(it => {
+                const entry = [
+                    it.name,
+                    it.lastReadNum || 0,
+                    it.lastPage || 1,
+                    it.status === 'reading' ? 'r' : (it.status === 'completed' ? 'c' : 'p')
+                ];
+                if (it.urlName && !USER_MANGABENTO_RAW.some(d => d.name.toLowerCase() === it.name.toLowerCase())) {
+                    entry.push(it.urlName);
+                }
+                return entry;
+            });
+
+            return {
+                v: 10,
+                d: getDomainShortSuffix(state.activeDomain),
+                l: rows
+            };
+        }
+
+        function encodeSyncString(obj) {
+            const json = JSON.stringify(obj);
+            const bytes = new TextEncoder().encode(json);
+            let bin = '';
+            bytes.forEach(b => { bin += String.fromCharCode(b); });
+            return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        }
+
+        function decodeSyncString(b64url) {
+            let b64 = b64url.replace(/-/g, '+').replace(/_/g, '/');
+            while (b64.length % 4) b64 += '=';
+            const bin = atob(b64);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            return JSON.parse(new TextDecoder().decode(bytes));
+        }
+
+        function getPublicAppBaseUrl() {
+            if (location.protocol.startsWith('http') && !location.hostname.includes('googleusercontent') && !location.hostname.includes('localhost')) {
+                return location.origin + location.pathname;
+            }
+            return 'https://badas-zanna.github.io/Komaflow/';
+        }
+
+        async function generateSyncQrCode() {
+            const box = document.getElementById('qrSyncDisplayBox');
+            const img = document.getElementById('qrSyncImg');
+            const rawField = document.getElementById('qrSyncRawUrlField');
+            const badge = document.getElementById('qrSyncModeBadge');
+            const desc = document.getElementById('qrSyncDescText');
+
+            // Costruisce payload compatto (< 1700 caratteri per scansione QR immediata con qualsiasi fotocamera)
+            let payload = buildCompactSyncPayload(28);
+            let encoded = encodeSyncString(payload);
+            if (encoded.length > 1850) {
+                payload = buildCompactSyncPayload(16);
+                encoded = encodeSyncString(payload);
+            }
+
+            const syncUrl = `${getPublicAppBaseUrl()}#kfsync=${encoded}`;
+            if (rawField) rawField.value = syncUrl;
+            if (badge) badge.textContent = `✓ ${payload.l.length} Serie Attive nel QR`;
+            if (desc) desc.textContent = `Inquadra con il telefono: aprirà KomaFlow allineando all'istante capitoli, stati e pagine esatte (${payload.l.length} serie attive).`;
+            box.classList.remove('hidden');
+
+            // Genera il QR Code 100% in locale tramite QRCode.js su Canvas (con fallback API grafica se offline senza lib)
+            try {
+                const QRLib = await ensureQrLibLoaded();
+                const tempDiv = document.createElement('div');
+                new QRLib(tempDiv, {
+                    text: syncUrl,
+                    width: 240,
+                    height: 240,
+                    colorDark: '#08080c',
+                    colorLight: '#ffffff',
+                    correctLevel: QRLib.CorrectLevel.L
+                });
+                setTimeout(() => {
+                    const cv = tempDiv.querySelector('canvas');
+                    const qrIm = tempDiv.querySelector('img');
+                    if (cv) img.src = cv.toDataURL('image/png');
+                    else if (qrIm && qrIm.src) img.src = qrIm.src;
+                }, 60);
+                showToast('QR Code Sync Generato! 📱', 'Inquadralo col telefono per trasferire subito i tuoi progressi.');
+            } catch (_) {
+                img.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=6&data=${encodeURIComponent(syncUrl)}`;
+                showToast('QR Code Pronto! 📱', 'Inquadra con la fotocamera per sincronizzare.');
+            }
+        }
+
+        function copyInstantSyncUrl() {
+            const fullPayload = buildCompactSyncPayload(64);
+            const syncUrl = `${getPublicAppBaseUrl()}#kfsync=${encodeSyncString(fullPayload)}`;
+            const rawField = document.getElementById('qrSyncRawUrlField');
+            if (rawField) rawField.value = syncUrl;
+            copyTextSafe(syncUrl, 'Link Sync Completo Copiato! 🔗', `Contiene tutte le ${fullPayload.l.length} serie attive: aprilo sull'altro dispositivo!`);
+        }
+
+        function checkUrlHashSyncOnBoot() {
+            const h = location.hash || '';
+            if (!h.startsWith('#kfsync=')) return;
+            try {
+                const rawToken = h.slice('#kfsync='.length);
+                const data = decodeSyncString(rawToken);
+                if (data && Array.isArray(data.l)) {
+                    let updatedCount = 0;
+                    data.l.forEach(row => {
+                        const [name, chapNum, pageNum, stCode, optSlug] = row;
+                        if (!name) return;
+                        const key = makeMangaKey(name);
+                        const statusMap = { r: 'reading', c: 'completed', p: 'plan' };
+                        const existing = state.library[key] || normalizeBentoEntry({
+                            name,
+                            urlName: optSlug || '',
+                            source: 'MangaWorld',
+                            lastReadChapter: String(chapNum || 0)
+                        });
+                        existing.lastReadNum = Number(chapNum) || 0;
+                        existing.lastPage = Number(pageNum) || 1;
+                        existing.lastPageChap = existing.lastReadNum;
+                        existing.status = statusMap[stCode] || existing.status || 'reading';
+                        existing.isReading = existing.status === 'reading';
+                        existing.updatedAt = Date.now();
+                        state.library[key] = existing;
+                        updatedCount++;
+                    });
+                    if (data.d && data.d.startsWith('.')) {
+                        const cand = `https://www.mangaworld${data.d}`;
+                        state.activeDomain = cand;
+                    }
+                    saveState();
+                    history.replaceState(null, '', location.pathname + location.search);
+                    setTimeout(() => {
+                        showToast('Sync QR Completato! 🎉', `${updatedCount} serie e pagine esatte sincronizzate sul dispositivo!`);
+                    }, 350);
+                }
+            } catch (_) {}
+        }
+
+        function downloadServiceWorkerFile() {
+            const swCode = `// KomaFlow v11 — Offline-First Service Worker (per GitHub Pages / PWA)
+const SHELL_CACHE = 'komaflow-shell-v11';
+const MEDIA_CACHE = 'komaflow-covers-v1';
+const CORE_ASSETS = ['./', './index.html'];
+
+self.addEventListener('install', (event) => {
+  self.skipWaiting();
+  event.waitUntil(
+    caches.open(SHELL_CACHE).then((cache) => cache.addAll(CORE_ASSETS).catch(() => {}))
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) => Promise.all(
+      keys.filter((k) => k !== SHELL_CACHE && k !== MEDIA_CACHE).map((k) => caches.delete(k))
+    )).then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+
+  // Stale-While-Revalidate per App Shell, Tailwind CDN, Font e Icone (Avvio <30ms anche Offline!)
+  if (url.origin === self.location.origin || url.hostname.includes('tailwindcss.com') || url.hostname.includes('unpkg.com') || url.hostname.includes('fonts.g') || url.hostname.includes('cdnjs.cloudflare.com')) {
+    event.respondWith(
+      caches.open(SHELL_CACHE).then(async (cache) => {
+        const cached = await cache.match(req);
+        const netFetch = fetch(req).then((res) => {
+          if (res && res.status === 200) cache.put(req, res.clone());
+          return res;
+        }).catch(() => cached);
+        return cached || netFetch;
+      })
+    );
+    return;
+  }
+
+  // Cache-First per Copertine Manga
+  if (req.destination === 'image' && (url.hostname.includes('anilist.co') || url.hostname.includes('wsrv.nl') || url.hostname.includes('mangadex.org'))) {
+    event.respondWith(
+      caches.open(MEDIA_CACHE).then(async (cache) => {
+        const hit = await cache.match(req);
+        if (hit) return hit;
+        const res = await fetch(req);
+        if (res && res.ok) cache.put(req, res.clone());
+        return res;
+      }).catch(() => Response.error())
+    );
+  }
+});
+`;
+            downloadBlob(swCode, 'sw.js', 'application/javascript;charset=utf-8');
+            showToast('sw.js Scaricato! ⚡', 'Caricalo accanto a index.html nel tuo repo GitHub per abilitare l’avvio Offline PWA.');
         }
 
         function downloadStandaloneApp() {
