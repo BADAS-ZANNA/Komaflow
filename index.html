@@ -7,17 +7,22 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="KomaFlow">
-    <title>KomaFlow v7.5 — Universal 5-Engine Manga, Offline & Cloud Reader</title>
+    <title>KomaFlow v8 — Instant-Boot Universal Manga Reader</title>
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Preconnect Ultra-Rapido DNS/TLS per CDN Tavole & API -->
+    <link rel="preconnect" href="https://api.mangadex.org" crossorigin>
+    <link rel="preconnect" href="https://uploads.mangadex.org" crossorigin>
+    <link rel="preconnect" href="https://wsrv.nl" crossorigin>
+    <link rel="preconnect" href="https://r.jina.ai" crossorigin>
+    <link rel="preconnect" href="https://www.mangaworld.me">
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <!-- Lucide Icons & JSZip (Lettore .CBZ / .ZIP Locale) -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <!-- Lucide Icons con defer (Zero blocco First-Paint; JSZip caricato solo on-demand per .CBZ) -->
+    <script defer src="https://unpkg.com/lucide@latest"></script>
 
     <script>
         tailwind.config = {
@@ -95,6 +100,11 @@
         .pt-safe-header {
             padding-top: max(0.5rem, env(safe-area-inset-top, 0px));
         }
+        /* Virtualizzazione nativa CSS: renderizza subito solo le card nello schermo */
+        .lib-card-fast {
+            content-visibility: auto;
+            contain-intrinsic-size: 0 138px;
+        }
     </style>
 </head>
 <body class="min-h-screen bg-oled text-zinc-100 font-sans antialiased selection:bg-violet-600 selection:text-white">
@@ -131,7 +141,7 @@
                     <div class="min-w-0">
                         <div class="flex items-center gap-1.5">
                             <h1 class="font-display font-extrabold text-base sm:text-lg tracking-tight text-white group-hover:text-violet-300 transition truncate">KomaFlow</h1>
-                            <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">v7.5</span>
+                            <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">v8</span>
                         </div>
                         <p class="text-[10px] sm:text-[11px] text-zinc-400 flex items-center gap-1.5 truncate">
                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block animate-pulse shrink-0"></span>
@@ -1110,6 +1120,44 @@
         // =========================================================================
         // 3. STATO GLOBALE & MOTORE DI RETE MULTI-RACE ANTI-CORS
         // =========================================================================
+        // Helper icone non-bloccante e mirato (evita di scansionare l'intero DOM a ogni render!)
+        function refreshIconsFast(rootEl = document) {
+            const run = () => {
+                if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                    try {
+                        window.lucide.createIcons(rootEl && rootEl !== document ? { root: rootEl } : undefined);
+                    } catch (_) {
+                        try { window.refreshIconsFast(); } catch (__) {}
+                    }
+                }
+            };
+            if ('requestIdleCallback' in window) {
+                requestIdleCallback(run, { timeout: 250 });
+            } else {
+                setTimeout(run, 16);
+            }
+        }
+
+        // Caricatore pigro on-demand di JSZip (risparmia ~100KB di parsing JS all'avvio dell'app!)
+        let jsZipLoadPromise = null;
+        function ensureJsZipLoaded() {
+            if (typeof window.JSZip !== 'undefined') return Promise.resolve(window.JSZip);
+            if (jsZipLoadPromise) return jsZipLoadPromise;
+            jsZipLoadPromise = new Promise((resolve, reject) => {
+                const s = document.createElement('script');
+                s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+                s.onload = () => resolve(window.JSZip);
+                s.onerror = () => { jsZipLoadPromise = null; reject(new Error('JSZip load error')); };
+                document.head.appendChild(s);
+            });
+            return jsZipLoadPromise;
+        }
+
+        // Cache RAM ultra-rapida per apertura istantanea (0ms) di schede già visitate e capitoli pre-scaldati!
+        const sessionBucketsCache = new Map(); // key -> { bucketsEntries: Array, ts: number }
+        const hotPagesMemoryCache = new Map(); // `${mangaKey}_${chapNum}` -> { winningVariant, pages, availableVariants, ts }
+        const inFlightSpeculative = new Set();
+
         // CHIAVE PRIMARIA INVARIATA v6.0: Zero perdite di capitoli salvati sul telefono quando incolli su GitHub!
         const STORAGE_KEY = 'komaflow_v6_universal_store';
         const FALLBACK_STORAGE_KEYS = ['komaflow_v7_universal_store', 'komaflow_state_v7'];
@@ -1129,6 +1177,7 @@
             activeTab: 'library',
             activeDomain: 'https://www.mangaworld.me',
             lastDomainPingMs: null,
+            lastDomainCheckTs: 0,
             learnedDomains: [],
             cfWorkerUrl: '',
             gistToken: '',
@@ -1473,6 +1522,7 @@
 
                 const changed = state.activeDomain !== winner.domain;
                 state.lastDomainPingMs = winner.ms;
+                state.lastDomainCheckTs = Date.now();
                 propagateActiveDomainToState(winner.domain);
                 if (changed || manualTrigger) {
                     showToast('Mirror Più Veloce Agganciato ⚡', `${winner.domain.replace('https://', '')} (${winner.ms} ms)`);
@@ -2813,8 +2863,10 @@
             if (!file) return;
             ev.target.value = '';
 
-            if (typeof JSZip === 'undefined') {
-                showToast('JSZip non caricato', 'Controlla la connessione per caricare il modulo .CBZ.');
+            try {
+                await ensureJsZipLoaded();
+            } catch (_) {
+                showToast('Modulo .CBZ non disponibile', 'Connettiti un istante per inizializzare il lettore .CBZ.');
                 return;
             }
 
@@ -2868,7 +2920,7 @@
                 document.getElementById('readerTitle').textContent = cleanTitle;
                 populateReaderChapterDropdown(1);
                 finishReaderLoadSuccess({ uid: 'local_cbz', engineLabel: `📂 File .CBZ (${pages.length}p)` }, pages);
-                lucide.createIcons();
+                refreshIconsFast();
             } catch (_) {
                 showToast('Errore .CBZ', 'Impossibile leggere questo archivio .CBZ/.ZIP.');
             }
@@ -2905,7 +2957,7 @@
             }
         }
 
-        async function openMangaDetail(mangaObj) {
+        async function openMangaDetail(mangaObj, forceNetworkRefresh = false) {
             activeDetailManga = mangaObj;
             chapterBucketsByNum = new Map();
             unifiedChaptersList = [];
@@ -2937,19 +2989,36 @@
             renderDetailTagsBar();
             syncDetailLangFilterButtons();
 
-            // 1. Popola istantaneamente la struttura base dei capitoli noti così l'utente può cliccare SUBITO senza attendere!
+            // 1. Controlla Cache Sessione (apertura 0ms se già visitato negli ultimi 15 minuti!)
+            const cachedSession = !forceNetworkRefresh ? sessionBucketsCache.get(mangaObj.key) : null;
+            if (cachedSession && (Date.now() - cachedSession.ts < 15 * 60 * 1000)) {
+                chapterBucketsByNum = new Map(cachedSession.bucketsEntries.map(([k, v]) => [k, [...v]]));
+                rebuildUnifiedChaptersList();
+                updatePrimaryResumeButton();
+                renderDetailChaptersList();
+                const directCnt = unifiedChaptersList.filter(c => c.variants.length > 0).length;
+                document.getElementById('detEngineStatusPill').textContent = `⚡ Cache Istantanea (${directCnt || unifiedChaptersList.length} Cap.)`;
+                ['md', 'mw', 'wc', 'mk', 'ck'].forEach(c => setEnginePillState(c, 'ok', cachedSession.counts?.[c] || 0));
+                refreshIconsFast(document.getElementById('detailModal'));
+                return;
+            }
+
+            // Popola istantaneamente la struttura base dei capitoli noti così l'utente può cliccare SUBITO senza attendere!
             seedInitialKnownChapters(mangaObj);
             rebuildUnifiedChaptersList();
             updatePrimaryResumeButton();
             renderDetailChaptersList();
-            lucide.createIcons();
+            refreshIconsFast(document.getElementById('detailModal'));
 
-            // 2. Avvia in parallelo tutti i 5 Motori di Produzione (incluso WeebCentral HD + NatoManga) e fonde i capitoli in tempo reale!
+            // 2. Avvia in parallelo tutti i 5 Motori di Produzione e fonde i capitoli con debounce (evita 5 re-render consecutivi!)
             ['md', 'mw', 'wc', 'mk', 'ck'].forEach(c => setEnginePillState(c, 'loading'));
+            const engineCounts = { md: 0, mw: 0, wc: 0, mk: 0, ck: 0 };
+            let renderDebounceTimer = null;
 
             const mergeVariants = (arr, code) => {
                 if (myToken !== detailFetchToken) return;
                 const list = Array.isArray(arr) ? arr : [];
+                engineCounts[code] = list.length;
                 setEnginePillState(code, 'ok', list.length);
                 if (!list.length) return;
 
@@ -2960,9 +3029,13 @@
                     if (!bucket.some(x => x.uid === v.uid)) bucket.push(v);
                 });
 
-                rebuildUnifiedChaptersList();
-                updatePrimaryResumeButton();
-                renderDetailChaptersList();
+                clearTimeout(renderDebounceTimer);
+                renderDebounceTimer = setTimeout(() => {
+                    if (myToken !== detailFetchToken) return;
+                    rebuildUnifiedChaptersList();
+                    updatePrimaryResumeButton();
+                    renderDetailChaptersList();
+                }, 55);
             };
 
             await Promise.allSettled([
@@ -2974,6 +3047,15 @@
             ]);
 
             if (myToken === detailFetchToken) {
+                clearTimeout(renderDebounceTimer);
+                rebuildUnifiedChaptersList();
+                updatePrimaryResumeButton();
+                renderDetailChaptersList();
+                sessionBucketsCache.set(mangaObj.key, {
+                    bucketsEntries: [...chapterBucketsByNum.entries()],
+                    counts: engineCounts,
+                    ts: Date.now()
+                });
                 const directCount = unifiedChaptersList.filter(c => c.variants.length > 0).length;
                 document.getElementById('detEngineStatusPill').textContent = directCount > 0
                     ? `✓ ${directCount} Capitoli Scan Pronti`
@@ -3104,7 +3186,10 @@
         }
 
         function refreshDetailScrapers() {
-            if (activeDetailManga) openMangaDetail(activeDetailManga);
+            if (activeDetailManga) {
+                sessionBucketsCache.delete(activeDetailManga.key);
+                openMangaDetail(activeDetailManga, true);
+            }
         }
 
         function renderDetailChaptersList() {
@@ -3203,85 +3288,162 @@
             box.appendChild(line);
         }
 
-        // Risolve dinamicamente tutte le varianti possibili per `(manga, chapNum)` anche se premuto prima della fine dello scraping!
+        // Risolve in PARALLELO TOTALE tutte le varianti per `(manga, chapNum)` (niente più attese in serie!)
         async function discoverOnDemandVariantsForChapter(mangaObj, chapNum, logFn) {
             const keyNum = Number(Number(chapNum).toFixed(2));
             let bucket = chapterBucketsByNum.get(keyNum) || [];
 
-            // 1. Ricerca diretta lampo su MangaDex per il numero esatto (IT + EN)
-            if (!bucket.some(v => v.engine === 'mangadex')) {
-                try {
-                    logFn(`Controllo MangaDex ITA/ENG per Capitolo ${chapNum}...`);
-                    const mdExact = await queryMangaDexExactChapter(mangaObj, chapNum);
-                    mdExact.forEach(v => { if (!bucket.some(x => x.uid === v.uid)) bucket.push(v); });
-                } catch (_) {}
+            // Fast-Path Istantaneo: se conosciamo già l'hash `/read/<hash>` salvato di MangaWorld, iniettalo subito a 0ms!
+            const savedHash = state.chapterHashes?.[`${mangaObj.key}_${chapNum}`];
+            if (savedHash && !state.disabledSources['mangaworld'] && !bucket.some(v => v.chapterHash === savedHash)) {
+                bucket.push({
+                    uid: `mw_${savedHash}`,
+                    chapNum: Number(chapNum),
+                    chapterHash: savedHash,
+                    lang: 'it',
+                    engine: 'mangaworld',
+                    engineLabel: `🇮🇹 MangaWorld (${getDomainShortSuffix(state.activeDomain)})`,
+                    readUrl: buildMangaReadUrl(mangaObj, chapNum, savedHash)
+                });
             }
 
-            // 2. Controlla MangaWorld (.me) sul dominio attivo + eventuale hash salvato
-            if (!bucket.some(v => v.engine === 'mangaworld') && !state.disabledSources['mangaworld']) {
-                try {
-                    logFn(`Controllo MangaWorld (${getDomainShortSuffix(state.activeDomain)}) ?style=list...`);
-                    const mwAll = await runEngineBMangaWorld(mangaObj);
-                    mwAll.forEach(v => {
+            logFn(`Gara parallela 5 motori per Cap. ${chapNum}...`);
+            const [mdRes, mwRes, wcRes, mkRes, ckRes] = await Promise.allSettled([
+                !bucket.some(v => v.engine === 'mangadex') ? queryMangaDexExactChapter(mangaObj, chapNum) : Promise.resolve([]),
+                (!bucket.some(v => v.engine === 'mangaworld' && v.chapterHash) && !state.disabledSources['mangaworld']) ? runEngineBMangaWorld(mangaObj) : Promise.resolve([]),
+                !bucket.some(v => v.engine === 'weebcentral') ? runEngineEWeebCentralAndNato(mangaObj) : Promise.resolve([]),
+                !bucket.some(v => v.engine === 'mangakatana') ? runEngineCMangaKatanaAndBuddy(mangaObj) : Promise.resolve([]),
+                !bucket.some(v => v.engine === 'comick') ? runEngineDComicK(mangaObj) : Promise.resolve([])
+            ]);
+
+            if (mdRes.status === 'fulfilled') {
+                mdRes.value.forEach(v => { if (!bucket.some(x => x.uid === v.uid)) bucket.push(v); });
+            }
+
+            [mwRes, wcRes, mkRes, ckRes].forEach(res => {
+                if (res.status === 'fulfilled' && Array.isArray(res.value)) {
+                    res.value.forEach(v => {
                         const kn = Number(v.chapNum.toFixed(2));
                         if (!chapterBucketsByNum.has(kn)) chapterBucketsByNum.set(kn, []);
                         const b = chapterBucketsByNum.get(kn);
                         if (!b.some(x => x.uid === v.uid)) b.push(v);
                     });
-                    bucket = chapterBucketsByNum.get(keyNum) || bucket;
-                } catch (_) {}
-
-                const savedHash = state.chapterHashes?.[`${mangaObj.key}_${chapNum}`];
-                if (!bucket.some(v => v.engine === 'mangaworld') && (savedHash || mangaObj.urlName || mangaObj.mangaPageUrl?.includes('mangaworld'))) {
-                    bucket.push({
-                        uid: `mw_smart_${chapNum}`,
-                        chapNum: Number(chapNum),
-                        chapterHash: savedHash || '',
-                        lang: 'it',
-                        engine: 'mangaworld',
-                        engineLabel: `🇮🇹 MangaWorld (${getDomainShortSuffix(state.activeDomain)})`,
-                        readUrl: buildMangaReadUrl(mangaObj, chapNum, savedHash || '')
-                    });
                 }
+            });
+
+            bucket = chapterBucketsByNum.get(keyNum) || bucket;
+
+            if (!bucket.some(v => v.engine === 'mangaworld') && !state.disabledSources['mangaworld'] && (mangaObj.urlName || mangaObj.mangaPageUrl?.includes('mangaworld'))) {
+                bucket.push({
+                    uid: `mw_smart_${chapNum}`,
+                    chapNum: Number(chapNum),
+                    lang: 'it',
+                    engine: 'mangaworld',
+                    engineLabel: `🇮🇹 MangaWorld (${getDomainShortSuffix(state.activeDomain)})`,
+                    readUrl: buildMangaReadUrl(mangaObj, chapNum, '')
+                });
             }
 
-            // 3. 5° Motore Parallelo (WeebCentral HD + NatoManga) + MangaKatana/Buddy + ComicK per ultimi capitoli Shueisha (es. One Piece 1200)!
-            if (!bucket.some(v => v.engine === 'weebcentral' || v.engine === 'mangadex')) {
-                logFn(`Ricerca parallela WeebCentral HD + NatoManga + MangaKatana + ComicK...`);
-                const [wcList, mkList, ckList] = await Promise.allSettled([
-                    runEngineEWeebCentralAndNato(mangaObj),
-                    runEngineCMangaKatanaAndBuddy(mangaObj),
-                    runEngineDComicK(mangaObj)
-                ]);
-                [
-                    ...(wcList.status === 'fulfilled' ? wcList.value : []),
-                    ...(mkList.status === 'fulfilled' ? mkList.value : []),
-                    ...(ckList.status === 'fulfilled' ? ckList.value : [])
-                ].forEach(v => {
-                    const kn = Number(v.chapNum.toFixed(2));
-                    if (!chapterBucketsByNum.has(kn)) chapterBucketsByNum.set(kn, []);
-                    const b = chapterBucketsByNum.get(kn);
-                    if (!b.some(x => x.uid === v.uid)) b.push(v);
+            const cache = getCachedSlugObj(mangaObj);
+            if (cache.mkPageUrl && !bucket.some(v => v.engine === 'mangakatana')) {
+                bucket.push({
+                    uid: `mk_direct_${chapNum}`,
+                    chapNum: Number(chapNum),
+                    lang: 'en',
+                    engine: 'mangakatana',
+                    engineLabel: '🇬🇧 MangaKatana Direct',
+                    readUrl: `${cache.mkPageUrl.replace(/\/$/, '')}/c${chapNum}`
                 });
-                bucket = chapterBucketsByNum.get(keyNum) || bucket;
-
-                // Costruzione URL diretto MangaKatana `/c{chapNum}` se conosciamo già la scheda del manga!
-                const cache = getCachedSlugObj(mangaObj);
-                if (cache.mkPageUrl && !bucket.some(v => v.engine === 'mangakatana')) {
-                    bucket.push({
-                        uid: `mk_direct_${chapNum}`,
-                        chapNum: Number(chapNum),
-                        lang: 'en',
-                        engine: 'mangakatana',
-                        engineLabel: '🇬🇧 MangaKatana Direct',
-                        readUrl: `${cache.mkPageUrl.replace(/\/$/, '')}/c${chapNum}`
-                    });
-                }
             }
 
             chapterBucketsByNum.set(keyNum, bucket);
             rebuildUnifiedChaptersList();
             return sortVariantsByPreference(bucket);
+        }
+
+        // Gara parallela delle tavole: avvia contemporaneamente le migliori fonti così il primo server che risponde apre subito il capitolo!
+        async function raceExtractPagesFromVariants(variants, logFn, respectFirstPriority = true) {
+            if (!variants || !variants.length) return null;
+            if (variants.length === 1 || !respectFirstPriority) {
+                const only = variants[0];
+                const pgs = await extractPagesFromSourceVariant(only, logFn);
+                if (pgs && pgs.length > 0) return { winningVariant: only, pages: pgs };
+                throw new Error('empty');
+            }
+
+            // Prendiamo fino alle prime 3 fonti ordinate per preferenza (es. MangaDex ITA, MangaWorld .me, WeebCentral HD)
+            const topGroup = variants.slice(0, 3);
+            try {
+                const winner = await Promise.any(topGroup.map(async (cand, idx) => {
+                    // Diamo 140ms di vantaggio alla tua lingua/fonte preferita (#1), ma senza mai bloccare se un server rallenta!
+                    if (idx > 0) await new Promise(r => setTimeout(r, idx * 140));
+                    const extracted = await extractPagesFromSourceVariant(cand, logFn);
+                    if (!extracted || extracted.length === 0) throw new Error('no pages');
+                    return { winningVariant: cand, pages: extracted };
+                }));
+                return winner;
+            } catch (_) {
+                // Se le prime 3 falliscono tutte, prova eventuali rimanenti
+                for (const rest of variants.slice(3)) {
+                    try {
+                        const extracted = await extractPagesFromSourceVariant(rest, logFn);
+                        if (extracted && extracted.length > 0) return { winningVariant: rest, pages: extracted };
+                    } catch (__) {}
+                }
+                return null;
+            }
+        }
+
+        // Pre-riscaldamento speculativo al passaggio del dito/mouse sul pulsante ▶ Leggi!
+        async function speculativeWarmChapter(mangaKey, chapNum) {
+            const cacheKey = `${mangaKey}_${Number(chapNum).toFixed(2)}`;
+            if (hotPagesMemoryCache.has(cacheKey) || inFlightSpeculative.has(cacheKey)) return;
+            const item = state.library[mangaKey];
+            if (!item || isChapterSavedOffline(mangaKey, chapNum)) return;
+
+            inFlightSpeculative.add(cacheKey);
+            try {
+                // Controllo super-leggero: se abbiamo già un hash MangaWorld salvato o un UUID MangaDex noto, pre-risolviamo le tavole in RAM!
+                const fastCandidates = [];
+                const savedHash = state.chapterHashes?.[`${mangaKey}_${chapNum}`];
+                if (savedHash && !state.disabledSources['mangaworld']) {
+                    fastCandidates.push({
+                        uid: `mw_${savedHash}`,
+                        chapNum: Number(chapNum),
+                        chapterHash: savedHash,
+                        lang: 'it',
+                        engine: 'mangaworld',
+                        engineLabel: `🇮🇹 MangaWorld (${getDomainShortSuffix(state.activeDomain)})`,
+                        readUrl: buildMangaReadUrl(item, chapNum, savedHash)
+                    });
+                }
+                if (item.mdUuid && !state.disabledSources['mangadex']) {
+                    const mdExact = await queryMangaDexExactChapter(item, chapNum);
+                    mdExact.forEach(v => fastCandidates.push(v));
+                }
+
+                const sorted = sortVariantsByPreference(fastCandidates);
+                if (sorted.length > 0) {
+                    const won = await raceExtractPagesFromVariants(sorted, () => {}, true);
+                    if (won && won.pages.length > 0) {
+                        hotPagesMemoryCache.set(cacheKey, {
+                            winningVariant: won.winningVariant,
+                            pages: won.pages,
+                            availableVariants: sorted,
+                            ts: Date.now()
+                        });
+                        // Pre-carica i primi 2 file immagine nella cache HTTP del browser!
+                        won.pages.slice(0, 2).forEach(p => {
+                            const im = new Image();
+                            im.referrerPolicy = 'no-referrer';
+                            im.src = p.displayUrl;
+                        });
+                    }
+                }
+            } catch (_) {
+            } finally {
+                inFlightSpeculative.delete(cacheKey);
+            }
         }
 
         async function openUniversalReaderForChapter(chapNum, forcedVariantUid = null) {
@@ -3332,7 +3494,19 @@
                 }
             }
 
-            // Usa immediatamente la cache se il capitolo era già stato pre-caricato!
+            // 0B. CONTROLLO HOT CACHE IN RAM (0ms se pre-riscaldato al tocco/hover o già aperto!)
+            const hotKey = `${activeDetailManga.key}_${Number(chapNum).toFixed(2)}`;
+            const hotHit = !forcedVariantUid ? hotPagesMemoryCache.get(hotKey) : null;
+            if (hotHit && hotHit.pages.length > 0 && (Date.now() - hotHit.ts < 20 * 60 * 1000)) {
+                readerState.availableVariants = hotHit.availableVariants;
+                readerState.activeVariantUid = hotHit.winningVariant.uid;
+                readerState.pages = hotHit.pages;
+                document.getElementById('readerLoadingBox').classList.add('hidden');
+                finishReaderLoadSuccess(hotHit.winningVariant, hotHit.pages);
+                return;
+            }
+
+            // Usa immediatamente la cache se il capitolo era già stato pre-caricato durante la lettura del precedente!
             if (!forcedVariantUid && readerState.preloadedNextChap && Math.abs(readerState.preloadedNextChap.chapNum - chapNum) < 0.001 && readerState.preloadedNextChap.pages.length > 0) {
                 const pre = readerState.preloadedNextChap;
                 readerState.availableVariants = pre.variants;
@@ -3351,10 +3525,36 @@
             document.getElementById('readerStepLog').innerHTML = '';
             document.getElementById('readerLoadingBox').classList.remove('hidden');
             document.getElementById('readerLoadingTitle').textContent = `${activeDetailManga.name} — Capitolo ${chapNum}`;
-            lucide.createIcons();
+            refreshIconsFast(document.getElementById('readerOverlay'));
 
             const keyNum = Number(Number(chapNum).toFixed(2));
             let variants = sortVariantsByPreference(chapterBucketsByNum.get(keyNum) || []);
+
+            // FAST-TRACK DIRETTA: prima di lanciare tutti i 5 motori pesanti, se abbiamo già un hash salvato o un UUID MangaDex, proviamoli in lampo (<500ms)!
+            if (variants.length === 0 && !forcedVariantUid) {
+                const savedHash = state.chapterHashes?.[`${activeDetailManga.key}_${chapNum}`];
+                const fastVars = [];
+                if (savedHash && !state.disabledSources['mangaworld']) {
+                    fastVars.push({
+                        uid: `mw_${savedHash}`,
+                        chapNum: Number(chapNum),
+                        chapterHash: savedHash,
+                        lang: 'it',
+                        engine: 'mangaworld',
+                        engineLabel: `🇮🇹 MangaWorld (${getDomainShortSuffix(state.activeDomain)})`,
+                        readUrl: buildMangaReadUrl(activeDetailManga, chapNum, savedHash)
+                    });
+                }
+                if (activeDetailManga.mdUuid && !state.disabledSources['mangadex']) {
+                    try {
+                        const mdFast = await queryMangaDexExactChapter(activeDetailManga, chapNum);
+                        mdFast.forEach(v => fastVars.push(v));
+                    } catch (_) {}
+                }
+                if (fastVars.length > 0) {
+                    variants = sortVariantsByPreference(fastVars);
+                }
+            }
 
             if (variants.length === 0) {
                 variants = await discoverOnDemandVariantsForChapter(activeDetailManga, chapNum, appendReaderLog);
@@ -3362,37 +3562,14 @@
 
             if (myToken !== readerState.openToken) return;
 
-            // Se l'utente ha scelto manualmente una fonte specifica dal menu `⚡ Fonte`, mettila in testa!
-            if (forcedVariantUid) {
-                const chosen = variants.find(v => v.uid === forcedVariantUid);
-                if (chosen) variants = [chosen, ...variants.filter(v => v.uid !== forcedVariantUid)];
-            }
-
-            readerState.availableVariants = variants;
-
             let loadedPages = [];
             let winningVariant = null;
 
-            for (const cand of variants) {
-                if (myToken !== readerState.openToken) return;
-                try {
-                    const extracted = await extractPagesFromSourceVariant(cand, appendReaderLog);
-                    if (extracted && extracted.length > 0) {
-                        loadedPages = extracted;
-                        winningVariant = cand;
-                        break;
-                    }
-                } catch (_) {
-                    appendReaderLog(`Passaggio automatico al motore successivo...`);
-                }
-            }
-
-            // Se le varianti già note non avevano immagini (es. capitolo appena uscito su un altro motore), forza la scoperta completa!
-            if (loadedPages.length === 0 && !forcedVariantUid) {
-                const extraVars = await discoverOnDemandVariantsForChapter(activeDetailManga, chapNum, appendReaderLog);
-                readerState.availableVariants = extraVars;
-                for (const cand of extraVars) {
-                    if (variants.some(v => v.uid === cand.uid)) continue;
+            if (forcedVariantUid) {
+                const chosen = variants.find(v => v.uid === forcedVariantUid);
+                const ordered = chosen ? [chosen, ...variants.filter(v => v.uid !== forcedVariantUid)] : variants;
+                readerState.availableVariants = ordered;
+                for (const cand of ordered) {
                     if (myToken !== readerState.openToken) return;
                     try {
                         const extracted = await extractPagesFromSourceVariant(cand, appendReaderLog);
@@ -3403,6 +3580,26 @@
                         }
                     } catch (_) {}
                 }
+            } else {
+                readerState.availableVariants = variants;
+                const won = await raceExtractPagesFromVariants(variants, appendReaderLog, true);
+                if (won) {
+                    loadedPages = won.pages;
+                    winningVariant = won.winningVariant;
+                }
+            }
+
+            // Se la fast-track non aveva le immagini, lancia la scoperta completa sui 5 motori in parallelo!
+            if (loadedPages.length === 0 && !forcedVariantUid) {
+                const extraVars = await discoverOnDemandVariantsForChapter(activeDetailManga, chapNum, appendReaderLog);
+                readerState.availableVariants = extraVars;
+                const unseen = extraVars.filter(c => !variants.some(v => v.uid === c.uid));
+                if (myToken !== readerState.openToken) return;
+                const wonExtra = await raceExtractPagesFromVariants(unseen.length ? unseen : extraVars, appendReaderLog, true);
+                if (wonExtra) {
+                    loadedPages = wonExtra.pages;
+                    winningVariant = wonExtra.winningVariant;
+                }
             }
 
             if (myToken !== readerState.openToken) return;
@@ -3411,6 +3608,12 @@
             if (loadedPages.length > 0 && winningVariant) {
                 readerState.activeVariantUid = winningVariant.uid;
                 readerState.pages = loadedPages;
+                hotPagesMemoryCache.set(hotKey, {
+                    winningVariant,
+                    pages: loadedPages,
+                    availableVariants: readerState.availableVariants,
+                    ts: Date.now()
+                });
                 finishReaderLoadSuccess(winningVariant, loadedPages);
             } else {
                 renderEmergencyExternalPanel(activeDetailManga, chapNum);
@@ -3580,7 +3783,9 @@
                         data-stage="0"
                         data-pg="${idx + 1}"
                         referrerpolicy="no-referrer"
-                        loading="${idx < Math.max(6, currentPage + 3) ? 'eager' : 'lazy'}"
+                        decoding="async"
+                        fetchpriority="${Math.abs((idx + 1) - currentPage) <= 1 ? 'high' : 'auto'}"
+                        loading="${idx < Math.max(5, currentPage + 3) ? 'eager' : 'lazy'}"
                         onload="window.onScanImgLoaded()"
                         onerror="window.handleScanPageError(this)"
                         alt="Pagina ${idx + 1}"
@@ -4112,17 +4317,32 @@
                 loadDefaultUserLibrary();
             }
 
-            propagateActiveDomainToState(state.activeDomain || 'https://www.mangaworld.me');
-            syncCfWorkerUi();
-            syncCloudAndAniListUi();
-            updateOfflineStatsBadge();
-            applyOledComfortClass();
+            // 1. BOOT ISTANTANEO (< 20ms): Disegna SUBITO la Libreria senza alcuna chiamata di rete bloccante!
+            const mwSrcBoot = ALL_SOURCES_CATALOG.find(s => s.id === 'mangaworld');
+            if (mwSrcBoot && state.activeDomain) {
+                mwSrcBoot.domain = state.activeDomain.replace(/^https?:\/\//, '');
+                mwSrcBoot.searchUrl = `${state.activeDomain}/archive?keyword={q}`;
+            }
             updateGlobalBadges();
             renderLibrary();
-            renderUpdatesFeed();
-            loadExploreCatalog();
-            // Auto-Sync silenzioso del mirror MangaWorld all'avvio
-            autoDetectActiveDomain(false);
+
+            // 2. Inizializzazione differita in idle (non ruba millisecondi al primo tocco!)
+            const deferredBoot = () => {
+                renderDomainMirrorsUI();
+                syncCfWorkerUi();
+                syncCloudAndAniListUi();
+                updateOfflineStatsBadge();
+                applyOledComfortClass();
+                // Auto-Sync mirror solo se non è già stato verificato nelle ultime 6 ore
+                if (!state.lastDomainCheckTs || (Date.now() - state.lastDomainCheckTs > 6 * 3600 * 1000)) {
+                    autoDetectActiveDomain(false);
+                }
+            };
+            if ('requestIdleCallback' in window) {
+                requestIdleCallback(deferredBoot, { timeout: 900 });
+            } else {
+                setTimeout(deferredBoot, 180);
+            }
         }
 
         function loadDefaultUserLibrary() {
@@ -4208,7 +4428,7 @@
                 const cov = state.coverCache?.[libIt.name] || wrapCoverWithWsrv(libIt.coverUrl) || buildCleanInitialCard(libIt.name);
                 const pgTxt = h.page > 1 ? ` • Pag. ${h.page}${h.totalPages ? '/' + h.totalPages : ''}` : '';
                 return `
-                    <div onclick="quickReadFromCard('${h.key}', ${h.chapNum})" class="min-w-[215px] max-w-[235px] bg-surface border border-zinc-800 hover:border-emerald-500/60 rounded-2xl p-2.5 flex items-center gap-2.5 cursor-pointer shrink-0 transition shadow">
+                    <div onpointerenter="speculativeWarmChapter('${h.key}', ${h.chapNum})" ontouchstart="speculativeWarmChapter('${h.key}', ${h.chapNum})" onclick="quickReadFromCard('${h.key}', ${h.chapNum})" class="min-w-[215px] max-w-[235px] bg-surface border border-zinc-800 hover:border-emerald-500/60 rounded-2xl p-2.5 flex items-center gap-2.5 cursor-pointer shrink-0 transition shadow">
                         <img src="${cov}" referrerpolicy="no-referrer" onerror="this.src='${buildCleanInitialCard(libIt.name)}'" class="w-11 h-15 object-cover rounded-xl border border-zinc-800 shrink-0">
                         <div class="min-w-0 flex-1">
                             <p class="text-xs font-extrabold text-white truncate">${libIt.name}</p>
@@ -4309,7 +4529,7 @@
                 return;
             }
 
-            grid.innerHTML = filtered.map(item => {
+            grid.innerHTML = filtered.map((item, cardIdx) => {
                 const encTitle = encodeURIComponent(item.name);
                 const initCover = state.coverCache?.[item.name] || wrapCoverWithWsrv(item.coverUrl) || buildCleanInitialCard(item.name);
                 const maxRef = Math.max(item.latestNum || 0, item.lastReadNum || 0, 1);
@@ -4324,11 +4544,13 @@
                     : 'Inizia Cap. 1';
 
                 return `
-                    <div class="bg-surface border ${item.hasNewChapter ? 'border-emerald-500/45' : 'border-zinc-800'} hover:border-violet-500/60 rounded-2xl p-3 flex gap-3 transition">
+                    <div class="lib-card-fast bg-surface border ${item.hasNewChapter ? 'border-emerald-500/45' : 'border-zinc-800'} hover:border-violet-500/60 rounded-2xl p-3 flex gap-3 transition">
                         <div class="relative shrink-0 cursor-pointer" onclick="openMangaByKey('${item.key}')">
                             <img
                                 src="${initCover}"
                                 data-step="0"
+                                loading="${cardIdx < 8 ? 'eager' : 'lazy'}"
+                                decoding="async"
                                 referrerpolicy="no-referrer"
                                 onerror="window.handleCoverImgError(this, '${encTitle}', '${item.key}')"
                                 alt="${item.name.replace(/"/g, '&quot;')}"
@@ -4370,7 +4592,7 @@
                                 </div>
 
                                 <div class="flex gap-1.5">
-                                    <button onclick="quickReadFromCard('${item.key}', ${nextQuickChap})" class="flex-1 py-2 px-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-extrabold text-xs transition truncate">
+                                    <button onpointerenter="speculativeWarmChapter('${item.key}', ${nextQuickChap})" ontouchstart="speculativeWarmChapter('${item.key}', ${nextQuickChap})" onclick="quickReadFromCard('${item.key}', ${nextQuickChap})" class="flex-1 py-2 px-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-extrabold text-xs transition truncate">
                                         ▶ ${quickBtnLabel}
                                     </button>
                                     <button onclick="openMangaByKey('${item.key}')" class="py-2 px-2.5 rounded-xl bg-oled border border-zinc-700 hover:border-violet-500 text-zinc-200 font-bold text-xs shrink-0" title="Lista capitoli">
@@ -4383,15 +4605,21 @@
                 `;
             }).join('');
 
-            lucide.createIcons();
+            refreshIconsFast(grid);
         }
 
         async function quickReadFromCard(key, targetChapNum) {
             const item = state.library[key];
             if (!item) return;
             activeDetailManga = item;
-            chapterBucketsByNum = new Map();
-            seedInitialKnownChapters(item);
+            // Riutilizza la cache di sessione se già popolata, altrimenti inizializza leggero senza bloccare!
+            const cachedSession = sessionBucketsCache.get(key);
+            if (cachedSession) {
+                chapterBucketsByNum = new Map(cachedSession.bucketsEntries.map(([k, v]) => [k, [...v]]));
+            } else {
+                chapterBucketsByNum = new Map();
+                seedInitialKnownChapters(item);
+            }
             rebuildUnifiedChaptersList();
             openUniversalReaderForChapter(targetChapNum);
         }
@@ -4413,8 +4641,11 @@
             renderLibrary();
         }
 
-        // Esplora Globale Live (MangaDex Live + AniList GraphQL: ogni card ha già UUID / metadati per lettura immediata!)
+        let exploreCatalogLoaded = false;
+        // Esplora Globale Live caricato on-demand (zero consumo banda all'apertura dell'app!)
         async function loadExploreCatalog() {
+            if (exploreCatalogLoaded) return;
+            exploreCatalogLoaded = true;
             // 1. AniList Popolari & Manhwa
             timedFetch('https://graphql.anilist.co', {
                 method: 'POST',
@@ -4726,7 +4957,7 @@
                     </div>
                 `;
             }).join('');
-            lucide.createIcons();
+            refreshIconsFast();
         }
 
         async function syncGithubReposLive() {
@@ -4853,14 +5084,14 @@
                 resolvedSlugs: state.resolvedSlugs,
                 dynamicSources: state.dynamicSources
             };
-            downloadBlob(JSON.stringify(payload, null, 2), `komaflow-v6-backup-${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
+            downloadBlob(JSON.stringify(payload, null, 2), `komaflow-v8-backup-${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
             showToast('Backup Esportato', 'File KomaFlow .JSON salvato.');
         }
 
         function exportMangaBentoCompatibleJson() {
             const bentoPayload = {
                 appKey: 'manga-bento',
-                exportedBy: 'KomaFlow v6.0',
+                exportedBy: 'KomaFlow v8',
                 library: Object.values(state.library).map(it => ({
                     manga: {
                         name: it.name,
@@ -5224,10 +5455,11 @@
                 }
             });
             if (tab === 'library') renderLibrary();
+            if (tab === 'explore') loadExploreCatalog();
             if (tab === 'updates') renderUpdatesFeed();
             if (tab === 'sources') renderSources();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-            lucide.createIcons();
+            window.scrollTo({ top: 0, behavior: 'instant' });
+            refreshIconsFast(document.getElementById(`tab-${tab}`) || document);
         }
 
         let toastTimer = null;
@@ -5273,7 +5505,7 @@
 
         window.addEventListener('DOMContentLoaded', () => {
             initApp();
-            lucide.createIcons();
+            refreshIconsFast();
         });
     </script>
 </body>
