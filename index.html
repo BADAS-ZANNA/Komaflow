@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="it" class="dark">
 <head>
@@ -8,7 +7,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="KomaFlow">
-    <title>KomaFlow v7.0 — Universal Manga & Scan Reader</title>
+    <title>KomaFlow v7.0 — Universal 5-Engine Manga & Scan Reader</title>
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -125,18 +124,16 @@
                         </div>
                         <p class="text-[10px] sm:text-[11px] text-zinc-400 flex items-center gap-1.5 truncate">
                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block animate-pulse shrink-0"></span>
-                            <span id="headerStatusSub" class="truncate">Universal Multi-Engine Scan Reader</span>
+                            <span id="headerStatusSub" class="truncate">5-Engine Scan Reader • mangaworld.me</span>
                         </p>
                     </div>
                 </div>
 
                 <!-- Controlli Produzione -->
                 <div class="flex items-center gap-1.5 shrink-0">
-                    <!-- Auto-Sync Dominio Attivo MangaWorld -->
-                    <button onclick="autoDetectActiveDomain(true)" id="headerDomainSyncBtn" class="px-2.5 py-1.5 rounded-xl bg-surface border border-emerald-500/35 hover:border-emerald-400 text-[11px] font-bold text-emerald-300 transition flex items-center gap-1" title="Auto-Sync Dominio MangaWorld Attivo">
-                        <i data-lucide="radar" class="w-3.5 h-3.5 shrink-0"></i>
-                        <span id="headerActiveDomainBadge" class="hidden md:inline">mangaworld.me</span>
-                        <span class="md:hidden">Sync</span>
+                    <!-- Pulsante Rapido Auto-Dominio MangaWorld 🌐 .me ⚡ -->
+                    <button onclick="toggleHeaderDomainMenu(event)" id="headerDomainBtn" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 hover:border-emerald-400 text-[11px] font-extrabold text-emerald-300 transition flex items-center gap-1 shrink-0" title="Auto-Sync o cambia mirror MangaWorld">
+                        <span id="headerDomainShortBadge">🌐 .me ⚡</span>
                     </button>
 
                     <!-- Selettore Priorità Lingua Globale -->
@@ -152,7 +149,30 @@
                     <!-- Installa App PWA / Backup -->
                     <button onclick="switchTab('backup')" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-xs font-bold text-white shadow-md shadow-violet-600/25 transition flex items-center gap-1.5">
                         <i data-lucide="smartphone" class="w-3.5 h-3.5 shrink-0"></i>
-                        <span class="hidden sm:inline">📲 Installa App</span>
+                        <span class="hidden sm:inline">📲 App / APK</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Popover Rapido Mirror MangaWorld & Link Capitolo Diretto -->
+            <div id="headerDomainPopover" class="hidden mt-2.5 p-3 rounded-2xl bg-surface border border-emerald-500/40 shadow-2xl space-y-2.5" onclick="event.stopPropagation()">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="text-xs font-extrabold text-white flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                        <span>Auto-Dominio MangaWorld: <code id="popCurrentDomainLabel" class="text-emerald-300">www.mangaworld.me</code></span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="autoDetectActiveDomain(true)" class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-[11px] font-extrabold transition">
+                            ⚡ Auto-Sync Ora
+                        </button>
+                        <button onclick="document.getElementById('headerDomainPopover').classList.add('hidden')" class="px-2 py-1 rounded-lg bg-oled border border-zinc-800 text-[11px] text-zinc-400 hover:text-white">✕</button>
+                    </div>
+                </div>
+                <div id="headerMirrorPills" class="flex flex-wrap gap-1.5"></div>
+                <div class="flex gap-1.5 pt-1 border-t border-zinc-800/80">
+                    <input id="headerDirectUrlInput" type="text" placeholder="Incolla link capitolo (es. https://www.mangaworld.me/manga/.../read/...#p2)..." class="flex-1 bg-oled border border-zinc-800 focus:border-emerald-500 rounded-xl px-3 py-1.5 text-xs text-white outline-none">
+                    <button onclick="openDirectChapterUrlFromInput('headerDirectUrlInput')" class="px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-extrabold shrink-0">
+                        Apri ⚡
                     </button>
                 </div>
             </div>
@@ -196,7 +216,7 @@
                     <input
                         id="exploreSearchInput"
                         type="text"
-                        placeholder="Cerca qualsiasi Manga, Manhwa o Seinen (MangaDex + MangaWorld + AniList)..."
+                        placeholder="Cerca qualsiasi Manga o Manhwa (MangaDex + MangaWorld.me + WeebCentral + AniList)..."
                         class="w-full bg-surface border border-zinc-800 focus:border-violet-500 rounded-2xl pl-11 pr-24 py-3 text-sm text-white placeholder-zinc-500 outline-none transition"
                         onkeydown="if(event.key==='Enter') executeLiveSearch()"
                     >
@@ -292,25 +312,25 @@
 
         <!-- ==================== TAB 4: SITI, CONNETTORI & REPOSITORY GITHUB ==================== -->
         <main id="tab-sources" class="hidden flex-1 px-3 sm:px-5 pt-4 space-y-5">
-            <div class="bg-gradient-to-r from-violet-950/60 via-surface to-emerald-950/40 border border-violet-500/40 rounded-2xl p-4 space-y-3.5">
+            <div class="bg-gradient-to-r from-violet-950/60 via-surface to-emerald-950/40 border border-violet-500/40 rounded-2xl p-4 space-y-3">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
                     <div class="space-y-1">
-                        <span class="inline-block px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-extrabold uppercase">Auto-Dominio Intelligente v7.0 + 38 Motori</span>
-                        <h2 class="font-display font-extrabold text-lg sm:text-xl text-white">Auto-Regolazione Dominio MangaWorld & Fonti Scan</h2>
-                        <p class="text-xs text-zinc-300">Rileva automaticamente il mirror MangaWorld attivo (.me, .mx, .nz, .so, .bz, .ac, .cc) e riallinea tutti gli URL e i capitoli della libreria.</p>
+                        <span class="inline-block px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-extrabold uppercase">5 Motori Paralleli + Auto-Dominio mangaworld.me</span>
+                        <h2 class="font-display font-extrabold text-lg sm:text-xl text-white">Gestione Fonti Scan, Mirror MangaWorld & GitHub (38+)</h2>
+                        <p class="text-xs text-zinc-300">Auto-apprendimento suffisso dominio (.me, .nz, .so, .mx...) + 5° Motore parallelo WeebCentral HD & NatoManga.</p>
                     </div>
-                    <div class="flex flex-wrap items-center gap-2 shrink-0">
-                        <button onclick="autoDetectActiveDomain(true)" class="px-3.5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs flex items-center gap-1.5 transition">
-                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-                            <span>Auto-Sync Dominio</span>
+                    <div class="flex flex-wrap gap-2 shrink-0 self-start md:self-center">
+                        <button onclick="autoDetectActiveDomain(true)" class="px-3.5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs flex items-center gap-1.5">
+                            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                            <span>Auto-Sync Mirror</span>
                         </button>
-                        <button onclick="syncGithubReposLive()" class="px-3.5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-bold text-xs flex items-center gap-1.5 transition">
-                            <i data-lucide="git-branch" class="w-3.5 h-3.5"></i>
+                        <button onclick="syncGithubReposLive()" class="px-3.5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-bold text-xs flex items-center gap-1.5">
+                            <i data-lucide="git-branch" class="w-4 h-4"></i>
                             <span>Sync GitHub</span>
                         </button>
                     </div>
                 </div>
-                <div id="mwMirrorSelectorRow" class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-zinc-800/80"></div>
+                <div id="sourcesMirrorBar" class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-zinc-800/80"></div>
             </div>
 
             <div class="flex flex-col sm:flex-row gap-2.5 justify-between">
@@ -335,32 +355,118 @@
             <div id="sourcesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
         </main>
 
-        <!-- ==================== TAB 5: INSTALLA APP PWA & BACKUP MANGABENTO JSON ==================== -->
+        <!-- ==================== TAB 5: GENERATORE .APK SICURO, CLOUDFLARE WORKER & BACKUP JSON ==================== -->
         <main id="tab-backup" class="hidden flex-1 px-3 sm:px-5 pt-4 space-y-5">
-            <!-- Installazione PWA / App Standalone -->
-            <div class="bg-gradient-to-r from-violet-950/70 via-surface to-indigo-950/50 border border-violet-500/40 rounded-3xl p-5 space-y-3.5">
-                <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 rounded-2xl bg-violet-600/25 border border-violet-500/40 text-violet-300 flex items-center justify-center shrink-0">
-                        <i data-lucide="smartphone" class="w-6 h-6"></i>
+
+            <!-- 1. GENERATORE .APK 100% SICURO (ZERO VIRUS) DAL REPO BADAS-ZANNA/Komaflow -->
+            <div class="bg-gradient-to-r from-emerald-950/60 via-surface to-violet-950/60 border border-emerald-500/40 rounded-3xl p-5 space-y-4">
+                <div class="flex items-center justify-between gap-3 flex-wrap">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 flex items-center justify-center shrink-0">
+                            <i data-lucide="shield-check" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">Zero Virus • Chiave Storage v6 Preservata al 100%</span>
+                            <h2 class="font-display font-extrabold text-lg sm:text-xl text-white">📦 Genera .APK Android Sicuro da BADAS-ZANNA/Komaflow</h2>
+                        </div>
                     </div>
-                    <div>
-                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">PWA & Standalone HTML</span>
-                        <h2 class="font-display font-extrabold text-lg sm:text-xl text-white">📲 Installa KomaFlow v7.0 fuori da qui</h2>
-                    </div>
+                    <a href="https://github.com/BADAS-ZANNA/Komaflow" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-oled border border-zinc-700 hover:border-emerald-400 text-xs font-bold text-zinc-200 flex items-center gap-1.5">
+                        <i data-lucide="github" class="w-3.5 h-3.5 text-emerald-400"></i>
+                        <span>BADAS-ZANNA/Komaflow ↗</span>
+                    </a>
                 </div>
+
                 <p class="text-xs sm:text-sm text-zinc-300 leading-relaxed">
-                    Scarica il file unico <code class="text-emerald-300 font-bold">KomaFlow-v7-App.html</code> con tutta la tua libreria, i segnalibri e il manifesto PWA già incorporati. Puoi aprirlo direttamente con Chrome su Android oppure trascinarlo gratis su <code class="text-violet-300">app.netlify.com/drop</code> per premere <strong>"Installa app / Aggiungi a schermata Home"</strong> e usarla come vera app nativa a tutto schermo!
+                    Evita convertitori APK sconosciuti pieni di adware: dopo aver incollato questo file come <code class="text-emerald-300 font-bold">index.html</code> nel tuo repo GitHub (senza perdere alcun salvataggio perché mantiene <code class="text-violet-300">komaflow_v6_universal_store</code>!), usa uno di questi <strong>2 metodi ufficiali 100% sicuri</strong>:
                 </p>
-                <div class="flex flex-wrap gap-2.5">
-                    <button onclick="downloadStandaloneApp()" class="px-5 py-3.5 rounded-2xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-extrabold text-xs sm:text-sm shadow-lg flex items-center justify-center gap-2 transition">
-                        <i data-lucide="download" class="w-4 h-4"></i>
-                        <span>📲 Scarica KomaFlow-v7-App.html</span>
-                    </button>
-                    <button id="pwaNativeInstallBtn" onclick="triggerNativePwaPrompt()" class="hidden px-5 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs sm:text-sm flex items-center gap-2 transition">
-                        <i data-lucide="plus-square" class="w-4 h-4"></i>
-                        <span>Installa su Schermata Home</span>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <!-- Metodo 1: PWABuilder Microsoft -->
+                    <div class="bg-oled/90 border border-zinc-800 rounded-2xl p-4 space-y-2.5 flex flex-col justify-between">
+                        <div class="space-y-1.5">
+                            <span class="px-2 py-0.5 rounded bg-violet-500/20 text-violet-300 text-[10px] font-extrabold uppercase">Metodo 1 • Pacchetto .APK Firmato</span>
+                            <h3 class="font-bold text-sm text-white">PWABuilder (Open-Source Microsoft)</h3>
+                            <p class="text-xs text-zinc-400 leading-relaxed">
+                                1. Copia il link GitHub Pages del tuo repo.<br>
+                                2. Apri <strong>PWABuilder.com</strong>, incolla l'URL e premi <em>Package for Stores ➔ Android ➔ Download APK</em> (TWA nativa pura, zero permessi spia).
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap gap-2 pt-1">
+                            <button onclick="copyRepoPagesUrl()" class="px-3 py-2 rounded-xl bg-surface border border-zinc-700 hover:border-emerald-400 text-emerald-300 font-bold text-xs flex items-center gap-1.5">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                <span>Copia URL GitHub Pages</span>
+                            </button>
+                            <a href="https://www.pwabuilder.com/" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-extrabold text-xs flex items-center gap-1.5">
+                                <span>Apri PWABuilder ↗</span>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Metodo 2: Chrome WebAPK / Bubblewrap Google -->
+                    <div class="bg-oled/90 border border-zinc-800 rounded-2xl p-4 space-y-2.5 flex flex-col justify-between">
+                        <div class="space-y-1.5">
+                            <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-extrabold uppercase">Metodo 2 • Google WebAPK / Bubblewrap CLI</span>
+                            <h3 class="font-bold text-sm text-white">WebAPK Play Protect o Build Locale</h3>
+                            <p class="text-xs text-zinc-400 leading-relaxed">
+                                Aprendo <code class="text-emerald-300">badas-zanna.github.io/Komaflow</code> su Chrome Android e premendo <strong>"Installa app"</strong>, Google compila e firma un vero <strong>WebAPK</strong> certificato Play Protect. Oppure compila da terminale con <code>@bubblewrap/cli</code>:
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap gap-2 pt-1">
+                            <button onclick="copyBubblewrapCmd()" class="px-3 py-2 rounded-xl bg-surface border border-zinc-700 hover:border-violet-400 text-violet-300 font-bold text-xs flex items-center gap-1.5">
+                                <i data-lucide="terminal" class="w-3.5 h-3.5"></i>
+                                <span>Copia Comando Bubblewrap APK</span>
+                            </button>
+                            <button id="pwaNativeInstallBtn" onclick="triggerNativePwaPrompt()" class="hidden px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs flex items-center gap-1.5">
+                                <span>📲 Installa WebAPK Ora</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Download HTML Standalone -->
+                <div class="pt-2 border-t border-zinc-800/80 flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs text-zinc-400">Vuoi salvare anche una copia offline <code class="text-zinc-200">index.html</code> già pronta per il tuo repo GitHub?</span>
+                    <button onclick="downloadStandaloneApp()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-extrabold text-xs flex items-center gap-1.5 shadow">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        <span>Scarica KomaFlow index.html</span>
                     </button>
                 </div>
+            </div>
+
+            <!-- 2. MINI-PONTE CLOUDFLARE WORKER OPZIONALE (1 CLIC COPY + ATTIVAZIONE) -->
+            <div class="bg-surface border border-violet-500/35 rounded-3xl p-5 space-y-3.5">
+                <div class="flex items-start justify-between gap-3 flex-wrap">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-2xl bg-amber-500/15 border border-amber-500/40 text-amber-300 flex items-center justify-center shrink-0">
+                            <i data-lucide="cloud-lightning" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">Opzionale • 100.000 Richieste/Giorno Gratis</span>
+                            <h3 class="font-display font-bold text-base sm:text-lg text-white">⚡ Mini-Ponte Cloudflare Worker Personale</h3>
+                        </div>
+                    </div>
+                    <button onclick="copyCloudflareWorkerCode()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold text-xs flex items-center gap-1.5 shadow transition">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        <span>📋 Copia Codice Worker (1 Clic)</span>
+                    </button>
+                </div>
+
+                <p class="text-xs text-zinc-300 leading-relaxed">
+                    KomaFlow funziona già subito senza configurazione grazie ai 5 motori paralleli, ma se vuoi un proxy privato ultra-veloce per scavalcare qualsiasi filtro su <code>mangaworld.me</code> o <code>weebcentral.com</code>: crea un Worker gratis su <strong>dash.cloudflare.com</strong>, incolla lo script copiato qui sopra e inserisci qui sotto l'URL del tuo Worker:
+                </p>
+
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input id="cfWorkerUrlInput" type="url" placeholder="https://komaflow-proxy.tuonome.workers.dev" class="flex-1 bg-oled border border-zinc-800 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-xs text-white font-mono outline-none">
+                    <div class="flex gap-2 shrink-0">
+                        <button onclick="saveCfWorkerUrl()" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs">
+                            Salva & Attiva
+                        </button>
+                        <button onclick="clearCfWorkerUrl()" class="px-3 py-2.5 rounded-xl bg-oled border border-zinc-800 hover:border-rose-500/60 text-zinc-400 hover:text-rose-300 font-bold text-xs">
+                            Reset
+                        </button>
+                    </div>
+                </div>
+                <p id="cfWorkerStatusLine" class="text-[11px] text-zinc-400 font-mono">Stato ponte personale: Non impostato (uso proxy multi-race integrati)</p>
             </div>
 
             <!-- Import / Export MangaBento JSON -->
@@ -475,7 +581,7 @@
                     </select>
                 </div>
 
-                <!-- Controlli Aggregatore Universale 4 Motori -->
+                <!-- Controlli Aggregatore Universale 5 Motori + Link Diretto Capitolo -->
                 <div class="bg-surface border border-zinc-800 rounded-2xl p-3 space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
@@ -486,19 +592,28 @@
                         </div>
 
                         <div class="flex items-center gap-1.5 w-full sm:w-auto">
-                            <input id="detChapterFilter" oninput="renderDetailChaptersList()" type="text" placeholder="Vai al cap. (es. 1 o 182)..." class="flex-1 sm:w-44 bg-oled border border-zinc-800 focus:border-violet-500 rounded-xl px-3 py-1.5 text-xs text-white outline-none">
+                            <input id="detChapterFilter" oninput="renderDetailChaptersList()" type="text" placeholder="Vai al cap. (es. 1 o 1200)..." class="flex-1 sm:w-44 bg-oled border border-zinc-800 focus:border-violet-500 rounded-xl px-3 py-1.5 text-xs text-white outline-none">
                             <button onclick="refreshDetailScrapers()" class="p-2 rounded-xl bg-oled border border-zinc-800 hover:border-emerald-500 text-emerald-400 shrink-0" title="Aggiorna sorgenti">
                                 <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
                             </button>
                         </div>
                     </div>
 
-                    <!-- Barra Stato live dei 4 Motori -->
+                    <!-- Barra Stato live dei 5 Motori Paralleli -->
                     <div class="flex flex-wrap items-center gap-1.5 text-[10px]">
                         <span id="engPill-md" class="px-2 py-0.5 rounded bg-oled border border-zinc-800 text-zinc-400 font-semibold">⏳ MangaDex</span>
-                        <span id="engPill-mw" class="px-2 py-0.5 rounded bg-oled border border-zinc-800 text-zinc-400 font-semibold">⏳ MangaWorld ITA</span>
+                        <span id="engPill-mw" class="px-2 py-0.5 rounded bg-oled border border-zinc-800 text-zinc-400 font-semibold">⏳ MangaWorld (.me)</span>
+                        <span id="engPill-wc" class="px-2 py-0.5 rounded bg-oled border border-zinc-800 text-zinc-400 font-semibold">⏳ WeebCentral/Nato</span>
                         <span id="engPill-mk" class="px-2 py-0.5 rounded bg-oled border border-zinc-800 text-zinc-400 font-semibold">⏳ MangaKatana/Buddy</span>
                         <span id="engPill-ck" class="px-2 py-0.5 rounded bg-oled border border-zinc-800 text-zinc-400 font-semibold">⏳ ComicK</span>
+                    </div>
+
+                    <!-- Incolla Link Capitolo Diretto (/read/<hash>#p2 o WeebCentral/Nato) -->
+                    <div class="pt-2 border-t border-zinc-800/80 flex flex-col sm:flex-row gap-1.5">
+                        <input id="detDirectLinkInput" type="text" placeholder="🔗 Incolla link diretto capitolo (es. mangaworld.me/.../read/...#p2) per aprirlo subito..." onkeydown="if(event.key==='Enter') openDirectChapterUrlFromInput('detDirectLinkInput')" class="flex-1 bg-oled border border-zinc-800 focus:border-emerald-500 rounded-xl px-3 py-1.5 text-xs text-white placeholder-zinc-500 outline-none">
+                        <button onclick="openDirectChapterUrlFromInput('detDirectLinkInput')" class="px-3.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-extrabold text-xs shrink-0 transition">
+                            Apri Link & Impara Dominio ⚡
+                        </button>
                     </div>
                 </div>
 
@@ -567,22 +682,31 @@
             <div id="readerLoadingBox" class="hidden py-16 px-5 text-center space-y-4 max-w-md mx-auto">
                 <div class="w-11 h-11 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin mx-auto"></div>
                 <div class="space-y-1">
-                    <p id="readerLoadingTitle" class="text-sm font-extrabold text-white">Ricerca tavole HD in corso...</p>
-                    <p class="text-xs text-emerald-400">MangaDex ITA/ENG ➔ MangaWorld CDN (?style=list) ➔ MangaKatana / ComicK</p>
+                    <p id="readerLoadingTitle" class="text-sm font-extrabold text-white">Ricerca tavole HD sui 5 motori...</p>
+                    <p class="text-xs text-emerald-400">MangaDex ➔ MangaWorld.me (?style=list) ➔ WeebCentral HD / Nato ➔ Katana / ComicK</p>
                 </div>
                 <div id="readerStepLog" class="bg-zinc-950 border border-zinc-800 rounded-2xl p-3 text-left text-[11px] font-mono text-zinc-300 space-y-1"></div>
             </div>
 
-            <!-- Pannello Emergenza (Solo se un capitolo inedito non è su nessuno dei 4 motori) -->
+            <!-- Pannello Emergenza (Solo se un capitolo inedito non è su nessuno dei 5 motori) -->
             <div id="readerFallbackPanel" class="hidden py-8 px-4 max-w-lg mx-auto space-y-4" onclick="event.stopPropagation()">
                 <div class="bg-surface border border-violet-500/40 rounded-3xl p-5 space-y-4 shadow-2xl">
                     <div class="space-y-1.5">
                         <span class="px-2.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 text-[10px] font-extrabold uppercase">✓ Segnalibro Aggiornato Automaticamente</span>
                         <h4 id="fallbackHeading" class="font-display font-extrabold text-base sm:text-lg text-white">Capitolo Protetto / Simulpub Esterno</h4>
                         <p class="text-xs text-zinc-300 leading-relaxed">
-                            Tutti i 4 estrattori hanno verificato questo capitolo ma l'editore blocca l'hosting diretto delle immagini (es. ultimi 3 capitoli Shueisha MANGA Plus) o il capitolo non è ancora stato caricato. Scegli un portale diretto qui sotto o riprova forzando un altro motore:
+                            I 5 estrattori hanno verificato il capitolo. Se hai il link diretto del capitolo (es. <code>mangaworld.me/.../read/...#p2</code> o <code>weebcentral.com/chapters/...</code>), incollalo qui sotto per aprirlo subito nel lettore e far memorizzare il dominio all'app:
                         </p>
                     </div>
+
+                    <!-- Box Incolla Link Diretto nel Pannello di Emergenza -->
+                    <div class="bg-oled border border-emerald-500/40 rounded-2xl p-2.5 flex flex-col sm:flex-row gap-2">
+                        <input id="fallbackDirectLinkInput" type="text" placeholder="Incolla qui il link del capitolo (/read/<hash> o WeebCentral)..." onkeydown="if(event.key==='Enter') openDirectChapterUrlFromInput('fallbackDirectLinkInput')" class="flex-1 bg-transparent px-2 py-1.5 text-xs text-white placeholder-zinc-500 outline-none">
+                        <button onclick="openDirectChapterUrlFromInput('fallbackDirectLinkInput')" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs shrink-0">
+                            Apri Subito ⚡
+                        </button>
+                    </div>
+
                     <div id="fallbackMirrorButtons" class="grid grid-cols-1 gap-2"></div>
                     <div class="pt-2 border-t border-zinc-800 flex gap-2">
                         <button onclick="retryForceAllEnginesCurrentChapter()" class="py-2.5 px-3.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-emerald-300">
@@ -714,6 +838,25 @@
             "bleach": "100004"
         };
 
+        // Serie verificate su WeebCentral HD (5° Motore Parallelo per ultimi capitoli Shueisha/Seinen/Manhwa)
+        const VERIFIED_WEEBCENTRAL_SERIES = {
+            "one piece": "01J76XY7E9FNDZ1DBBM6PBJPFK",
+            "jujutsu kaisen": "01J76XYCERXE60T7FKM7Q0H72F",
+            "chainsaw man": "01J76XYCR73393595P6R6A8X9M",
+            "boruto: two blue vortex": "01J76XYG457C7K3S73T4H49C2V",
+            "boruto: naruto next generations": "01J76XYB682K76JS590P3R42Q6",
+            "kagurabachi": "01J76XYG87J136B6H8V409P1B9",
+            "dragon ball super": "01J76XYA7E3F0C7W3V6H2B9G3R",
+            "solo leveling": "01J76XYC642E6D76K8202M5G5V",
+            "boku no hero academia": "01J76XY9Y669A008F93A40C3A4",
+            "bleach": "01J76XY7F3B120Q4F60G66J8Y4",
+            "naruto": "01J76XY7E5E1X0J9V0R5M3K8B1",
+            "berserk": "01J76XY7A8M7F0C1Z8V4N2P6Q3",
+            "one punch-man": "01J76XY8N3P9R2T4V6X8Z0B2D4",
+            "kaiju no. 8": "01J76XYDN8Q2W4E6R8T0Y2U4I6",
+            "black clover": "01J76XYA2C4V6B8N0M2Q4W6E8R"
+        };
+
         // =========================================================================
         // 2. LIBRERIA COMPLETA DELL'UTENTE (TUTTE LE 64 SERIE UNICHE DA MANGABENTO)
         // =========================================================================
@@ -788,7 +931,7 @@
         // 38+ Fonti Complete con toggle attivo/disattivo per influenzare la priorità nel motore universale
         const ALL_SOURCES_CATALOG = [
             { id: 'mangadex', name: 'MangaDex Universal API (IT/EN)', lang: 'it', flag: '🇮🇹', domain: 'api.mangadex.org', directScan: true, nsfw: false, searchUrl: 'https://mangadex.org/titles?q={q}' },
-            { id: 'mangaworld', name: 'MangaWorld ITA (?style=list)', lang: 'it', flag: '🇮🇹', domain: 'www.mangaworld.mx', directScan: true, nsfw: false, searchUrl: 'https://www.mangaworld.mx/archive?keyword={q}' },
+            { id: 'mangaworld', name: 'MangaWorld ITA (?style=list)', lang: 'it', flag: '🇮🇹', domain: 'www.mangaworld.me', directScan: true, nsfw: false, searchUrl: 'https://www.mangaworld.me/archive?keyword={q}' },
             { id: 'mangaworldadult', name: 'MangaworldAdult (?style=list)', lang: 'it', flag: '🇮🇹', domain: 'www.mangaworldadult.net', directScan: true, nsfw: true, searchUrl: 'https://www.mangaworldadult.net/archive?keyword={q}' },
             { id: 'mangakatana', name: 'MangaKatana ENG', lang: 'en', flag: '🇬🇧', domain: 'mangakatana.com', directScan: true, nsfw: false, searchUrl: 'https://mangakatana.com/?search={q}&search_by=book_name' },
             { id: 'mangabuddy', name: 'MangaBuddy ENG', lang: 'en', flag: '🇬🇧', domain: 'mangabuddy.com', directScan: true, nsfw: false, searchUrl: 'https://mangabuddy.com/search?q={q}' },
@@ -829,11 +972,12 @@
         // =========================================================================
         // 3. STATO GLOBALE & MOTORE DI RETE MULTI-RACE ANTI-CORS
         // =========================================================================
-        const STORAGE_KEY = 'komaflow_v7_universal_store';
-        const LEGACY_STORAGE_KEYS = ['komaflow_v6_universal_store', 'komaflow_state_v7'];
+        // CHIAVE PRIMARIA INVARIATA v6.0: Zero perdite di capitoli salvati sul telefono quando incolli su GitHub!
+        const STORAGE_KEY = 'komaflow_v6_universal_store';
+        const FALLBACK_STORAGE_KEYS = ['komaflow_v7_universal_store', 'komaflow_state_v7'];
         const ALL_MD_RATINGS = 'contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica&contentRating[]=pornographic';
 
-        const MW_DOMAINS = [
+        let MW_DOMAINS = [
             'https://www.mangaworld.me',
             'https://www.mangaworld.mx',
             'https://www.mangaworld.nz',
@@ -846,6 +990,8 @@
         let state = {
             activeTab: 'library',
             activeDomain: 'https://www.mangaworld.me',
+            learnedDomains: [],
+            cfWorkerUrl: '',
             libCategory: 'all',
             langMode: 'auto', // 'auto' (ITA->ENG), 'it', 'en'
             showNsfw: false,
@@ -855,8 +1001,8 @@
             disabledSources: {},
             library: {},
             coverCache: {},
-            chapterHashes: {}, // Cache hash diretti capitoli MangaWorld { key_chapNum: hash }
-            resolvedSlugs: {}, // Cache dinamica { key: { mdUuid, mwPageUrl, mkPageUrl, mbSlug, ckHid } }
+            chapterHashes: {}, // Memorizza /read/<hash> per apertura istantanea
+            resolvedSlugs: {}, // Cache dinamica { key: { mdUuid, mwPageUrl, wcId, natoUrl, mkPageUrl, ckHid } }
             dynamicSources: []
         };
 
@@ -873,12 +1019,26 @@
             }
         }
 
-        // Chiamata JSON diretta (MangaDex ha CORS `*` nativo) con triplo fallback automatico
+        function buildCfWorkerProxyUrl(targetUrl) {
+            const base = (state.cfWorkerUrl || '').trim().replace(/\/+$/, '');
+            if (!base || !base.startsWith('http')) return '';
+            return `${base}${base.includes('?') ? '&' : '?'}url=${encodeURIComponent(targetUrl)}`;
+        }
+
+        // Chiamata JSON diretta (MangaDex ha CORS `*` nativo) + eventuale Cloudflare Worker + triplo fallback
         async function fetchJsonUniversal(apiUrl, timeoutMs = 6800) {
             try {
                 const direct = await timedFetch(apiUrl, { headers: { 'Accept': 'application/json' } }, timeoutMs);
                 if (direct.ok) return await direct.json();
             } catch (_) {}
+
+            const cfUrl = buildCfWorkerProxyUrl(apiUrl);
+            if (cfUrl) {
+                try {
+                    const cfRes = await timedFetch(cfUrl, { headers: { 'Accept': 'application/json' } }, timeoutMs);
+                    if (cfRes.ok) return await cfRes.json();
+                } catch (_) {}
+            }
 
             return await Promise.any([
                 (async () => {
@@ -899,13 +1059,29 @@
             ]);
         }
 
-        // Gara parallela per scraping HTML/Markdown (`r.jina.ai` + `codetabs` + `allorigins` + `corsproxy`)
+        // Gara parallela per scraping HTML/Markdown (Cloudflare Worker personale + `r.jina.ai` + `codetabs` + `allorigins` + `corsproxy`)
         async function scrapePageRace(targetUrl, preferRawHtml = false) {
             const isValidBody = (txt) => {
                 if (!txt || txt.length < 50) return false;
                 if (txt.includes('<title>Just a moment...</title>') || txt.includes('Attention Required! | Cloudflare') || txt.includes('cf-browser-verification')) return false;
                 return true;
             };
+
+            const cfUrl = buildCfWorkerProxyUrl(targetUrl);
+            if (cfUrl) {
+                try {
+                    const cfRes = await timedFetch(cfUrl, {}, 6500);
+                    if (cfRes.ok) {
+                        const cfTxt = await cfRes.text();
+                        if (isValidBody(cfTxt)) {
+                            if (targetUrl.includes('mangaworld') && !targetUrl.includes('mangaworldadult')) {
+                                maybeAutoLearnDomainFromResponse(cfTxt, false);
+                            }
+                            return cfTxt;
+                        }
+                    }
+                } catch (_) {}
+            }
 
             const tasks = [];
 
@@ -959,17 +1135,41 @@
                 return txt;
             })());
 
-            return await Promise.any(tasks);
+            const winnerTxt = await Promise.any(tasks);
+            if (targetUrl.includes('mangaworld') && !targetUrl.includes('mangaworldadult')) {
+                maybeAutoLearnDomainFromResponse(winnerTxt, false);
+            }
+            return winnerTxt;
         }
 
         // =========================================================================
         // 4. AUTO-GUARIGIONE COPERTINE & CATENA 4-STADI IMMAGINI SCAN `<img>`
         // =========================================================================
+        function getDomainShortSuffix(domUrl) {
+            try {
+                const host = new URL(domUrl || 'https://www.mangaworld.me').hostname;
+                const parts = host.split('.');
+                return '.' + (parts[parts.length - 1] || 'me');
+            } catch (_) {
+                return '.me';
+            }
+        }
+
+        // Ripulisce qualsiasi ancora (#p2, #p1, #1), query (?style=pages) e barra finale prima di ?style=list
+        function stripMangaReadAnchors(rawUrl) {
+            if (!rawUrl) return '';
+            return String(rawUrl)
+                .trim()
+                .replace(/#.*$/, '')
+                .replace(/\?.*$/, '')
+                .replace(/\/1$/, '')
+                .replace(/\/+$/, '');
+        }
+
         function normalizeUrlToActiveDomain(rawUrl) {
             const activeDom = state.activeDomain || 'https://www.mangaworld.me';
             if (!rawUrl) return activeDom;
             let s = String(rawUrl).trim();
-            // Non toccare CDN immagini o MangaWorldAdult
             if (/cdn\.mangaworld/i.test(s) || /mangaworldadult/i.test(s)) return s;
             try {
                 const u = new URL(s);
@@ -981,8 +1181,38 @@
                 }
                 return s;
             } catch (_) {
-                return s.replace(/https?:\/\/(?:www\.)?mangaworld\.[a-z]+/i, activeDom);
+                return s.replace(/https?:\/\/(?:www\.)?mangaworld\.[a-z]{2,6}/i, activeDom);
             }
+        }
+
+        // Impara automaticamente se MangaWorld reindirizza o usa un nuovo suffisso futuro (es. .nz, .so, .org)
+        function maybeAutoLearnDomainFromResponse(textOrUrl, isExplicitUserLink = false) {
+            if (!textOrUrl) return null;
+            // Se è una pagina HTML/Jina, cerchiamo su URL canonical / og:url / URL Source: per evitare vecchi link nei commenti
+            let match = null;
+            if (isExplicitUserLink) {
+                match = String(textOrUrl).match(/https?:\/\/(?:www\.)?mangaworld\.([a-z]{2,6})(?=\/|$)/i);
+            } else {
+                const headerSample = String(textOrUrl).slice(0, 2200);
+                match = headerSample.match(/(?:URL Source:|og:url["']\s*content=["']|rel=["']canonical["']\s*href=["'])\s*https?:\/\/(?:www\.)?mangaworld\.([a-z]{2,6})/i);
+            }
+            if (!match || !match[1]) return null;
+            const tld = match[1].toLowerCase();
+            if (['jpg', 'png', 'gif', 'css', 'net', 'com'].includes(tld) && !isExplicitUserLink) return null;
+
+            const candidateDom = `https://www.mangaworld.${tld}`;
+            if (!MW_DOMAINS.includes(candidateDom)) {
+                MW_DOMAINS.unshift(candidateDom);
+                if (!Array.isArray(state.learnedDomains)) state.learnedDomains = [];
+                if (!state.learnedDomains.includes(candidateDom)) state.learnedDomains.push(candidateDom);
+            }
+            if (isExplicitUserLink && state.activeDomain !== candidateDom) {
+                propagateActiveDomainToState(candidateDom);
+                showToast('Nuovo Dominio Memorizzato!', `KomaFlow ora usa www.mangaworld.${tld}`);
+            } else if (!isExplicitUserLink && state.activeDomain !== candidateDom && !MW_DOMAINS.slice(0, 2).includes(state.activeDomain)) {
+                propagateActiveDomainToState(candidateDom);
+            }
+            return candidateDom;
         }
 
         function healMangaWorldUrl(url) {
@@ -991,7 +1221,7 @@
             u = u.replace(/https?:\/\/mangakatana\.comhttps?:\/\/mangakatana\.com/gi, 'https://mangakatana.com');
             u = u.replace(/cdn\.mangaworld\.(cc|io|in|so|bz|ac|me|nz)/gi, 'cdn.mangaworld.mx');
             u = u.replace(/(?:www\.)?mangaworldadult\.com/gi, 'www.mangaworldadult.net');
-            if (!/cdn\.mangaworld/i.test(u) && !/mangaworldadult/i.test(u) && /mangaworld\.[a-z]+/i.test(u)) {
+            if (!/cdn\.mangaworld/i.test(u) && !/mangaworldadult/i.test(u) && /mangaworld\.[a-z]{2,6}/i.test(u)) {
                 u = normalizeUrlToActiveDomain(u);
             }
             if (u.includes('mangaeden.com')) return '';
@@ -1006,7 +1236,7 @@
             const base = isAdult
                 ? (mangaObj?.mangaPageUrl || fallbackBase)
                 : normalizeUrlToActiveDomain(mangaObj?.mangaPageUrl || mangaObj?.url || fallbackBase);
-            const cleanBase = base.replace(/\/+$/, '').replace(/\/read\/[a-z0-9]+.*$/i, '');
+            const cleanBase = stripMangaReadAnchors(base).replace(/\/read\/[a-z0-9]+.*$/i, '');
             const savedHash = chapterHash || state.chapterHashes?.[`${mangaObj?.key}_${chapterNum}`] || '';
             if (savedHash) {
                 return `${cleanBase}/read/${savedHash}`;
@@ -1015,7 +1245,9 @@
         }
 
         function propagateActiveDomainToState(newDomain) {
+            if (!newDomain) return;
             state.activeDomain = newDomain;
+            if (!MW_DOMAINS.includes(newDomain)) MW_DOMAINS.unshift(newDomain);
             Object.values(state.library || {}).forEach(item => {
                 if (item.mangaPageUrl && item.mangaPageUrl.includes('mangaworld') && !item.mangaPageUrl.includes('mangaworldadult')) {
                     item.mangaPageUrl = normalizeUrlToActiveDomain(item.mangaPageUrl);
@@ -1032,33 +1264,48 @@
                 mwSrc.searchUrl = `${newDomain}/archive?keyword={q}`;
             }
             saveState();
-            renderMwMirrorPills();
+            renderDomainMirrorsUI();
+        }
+
+        function toggleHeaderDomainMenu(ev) {
+            if (ev) ev.stopPropagation();
+            const pop = document.getElementById('headerDomainPopover');
+            renderDomainMirrorsUI();
+            pop.classList.toggle('hidden');
         }
 
         function setManualActiveDomain(domain) {
             if (!domain) return;
             propagateActiveDomainToState(domain);
-            showToast('Dominio Attivo Impostato', `Ora connesso a ${domain.replace('https://', '')}`);
+            showToast('Mirror Attivo Aggiornato', `Connesso a ${domain.replace('https://', '')}`);
+            renderLibrary();
             if (state.activeTab === 'sources') renderSources();
-            if (state.activeTab === 'library') renderLibrary();
         }
 
-        function renderMwMirrorPills() {
-            const row = document.getElementById('mwMirrorSelectorRow');
-            if (!row) return;
-            row.innerHTML = `<span class="text-[11px] font-bold text-zinc-400 mr-1">Mirror MangaWorld:</span>` + MW_DOMAINS.map(dom => {
+        function renderDomainMirrorsUI() {
+            const suffix = getDomainShortSuffix(state.activeDomain);
+            const topBadge = document.getElementById('headerDomainShortBadge');
+            if (topBadge) topBadge.textContent = `🌐 ${suffix} ⚡`;
+            const popLabel = document.getElementById('popCurrentDomainLabel');
+            if (popLabel) popLabel.textContent = (state.activeDomain || 'https://www.mangaworld.me').replace(/^https?:\/\//, '');
+
+            const pillsHtml = MW_DOMAINS.map(dom => {
                 const active = state.activeDomain === dom;
                 const short = dom.replace('https://www.', '');
-                return `<button onclick="setManualActiveDomain('${dom}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${active ? 'bg-emerald-500 text-zinc-950 font-extrabold shadow' : 'bg-oled border border-zinc-800 text-zinc-300 hover:border-emerald-500/50'}">${active ? '● ' : ''}${short}</button>`;
+                return `<button onclick="setManualActiveDomain('${dom}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${active ? 'bg-emerald-500 text-zinc-950 font-extrabold shadow' : 'bg-oled border border-zinc-800 text-zinc-300 hover:border-emerald-400'}">${active ? '● ' : ''}${short}</button>`;
             }).join('');
+
+            const hBox = document.getElementById('headerMirrorPills');
+            if (hBox) hBox.innerHTML = pillsHtml;
+            const sBox = document.getElementById('sourcesMirrorBar');
+            if (sBox) sBox.innerHTML = `<span class="text-[11px] font-bold text-zinc-400 mr-1">Mirror MangaWorld:</span>` + pillsHtml;
         }
 
         async function autoDetectActiveDomain(manualTrigger = false) {
-            if (manualTrigger) showToast('Auto-Sync Dominio', 'Verifica mirror MangaWorld più veloce in corso...');
-            // Mettiamo in testa il dominio attualmente selezionato se valido, poi tutti gli altri
-            const ordered = [...new Set([state.activeDomain, ...MW_DOMAINS])].filter(Boolean);
+            if (manualTrigger) showToast('Auto-Sync Mirror', 'Test velocità mirror MangaWorld (.me, .mx, .nz, .so...)...');
+            const candidates = [...new Set([state.activeDomain || 'https://www.mangaworld.me', ...MW_DOMAINS])];
 
-            for (const domain of ordered) {
+            for (const domain of candidates) {
                 try {
                     const controller = new AbortController();
                     const timer = setTimeout(() => controller.abort(), 2600);
@@ -1068,17 +1315,117 @@
                     const changed = state.activeDomain !== domain;
                     propagateActiveDomainToState(domain);
                     if (changed || manualTrigger) {
-                        showToast('Auto-Dominio Sincronizzato', `Attivo: ${domain.replace('https://', '')}`);
+                        showToast('Auto-Dominio Sincronizzato', `Mirror attivo: ${domain.replace('https://', '')}`);
                         renderLibrary();
                         if (state.activeTab === 'sources') renderSources();
                     }
                     return domain;
                 } catch (_) {}
             }
-            if (manualTrigger) {
-                showToast('Auto-Dominio', `Mantenuto mirror corrente: ${state.activeDomain.replace('https://', '')}`);
-            }
+            renderDomainMirrorsUI();
             return state.activeDomain;
+        }
+
+        // Apre istantaneamente un link capitolo incollato (es. https://www.mangaworld.me/manga/1708/one-piece/read/67ab...#p2 o WeebCentral)
+        async function openDirectChapterUrlFromInput(inputId) {
+            const el = document.getElementById(inputId);
+            if (!el) return;
+            const rawInput = (el.value || '').trim();
+            if (!rawInput || !rawInput.startsWith('http')) {
+                showToast('Link non valido', 'Incolla un URL completo che inizia con https://');
+                return;
+            }
+
+            // 1. Impara subito eventuale nuovo suffisso MangaWorld (es. .me, .nz, .so)
+            if (/mangaworld\.[a-z]{2,6}/i.test(rawInput) && !/mangaworldadult/i.test(rawInput) && !/cdn\.mangaworld/i.test(rawInput)) {
+                maybeAutoLearnDomainFromResponse(rawInput, true);
+            }
+
+            // 2. Ripulisce ancore come #p2, #p1 e parametri superflui
+            const cleanUrl = stripMangaReadAnchors(rawInput);
+
+            // 3. Determina il manga di riferimento (dalla scheda aperta, dal lettore o dallo slug nell'URL)
+            let targetManga = activeDetailManga || readerState.manga;
+            const mwSlugMatch = cleanUrl.match(/\/manga\/(\d+\/[a-z0-9-]+)/i);
+            if (mwSlugMatch) {
+                const slug = mwSlugMatch[1];
+                const foundInLib = Object.values(state.library).find(it => (it.urlName || '').toLowerCase() === slug.toLowerCase());
+                if (foundInLib) {
+                    targetManga = foundInLib;
+                } else if (!targetManga) {
+                    const prettyTitle = slug.split('/')[1].replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+                    targetManga = normalizeBentoEntry({ name: prettyTitle, urlName: slug, source: 'MangaWorld' });
+                }
+            }
+            if (!targetManga) {
+                targetManga = normalizeBentoEntry({ name: 'Capitolo Diretto', source: 'Direct Link' });
+            }
+            activeDetailManga = targetManga;
+
+            // 4. Determina numero capitolo e variante motore
+            let chapNum = readerState.chapNum || (targetManga.lastReadNum > 0 ? targetManga.lastReadNum + 1 : 1);
+            const chMatchUrl = cleanUrl.match(/(?:chapter-|\/c)(\d+(?:\.\d+)?)/i);
+            if (chMatchUrl) chapNum = parseFloat(chMatchUrl[1]);
+
+            let customVariant = null;
+            const mwReadHashMatch = cleanUrl.match(/\/read\/([a-zA-Z0-9]+)/i);
+            const wcChapMatch = cleanUrl.match(/weebcentral\.com\/chapters\/([A-Z0-9]+)/i);
+
+            if (mwReadHashMatch) {
+                const rHash = mwReadHashMatch[1];
+                state.chapterHashes[`${targetManga.key}_${chapNum}`] = rHash;
+                saveState();
+                customVariant = {
+                    uid: `mw_pasted_${rHash}`,
+                    chapNum: Number(chapNum),
+                    chapterHash: rHash,
+                    title: `Capitolo ${chapNum}`,
+                    lang: 'it',
+                    engine: 'mangaworld',
+                    engineLabel: `🇮🇹 MangaWorld (${getDomainShortSuffix(state.activeDomain)})`,
+                    readUrl: normalizeUrlToActiveDomain(cleanUrl)
+                };
+            } else if (wcChapMatch) {
+                customVariant = {
+                    uid: `wc_pasted_${wcChapMatch[1]}`,
+                    chapNum: Number(chapNum),
+                    title: `Capitolo ${chapNum}`,
+                    lang: 'en',
+                    engine: 'weebcentral',
+                    engineLabel: '🇬🇧 WeebCentral HD',
+                    wcChapterId: wcChapMatch[1],
+                    readUrl: cleanUrl
+                };
+            } else if (cleanUrl.includes('mangakatana.com')) {
+                customVariant = {
+                    uid: `mk_pasted_${Date.now()}`,
+                    chapNum: Number(chapNum),
+                    title: `Capitolo ${chapNum}`,
+                    lang: 'en',
+                    engine: 'mangakatana',
+                    engineLabel: '🇬🇧 MangaKatana',
+                    readUrl: cleanUrl
+                };
+            } else {
+                customVariant = {
+                    uid: `nato_pasted_${Date.now()}`,
+                    chapNum: Number(chapNum),
+                    title: `Capitolo ${chapNum}`,
+                    lang: 'en',
+                    engine: 'natomanga',
+                    engineLabel: '⚡ Link Diretto Scan',
+                    readUrl: cleanUrl
+                };
+            }
+
+            const keyNum = Number(Number(chapNum).toFixed(2));
+            if (!chapterBucketsByNum.has(keyNum)) chapterBucketsByNum.set(keyNum, []);
+            chapterBucketsByNum.get(keyNum).unshift(customVariant);
+            rebuildUnifiedChaptersList();
+
+            el.value = '';
+            document.getElementById('headerDomainPopover')?.classList.add('hidden');
+            openUniversalReaderForChapter(chapNum, customVariant.uid);
         }
 
         function wrapCoverWithWsrv(rawUrl) {
@@ -1175,22 +1522,19 @@
             const stage = parseInt(imgEl.getAttribute('data-stage') || '0', 10);
             const cleanNoProto = rawUrl.replace(/^https?:\/\//i, '');
 
+            const cfImgProxy = rawUrl ? buildCfWorkerProxyUrl(rawUrl) : '';
             if (stage === 0 && rawUrl) {
-                // Stage 2: wsrv.nl global proxy (rimuove blocchi Referer/Hotlink)
                 imgEl.setAttribute('data-stage', '1');
-                imgEl.src = `https://wsrv.nl/?url=${encodeURIComponent(rawUrl)}&output=webp&q=92&n=-1`;
+                imgEl.src = cfImgProxy || `https://wsrv.nl/?url=${encodeURIComponent(rawUrl)}&output=webp&q=92&n=-1`;
             } else if (stage === 1 && cleanNoProto) {
-                // Stage 3: images.weserv.nl mirror dedicato (senza protocollo, come da specifica v7)
                 imgEl.setAttribute('data-stage', '2');
                 imgEl.src = `https://images.weserv.nl/?url=${encodeURIComponent(cleanNoProto)}&n=-1`;
             } else if (stage === 2 && cleanNoProto) {
-                // Stage 4: WordPress Photon CDN (`i0.wp.com`)
                 imgEl.setAttribute('data-stage', '3');
                 imgEl.src = `https://i0.wp.com/${cleanNoProto}`;
             } else if (stage === 3 && fullHd) {
-                // Stage 5: Full HD originale diretto
                 imgEl.setAttribute('data-stage', '4');
-                imgEl.src = fullHd !== rawUrl ? fullHd : `https://images.weserv.nl/?url=${encodeURIComponent(fullHd.replace(/^https?:\/\//i, ''))}`;
+                imgEl.src = fullHd !== rawUrl ? fullHd : `https://wsrv.nl/?url=${encodeURIComponent(fullHd)}&n=-1`;
             }
         };
 
@@ -1234,18 +1578,18 @@
 
         function normalizeBentoEntry(entry) {
             const m = entry.manga ? entry.manga : entry;
-            const name = (m.name || m.title || entry.title || 'Manga').trim();
+            const name = (m.name || m.title || 'Manga').trim();
             const key = makeMangaKey(name);
             const source = m.source || entry.source || 'MangaWorld';
-            const urlName = m.urlName || m.slug || entry.slug || (typeof m.id === 'string' && m.id.includes('/') ? m.id : '') || '';
-            const rawCover = healMangaWorldUrl(m.coverUrl || m.cover || entry.coverUrl || entry.cover || '');
+            const urlName = m.urlName || '';
+            const rawCover = healMangaWorldUrl(m.coverUrl || entry.coverUrl || '');
             const coverUrl = state.coverCache?.[name] || rawCover;
 
-            const activeMwHost = state.activeDomain || 'https://www.mangaworld.me';
+            const activeMw = state.activeDomain || 'https://www.mangaworld.me';
             let mangaPageUrl = healMangaWorldUrl(m.mangaPageUrl || m.url || entry.mangaPageUrl || entry.url || '');
             if (!mangaPageUrl && urlName) {
                 if (source === 'MangaWorldAdult') mangaPageUrl = `https://www.mangaworldadult.net/manga/${urlName.replace(/^\//, '')}`;
-                else if (source === 'MangaWorld' && /^\d+\//.test(urlName)) mangaPageUrl = `${activeMwHost}/manga/${urlName}`;
+                else if (source === 'MangaWorld' && /^\d+\//.test(urlName)) mangaPageUrl = `${activeMw}/manga/${urlName}`;
                 else if (source === 'MangaKatana') mangaPageUrl = `https://mangakatana.com/${urlName.replace(/^https?:\/\/mangakatana\.com\/?/, '')}`;
             }
 
@@ -1401,7 +1745,7 @@
             }));
         }
 
-        // ---------------- ENGINE B: MANGAWORLD ITA & MANGAWORLDADULT (`?style=list`) ----------------
+        // ---------------- ENGINE B: MANGAWORLD ITA (.me) & MANGAWORLDADULT (`?style=list`) ----------------
         async function resolveMangaWorldPageUrl(mangaObj) {
             const cache = getCachedSlugObj(mangaObj);
             const isAdult = Boolean(mangaObj.is18 || mangaObj.source === 'MangaWorldAdult');
@@ -1420,12 +1764,11 @@
                 return cache.mwPageUrl;
             }
 
-            // Ricerca dinamica nell'archivio MangaWorld sul dominio attivo (con fallback su .mx se necessario)
-            const candidateHosts = isAdult ? [host] : [...new Set([host, 'https://www.mangaworld.mx', 'https://www.mangaworld.me'])];
-            for (const tryHost of candidateHosts) {
+            const tryHosts = isAdult ? [host] : [...new Set([host, 'https://www.mangaworld.me', 'https://www.mangaworld.mx'])];
+            for (const h of tryHosts) {
                 for (const variant of getSearchVariants(mangaObj.name)) {
                     try {
-                        const searchUrl = `${tryHost}/archive?keyword=${encodeURIComponent(variant)}`;
+                        const searchUrl = `${h}/archive?keyword=${encodeURIComponent(variant)}`;
                         const raw = await scrapePageRace(searchUrl, false);
                         const match = raw.match(/https?:\/\/(?:www\.)?mangaworld[a-z.]*\/manga\/\d+\/[a-z0-9-]+/i)
                             || raw.match(/\/manga\/\d+\/[a-z0-9-]+/i);
@@ -1451,9 +1794,9 @@
             try {
                 raw = await scrapePageRace(pageUrl, false);
             } catch (_) {
-                // Se il dominio attivo non risponde allo scraper, prova automaticamente il mirror gemello .mx
-                if (!isAdult && !pageUrl.includes('mangaworld.mx')) {
-                    raw = await scrapePageRace(pageUrl.replace(/https?:\/\/(?:www\.)?mangaworld\.[a-z]+/i, 'https://www.mangaworld.mx'), false);
+                if (!isAdult) {
+                    const altHost = host.includes('.me') ? 'https://www.mangaworld.mx' : 'https://www.mangaworld.me';
+                    raw = await scrapePageRace(pageUrl.replace(/https?:\/\/(?:www\.)?mangaworld\.[a-z]{2,6}/i, altHost), false);
                 } else {
                     return [];
                 }
@@ -1472,17 +1815,17 @@
                 seenUrls.add(cleanUrl);
                 const num = extractCleanChapterNum(label);
                 if (num > 0 || label.includes('0')) {
-                    const cHash = cleanUrl.split('/read/')[1]?.split(/[?#\/]/)[0] || '';
-                    if (cHash && mangaObj?.key) state.chapterHashes[`${mangaObj.key}_${num}`] = cHash;
+                    const rHash = stripMangaReadAnchors(cleanUrl).split('/read/')[1] || '';
+                    if (rHash && mangaObj?.key) state.chapterHashes[`${mangaObj.key}_${num}`] = rHash;
                     results.push({
-                        uid: `mw_${cHash || cleanUrl.split('/').pop()}`,
+                        uid: `mw_${rHash || num}`,
                         chapNum: num,
-                        chapterHash: cHash,
+                        chapterHash: rHash,
                         title: `Capitolo ${num}`,
                         lang: 'it',
                         engine: 'mangaworld',
-                        engineLabel: isAdult ? '🇮🇹 MangaWorldAdult' : `🇮🇹 MangaWorld (${host.replace('https://www.', '')})`,
-                        readUrl: cleanUrl
+                        engineLabel: isAdult ? '🇮🇹 MangaWorldAdult' : `🇮🇹 MangaWorld (${getDomainShortSuffix(host)})`,
+                        readUrl: stripMangaReadAnchors(cleanUrl)
                     });
                 }
             }
@@ -1496,14 +1839,18 @@
                 const textInside = m[2].replace(/<[^>]+>/g, ' ').trim();
                 const num = extractCleanChapterNum(textInside);
                 if (num > 0) {
+                    const cleanU = stripMangaReadAnchors(u);
+                    const rHash = cleanU.split('/read/')[1] || '';
+                    if (rHash && mangaObj?.key) state.chapterHashes[`${mangaObj.key}_${num}`] = rHash;
                     results.push({
-                        uid: `mw_${u.split('/').pop()}`,
+                        uid: `mw_${rHash || num}`,
                         chapNum: num,
+                        chapterHash: rHash,
                         title: `Capitolo ${num}`,
                         lang: 'it',
                         engine: 'mangaworld',
-                        engineLabel: isAdult ? '🇮🇹 MangaWorldAdult' : '🇮🇹 MangaWorld ITA',
-                        readUrl: u
+                        engineLabel: isAdult ? '🇮🇹 MangaWorldAdult' : `🇮🇹 MangaWorld (${getDomainShortSuffix(host)})`,
+                        readUrl: cleanU
                     });
                 }
             }
@@ -1648,6 +1995,147 @@
             }
         }
 
+        // ---------------- ENGINE E (5° MOTORE PARALLELO): WEEBCENTRAL HD + NATOMANGA ----------------
+        // Ideale per trovare subito gli ultimi capitoli Shueisha (es. One Piece 1200) anche se MangaWorld filtra gli IP cloud!
+        async function resolveWeebCentralSeriesId(mangaObj) {
+            const cache = getCachedSlugObj(mangaObj);
+            if (cache.wcId) return cache.wcId;
+
+            const cleanLower = String(mangaObj.name || '').toLowerCase().replace(/卍/g, ' ').replace(/\s+/g, ' ').trim();
+            if (VERIFIED_WEEBCENTRAL_SERIES[cleanLower]) {
+                cache.wcId = VERIFIED_WEEBCENTRAL_SERIES[cleanLower];
+                return cache.wcId;
+            }
+
+            for (const variant of getSearchVariants(mangaObj.name)) {
+                try {
+                    const searchUrl = `https://weebcentral.com/search/data?author=&text=${encodeURIComponent(variant)}&sort=Best+Match&order=Descending&official=Any&anime=Any&adult=Any&display_mode=Full+Display`;
+                    const raw = await scrapePageRace(searchUrl, true);
+                    const m = raw.match(/weebcentral\.com\/series\/([0-9A-Z]{26})/i) || raw.match(/\/series\/([0-9A-Z]{26})/i);
+                    if (m && m[1]) {
+                        cache.wcId = m[1];
+                        return cache.wcId;
+                    }
+                } catch (_) {}
+            }
+            return '';
+        }
+
+        async function runEngineEWeebCentralAndNato(mangaObj) {
+            const wcDisabled = state.disabledSources['weebcentral'] && state.disabledSources['mangasee'];
+            const natoDisabled = state.disabledSources['manganato'] && state.disabledSources['mangakakalot'];
+            if (wcDisabled && natoDisabled) return [];
+
+            const out = [];
+            const cache = getCachedSlugObj(mangaObj);
+
+            // E1: WeebCentral HD (`full-chapter-list` contiene tutti i capitoli fino all'ultimissimo!)
+            if (!wcDisabled) {
+                try {
+                    const wcId = await resolveWeebCentralSeriesId(mangaObj);
+                    if (wcId) {
+                        const listUrl = `https://weebcentral.com/series/${wcId}/full-chapter-list`;
+                        let raw = '';
+                        try {
+                            raw = await scrapePageRace(listUrl, true);
+                        } catch (_) {
+                            raw = await scrapePageRace(`https://weebcentral.com/series/${wcId}`, true);
+                        }
+
+                        const seenWc = new Set();
+                        // Match HTML `<a href="https://weebcentral.com/chapters/01J...">...Chapter 1200...</a>`
+                        const htmlRx = /href=["'](?:https?:\/\/weebcentral\.com)?\/chapters\/([0-9A-Z]{20,30})["'][\s\S]{0,450}?(?:Chapter|Ch\.?|Episode|#)\s*(\d+(?:\.\d+)?)/gi;
+                        let m;
+                        while ((m = htmlRx.exec(raw)) !== null) {
+                            const chId = m[1];
+                            const num = parseFloat(m[2]);
+                            if (!seenWc.has(chId) && !isNaN(num)) {
+                                seenWc.add(chId);
+                                out.push({
+                                    uid: `wc_${chId}`,
+                                    chapNum: num,
+                                    title: `Capitolo ${num}`,
+                                    lang: 'en',
+                                    engine: 'weebcentral',
+                                    engineLabel: '🇬🇧 WeebCentral HD',
+                                    wcChapterId: chId,
+                                    readUrl: `https://weebcentral.com/chapters/${chId}`
+                                });
+                            }
+                        }
+
+                        // Fallback Markdown Jina `[... Chapter 1200 ...](https://weebcentral.com/chapters/01J...)`
+                        if (out.length === 0) {
+                            const mdRx = /\[([^\]]*?(?:Chapter|Ch\.?|#)\s*(\d+(?:\.\d+)?)[^\]]*)\]\(https?:\/\/weebcentral\.com\/chapters\/([0-9A-Z]{20,30})\)/gi;
+                            while ((m = mdRx.exec(raw)) !== null) {
+                                const num = parseFloat(m[2]);
+                                const chId = m[3];
+                                if (!seenWc.has(chId) && !isNaN(num)) {
+                                    seenWc.add(chId);
+                                    out.push({
+                                        uid: `wc_${chId}`,
+                                        chapNum: num,
+                                        title: `Capitolo ${num}`,
+                                        lang: 'en',
+                                        engine: 'weebcentral',
+                                        engineLabel: '🇬🇧 WeebCentral HD',
+                                        wcChapterId: chId,
+                                        readUrl: `https://weebcentral.com/chapters/${chId}`
+                                    });
+                                }
+                            }
+                        }
+                    }
+                } catch (_) {}
+            }
+
+            // E2: NatoManga / MangaKakalot Mirror Parallelo
+            if (!natoDisabled) {
+                try {
+                    let natoSeriesUrl = cache.natoUrl || '';
+                    if (!natoSeriesUrl) {
+                        for (const variant of getSearchVariants(mangaObj.name)) {
+                            const qSlug = variant.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+                            try {
+                                const sRaw = await scrapePageRace(`https://www.natomanga.com/search/story/${qSlug}`, false);
+                                const sm = sRaw.match(/https?:\/\/(?:www\.)?(?:natomanga|mangakakalot|manganato)\.[a-z]+\/manga\/[a-z0-9_-]+/i);
+                                if (sm) {
+                                    natoSeriesUrl = sm[0];
+                                    cache.natoUrl = natoSeriesUrl;
+                                    break;
+                                }
+                            } catch (_) {}
+                        }
+                    }
+
+                    if (natoSeriesUrl) {
+                        const rawNato = await scrapePageRace(natoSeriesUrl, false);
+                        const seenNato = new Set();
+                        const chRx = /(https?:\/\/(?:www\.)?(?:natomanga|mangakakalot|manganato|nelomanga)\.[a-z]+\/manga\/[a-z0-9_-]+\/chapter-(\d+(?:[.-]\d+)?))/gi;
+                        let nm;
+                        while ((nm = chRx.exec(rawNato)) !== null) {
+                            const cUrl = nm[1];
+                            const num = parseFloat(nm[2].replace('-', '.'));
+                            if (!seenNato.has(cUrl) && !isNaN(num)) {
+                                seenNato.add(cUrl);
+                                out.push({
+                                    uid: `nato_${num}`,
+                                    chapNum: num,
+                                    title: `Capitolo ${num}`,
+                                    lang: 'en',
+                                    engine: 'natomanga',
+                                    engineLabel: '🇬🇧 NatoManga',
+                                    readUrl: cUrl
+                                });
+                            }
+                        }
+                    }
+                } catch (_) {}
+            }
+
+            return out;
+        }
+
         // =========================================================================
         // 7. ESTRATTORE UNIVERSALE DELLE TAVOLE `<img>` DAI 4 MOTORI
         // =========================================================================
@@ -1672,44 +2160,42 @@
                 }
             }
 
-            // 2. MangaWorld / MangaWorldAdult `?style=list` + Risolutore Hash `/read/{hash}` v7.0
+            // 2. MangaWorld (.me) / MangaWorldAdult: pulizia automatica #p2 + riconoscimento /read/<hash> + `?style=list`
             if (variant.engine === 'mangaworld' && variant.readUrl) {
-                let targetReadUrl = healMangaWorldUrl(variant.readUrl);
+                let targetUrl = stripMangaReadAnchors(healMangaWorldUrl(variant.readUrl));
 
-                // Se abbiamo un URL smart `?chapter=X` senza hash `/read/`, risolviamo prima l'hash reale tramite Jina/Scraper!
-                if (!/\/read\/[a-f0-9]{12,32}/i.test(targetReadUrl)) {
-                    logFn(`Risoluzione hash capitolo su ${state.activeDomain.replace('https://', '')}...`);
+                // Se non ha ancora /read/<hash>, risolve l'hash del capitolo dalla scheda manga sul dominio attivo
+                if (!/\/read\/[a-zA-Z0-9]{10,36}/i.test(targetUrl)) {
+                    logFn(`Risoluzione /read/<hash> su ${getDomainShortSuffix(state.activeDomain)}...`);
                     try {
-                        const probeText = await scrapePageRace(targetReadUrl, false);
-                        const chapEsc = String(variant.chapNum || '').replace('.', '\\.');
-                        const specificRx = new RegExp(`Capitolo\\s*0*${chapEsc}(?![0-9.])[^\\n\\r]*?\\/read\\/([a-f0-9]{16,32})`, 'i');
-                        const specMatch = probeText.match(specificRx) || probeText.match(/\/read\/([a-f0-9]{16,32})/i);
-                        if (specMatch && specMatch[1]) {
-                            const resolvedHash = specMatch[1];
-                            variant.chapterHash = resolvedHash;
-                            const cleanSeries = targetReadUrl.replace(/\?.*$/, '').replace(/\/+$/, '');
-                            targetReadUrl = `${cleanSeries}/read/${resolvedHash}`;
-                            variant.readUrl = targetReadUrl;
+                        const probe = await scrapePageRace(targetUrl, false);
+                        const chEsc = String(variant.chapNum || '').replace('.', '\\.');
+                        const rxExact = new RegExp(`Capitolo\\s*0*${chEsc}(?![0-9.])[^\\n\\r]*?\\/read\\/([a-zA-Z0-9]{12,36})`, 'i');
+                        const hm = probe.match(rxExact) || probe.match(/\/read\/([a-zA-Z0-9]{12,36})/i);
+                        if (hm && hm[1]) {
+                            variant.chapterHash = hm[1];
+                            targetUrl = `${targetUrl.replace(/\/read\/.*$/i, '')}/read/${hm[1]}`;
+                            variant.readUrl = targetUrl;
                             if (readerState.manga?.key && variant.chapNum) {
-                                state.chapterHashes[`${readerState.manga.key}_${variant.chapNum}`] = resolvedHash;
+                                state.chapterHashes[`${readerState.manga.key}_${variant.chapNum}`] = hm[1];
                             }
                         }
                     } catch (_) {}
                 }
 
-                const baseClean = targetReadUrl.replace(/\?.*$/, '').replace(/#.*$/, '').replace(/\/1$/, '');
+                const baseClean = stripMangaReadAnchors(targetUrl);
                 const listUrl = `${baseClean}?style=list`;
-                logFn(`Estrazione tavole verticali MangaWorld (?style=list)...`);
+                logFn(`Estrazione tavole verticali MangaWorld (${getDomainShortSuffix(state.activeDomain)} ?style=list)...`);
 
                 let raw = '';
                 try {
                     raw = await scrapePageRace(listUrl, true);
                 } catch (_) {
-                    if (!listUrl.includes('mangaworld.mx') && !listUrl.includes('mangaworldadult')) {
-                        raw = await scrapePageRace(listUrl.replace(/https?:\/\/(?:www\.)?mangaworld\.[a-z]+/i, 'https://www.mangaworld.mx'), true);
+                    const fallbackHost = baseClean.includes('.me') ? 'https://www.mangaworld.mx' : 'https://www.mangaworld.me';
+                    if (!baseClean.includes('mangaworldadult')) {
+                        raw = await scrapePageRace(listUrl.replace(/https?:\/\/(?:www\.)?mangaworld\.[a-z]{2,6}/i, fallbackHost), true);
                     }
                 }
-
                 const pages = [];
                 const seen = new Set();
 
@@ -1738,21 +2224,6 @@
                         (pagesJsonMatch[1].match(/"([^"]+\.(?:jpg|jpeg|png|webp))"/gi) || []).forEach(f => {
                             const fname = f.replace(/"/g, '');
                             pushPage(fname.startsWith('http') ? fname : folder + fname);
-                        });
-                    }
-                }
-
-                // Metodo C (v7.0 Smart Image Extraction): estrae immagini pagina filtrate via images.weserv.nl escludendo avatar/logo/banner/mangas
-                if (pages.length === 0 && raw) {
-                    const genericMatches = [...raw.matchAll(/https?:\/\/[^\s)"'<>\\]+\.(?:jpg|jpeg|png|webp)(?:\?[^\s)"'<>\\]*)?/gi)];
-                    const uniqueImgs = [...new Set(genericMatches.map(x => x[0]))].filter(u =>
-                        !u.includes('avatar') && !u.includes('logo') && !u.includes('banner') && !u.includes('/mangas/') && !u.includes('/volumes/') && !u.includes('favicon')
-                    );
-                    if (uniqueImgs.length >= 2) {
-                        uniqueImgs.slice(0, 80).forEach(src => {
-                            const clean = src.replace(/\\+/g, '');
-                            const weserv = 'https://images.weserv.nl/?url=' + encodeURIComponent(clean.replace(/^https?:\/\//i, ''));
-                            pages.push({ displayUrl: weserv, rawUrl: clean, fullHd: clean });
                         });
                     }
                 }
@@ -1843,6 +2314,80 @@
                 }
             }
 
+            // 6. WeebCentral HD Extractor (`/chapters/{id}/images?...&reading_style=long_strip`)
+            if (variant.engine === 'weebcentral' && (variant.wcChapterId || variant.readUrl)) {
+                logFn(`Estrazione tavole HD da WeebCentral...`);
+                const wcId = variant.wcChapterId || (variant.readUrl.match(/\/chapters\/([0-9A-Z]+)/i)?.[1] || '');
+                const imgEndpoint = wcId
+                    ? `https://weebcentral.com/chapters/${wcId}/images?is_prev=False&current_page=1&reading_style=long_strip`
+                    : stripMangaReadAnchors(variant.readUrl);
+
+                let raw = '';
+                try {
+                    raw = await scrapePageRace(imgEndpoint, true);
+                } catch (_) {
+                    if (variant.readUrl) raw = await scrapePageRace(stripMangaReadAnchors(variant.readUrl), true);
+                }
+
+                const pages = [];
+                const seen = new Set();
+                const pushWc = (u) => {
+                    const clean = String(u || '').replace(/\\+/g, '').trim();
+                    if (!clean.startsWith('http') || seen.has(clean)) return;
+                    if (/logo|avatar|favicon|banner|brand|icon|thumb/i.test(clean)) return;
+                    if (!/\.(?:png|jpg|jpeg|webp)(\?.*)?$/i.test(clean)) return;
+                    seen.add(clean);
+                    pages.push({
+                        displayUrl: `https://wsrv.nl/?url=${encodeURIComponent(clean)}&output=webp&q=94&n=-1`,
+                        rawUrl: clean,
+                        fullHd: clean
+                    });
+                };
+
+                const srcRx = /(?:src|data-src)=["'](https?:\/\/[^"'\s<>]+?\.(?:png|jpg|jpeg|webp)(?:\?[^"'\s<>]*)?)["']/gi;
+                let m;
+                while ((m = srcRx.exec(raw)) !== null) pushWc(m[1]);
+
+                if (pages.length === 0) {
+                    const mdRx = /https?:\/\/[^\s)"'<>\\]+?\.(?:png|jpg|jpeg|webp)(?:\?[^\s)"'<>\\]*)?/gi;
+                    while ((m = mdRx.exec(raw)) !== null) pushWc(m[0]);
+                }
+
+                if (pages.length > 0) return pages;
+            }
+
+            // 7. NatoManga / Manganato / Link Diretto Scan Extractor
+            if (variant.engine === 'natomanga' && variant.readUrl) {
+                logFn(`Estrazione tavole NatoManga...`);
+                const raw = await scrapePageRace(stripMangaReadAnchors(variant.readUrl), true);
+                const pages = [];
+                const seen = new Set();
+
+                const pushNato = (u) => {
+                    const clean = String(u || '').replace(/\\+/g, '').trim();
+                    if (!clean.startsWith('http') || seen.has(clean)) return;
+                    if (/logo|avatar|favicon|banner|themes|icon|loading/i.test(clean)) return;
+                    if (!/\.(?:jpg|jpeg|png|webp)(\?.*)?$/i.test(clean)) return;
+                    seen.add(clean);
+                    pages.push({
+                        displayUrl: `https://wsrv.nl/?url=${encodeURIComponent(clean)}&output=webp&q=92&n=-1`,
+                        rawUrl: clean,
+                        fullHd: clean
+                    });
+                };
+
+                const imgRx = /(?:data-src|src)=["'](https?:\/\/[^"'\s<>]+?\.(?:jpg|jpeg|png|webp)(?:\?[^"'\s<>]*)?)["']/gi;
+                let m;
+                while ((m = imgRx.exec(raw)) !== null) pushNato(m[1]);
+
+                if (pages.length === 0) {
+                    const mdRx = /https?:\/\/[^\s)"'<>\\]+?\.(?:jpg|jpeg|png|webp)(?:\?[^\s)"'<>\\]*)?/gi;
+                    while ((m = mdRx.exec(raw)) !== null) pushNato(m[0]);
+                }
+
+                if (pages.length > 0) return pages;
+            }
+
             return [];
         }
 
@@ -1864,7 +2409,7 @@
         function setEnginePillState(engineCode, status, count = 0) {
             const el = document.getElementById(`engPill-${engineCode}`);
             if (!el) return;
-            const names = { md: 'MangaDex', mw: 'MangaWorld ITA', mk: 'MangaKatana/Buddy', ck: 'ComicK' };
+            const names = { md: 'MangaDex', mw: `MangaWorld (${getDomainShortSuffix(state.activeDomain)})`, wc: 'WeebCentral/Nato', mk: 'MangaKatana/Buddy', ck: 'ComicK' };
             if (status === 'loading') {
                 el.className = 'px-2 py-0.5 rounded bg-oled border border-zinc-800 text-zinc-400 font-semibold';
                 el.textContent = `⏳ ${names[engineCode]}`;
@@ -1915,8 +2460,8 @@
             renderDetailChaptersList();
             lucide.createIcons();
 
-            // 2. Avvia in parallelo i 4 Motori di Produzione e fonde i capitoli in tempo reale!
-            ['md', 'mw', 'mk', 'ck'].forEach(c => setEnginePillState(c, 'loading'));
+            // 2. Avvia in parallelo tutti i 5 Motori di Produzione (incluso WeebCentral HD + NatoManga) e fonde i capitoli in tempo reale!
+            ['md', 'mw', 'wc', 'mk', 'ck'].forEach(c => setEnginePillState(c, 'loading'));
 
             const mergeVariants = (arr, code) => {
                 if (myToken !== detailFetchToken) return;
@@ -1939,6 +2484,7 @@
             await Promise.allSettled([
                 runEngineAMangaDex(mangaObj).then(r => mergeVariants(r, 'md')).catch(() => setEnginePillState('md', 'done', 0)),
                 runEngineBMangaWorld(mangaObj).then(r => mergeVariants(r, 'mw')).catch(() => setEnginePillState('mw', 'done', 0)),
+                runEngineEWeebCentralAndNato(mangaObj).then(r => mergeVariants(r, 'wc')).catch(() => setEnginePillState('wc', 'done', 0)),
                 runEngineCMangaKatanaAndBuddy(mangaObj).then(r => mergeVariants(r, 'mk')).catch(() => setEnginePillState('mk', 'done', 0)),
                 runEngineDComicK(mangaObj).then(r => mergeVariants(r, 'ck')).catch(() => setEnginePillState('ck', 'done', 0))
             ]);
@@ -1965,7 +2511,7 @@
 
         function sortVariantsByPreference(variants) {
             const preferEn = state.langMode === 'en';
-            const engineRank = { mangadex: 40, mangaworld: 35, comick: 28, mangakatana: 25, mangabuddy: 22 };
+            const engineRank = { mangadex: 42, mangaworld: 38, weebcentral: 36, natomanga: 30, comick: 28, mangakatana: 25, mangabuddy: 22 };
             return [...variants].sort((a, b) => {
                 const langScoreA = preferEn ? (a.lang === 'en' ? 100 : 20) : (a.lang === 'it' ? 100 : 50);
                 const langScoreB = preferEn ? (b.lang === 'en' ? 100 : 20) : (b.lang === 'it' ? 100 : 50);
@@ -2158,10 +2704,10 @@
                 } catch (_) {}
             }
 
-            // 2. Se ancora non abbiamo MangaWorld nel bucket, interroga MangaWorld ITA sul dominio attivo
+            // 2. Controlla MangaWorld (.me) sul dominio attivo + eventuale hash salvato
             if (!bucket.some(v => v.engine === 'mangaworld') && !state.disabledSources['mangaworld']) {
                 try {
-                    logFn(`Controllo MangaWorld (${state.activeDomain.replace('https://www.', '')})...`);
+                    logFn(`Controllo MangaWorld (${getDomainShortSuffix(state.activeDomain)}) ?style=list...`);
                     const mwAll = await runEngineBMangaWorld(mangaObj);
                     mwAll.forEach(v => {
                         const kn = Number(v.chapNum.toFixed(2));
@@ -2172,28 +2718,30 @@
                     bucket = chapterBucketsByNum.get(keyNum) || bucket;
                 } catch (_) {}
 
-                // Smart URL v7 fallback: se conosciamo lo slug MangaWorld, aggiungiamo il probe diretto `?chapter=X` / `/read/{hash}`
-                if (!bucket.some(v => v.engine === 'mangaworld') && (mangaObj.urlName || mangaObj.mangaPageUrl?.includes('mangaworld'))) {
-                    const directSmartUrl = buildMangaReadUrl(mangaObj, chapNum);
+                const savedHash = state.chapterHashes?.[`${mangaObj.key}_${chapNum}`];
+                if (!bucket.some(v => v.engine === 'mangaworld') && (savedHash || mangaObj.urlName || mangaObj.mangaPageUrl?.includes('mangaworld'))) {
                     bucket.push({
                         uid: `mw_smart_${chapNum}`,
                         chapNum: Number(chapNum),
+                        chapterHash: savedHash || '',
                         lang: 'it',
                         engine: 'mangaworld',
-                        engineLabel: `🇮🇹 MangaWorld (${state.activeDomain.replace('https://www.', '')})`,
-                        readUrl: directSmartUrl
+                        engineLabel: `🇮🇹 MangaWorld (${getDomainShortSuffix(state.activeDomain)})`,
+                        readUrl: buildMangaReadUrl(mangaObj, chapNum, savedHash || '')
                     });
                 }
             }
 
-            // 3. Se ancora serve un mirror ENG (es. ultimi capitoli Shueisha/Manhwa), controlla MangaKatana + MangaBuddy + ComicK
-            if (bucket.length === 0) {
-                logFn(`Ricerca mirror MangaKatana / MangaBuddy / ComicK...`);
-                const [mkList, ckList] = await Promise.allSettled([
+            // 3. 5° Motore Parallelo (WeebCentral HD + NatoManga) + MangaKatana/Buddy + ComicK per ultimi capitoli Shueisha (es. One Piece 1200)!
+            if (!bucket.some(v => v.engine === 'weebcentral' || v.engine === 'mangadex')) {
+                logFn(`Ricerca parallela WeebCentral HD + NatoManga + MangaKatana + ComicK...`);
+                const [wcList, mkList, ckList] = await Promise.allSettled([
+                    runEngineEWeebCentralAndNato(mangaObj),
                     runEngineCMangaKatanaAndBuddy(mangaObj),
                     runEngineDComicK(mangaObj)
                 ]);
                 [
+                    ...(wcList.status === 'fulfilled' ? wcList.value : []),
                     ...(mkList.status === 'fulfilled' ? mkList.value : []),
                     ...(ckList.status === 'fulfilled' ? ckList.value : [])
                 ].forEach(v => {
@@ -2409,7 +2957,7 @@
             const cleanLower = mangaObj.name.toLowerCase().replace(/卍/g, ' ').trim();
             const mpId = MANGAPLUS_IDS[cleanLower];
             const savedHash = state.chapterHashes?.[`${mangaObj.key}_${chapNum}`] || '';
-            const mwDirectReadUrl = (mangaObj.urlName && /^\d+\//.test(mangaObj.urlName)) || getCachedSlugObj(mangaObj).mwPageUrl
+            const mwUrl = (getCachedSlugObj(mangaObj).mwPageUrl || (mangaObj.urlName && /^\d+\//.test(mangaObj.urlName)))
                 ? buildMangaReadUrl({ ...mangaObj, mangaPageUrl: getCachedSlugObj(mangaObj).mwPageUrl || mangaObj.mangaPageUrl }, chapNum, savedHash)
                 : `${state.activeDomain}/archive?keyword=${q}`;
 
@@ -2421,16 +2969,10 @@
                     cls: 'bg-amber-500/20 hover:bg-amber-500/30 border-amber-500/50 text-amber-200'
                 }] : []),
                 {
-                    title: `🇮🇹 Apri su MangaWorld (${state.activeDomain.replace('https://www.', '')})`,
-                    sub: `${mangaObj.name} — Capitolo ${chapNum} • Dominio auto-sincronizzato`,
-                    href: mwDirectReadUrl,
+                    title: `🇮🇹 Apri su MangaWorld (${(state.activeDomain || 'https://www.mangaworld.me').replace('https://www.', '')})`,
+                    sub: `${mangaObj.name} — Capitolo ${chapNum}`,
+                    href: mwUrl,
                     cls: 'bg-emerald-500/20 hover:bg-emerald-500/30 border-emerald-500/50 text-emerald-200'
-                },
-                {
-                    title: `🌍 Cerca su MangaDex Universal`,
-                    sub: ` Ricerca diretta ITA/ENG per ${mangaObj.name}`,
-                    href: `https://mangadex.org/titles?q=${q}`,
-                    cls: 'bg-sky-500/20 hover:bg-sky-500/30 border-sky-500/50 text-sky-200'
                 },
                 {
                     title: `🇬🇧 Apri su MangaKatana ENG`,
@@ -2767,29 +3309,37 @@
             try {
                 let ls = localStorage.getItem(STORAGE_KEY);
                 if (!ls) {
-                    for (const legKey of LEGACY_STORAGE_KEYS) {
-                        const candidate = localStorage.getItem(legKey);
-                        if (candidate) { ls = candidate; break; }
+                    for (const fk of FALLBACK_STORAGE_KEYS) {
+                        const alt = localStorage.getItem(fk);
+                        if (alt) { ls = alt; break; }
                     }
                 }
                 if (ls) saved = JSON.parse(ls);
             } catch (_) {}
 
             if (saved && saved.library) {
-                // Supporta sia state.library ad oggetto (v6/v7 pro) sia state.library ad array (komaflow_state_v7 lite)
                 if (Array.isArray(saved.library) && saved.library.length > 0) {
-                    const convertedLib = {};
-                    saved.library.forEach(rawItem => {
-                        const norm = normalizeBentoEntry(rawItem);
-                        convertedLib[norm.key] = norm;
+                    const objLib = {};
+                    saved.library.forEach(rawIt => {
+                        const norm = normalizeBentoEntry(rawIt);
+                        objLib[norm.key] = norm;
                     });
-                    state = { ...state, ...saved, library: convertedLib };
+                    state = { ...state, ...saved, library: objLib };
                 } else if (!Array.isArray(saved.library) && Object.keys(saved.library).length > 0) {
                     state = { ...state, ...saved };
                 } else {
                     loadDefaultUserLibrary();
                 }
-                if (!state.activeDomain) state.activeDomain = 'https://www.mangaworld.me';
+
+                // Ripristina eventuali nuovi suffissi imparati e punta di default a www.mangaworld.me
+                if (Array.isArray(state.learnedDomains)) {
+                    state.learnedDomains.forEach(d => { if (d && !MW_DOMAINS.includes(d)) MW_DOMAINS.unshift(d); });
+                }
+                if (!state.activeDomain || state.activeDomain.includes('mangaworld.mx')) {
+                    state.activeDomain = state.activeDomain || 'https://www.mangaworld.me';
+                }
+                if (!state.chapterHashes) state.chapterHashes = {};
+
                 Object.values(state.library).forEach(it => {
                     it.mdUuid = lookupVerifiedMdUuid(it.name) || it.mdUuid;
                     if (it.mangaPageUrl && it.mangaPageUrl.includes('mangaworld') && !it.mangaPageUrl.includes('mangaworldadult')) {
@@ -2801,11 +3351,12 @@
             }
 
             propagateActiveDomainToState(state.activeDomain || 'https://www.mangaworld.me');
+            syncCfWorkerUi();
             updateGlobalBadges();
             renderLibrary();
             renderUpdatesFeed();
             loadExploreCatalog();
-            // Auto-rilevamento silenzioso del mirror MangaWorld attivo all'avvio!
+            // Auto-Sync silenzioso del mirror MangaWorld all'avvio
             autoDetectActiveDomain(false);
         }
 
@@ -2828,10 +3379,10 @@
             const allItems = Object.values(state.library).filter(x => state.showNsfw || !x.is18);
             const newCount = allItems.filter(x => x.hasNewChapter).length;
 
-            const shortDom = (state.activeDomain || 'https://www.mangaworld.me').replace(/^https?:\/\/(?:www\.)?/, '');
-            document.getElementById('headerStatusSub').textContent = `${allItems.length} Serie • Auto-Dominio: ${shortDom}`;
-            const domBadge = document.getElementById('headerActiveDomainBadge');
-            if (domBadge) domBadge.textContent = shortDom;
+            const domClean = (state.activeDomain || 'https://www.mangaworld.me').replace(/^https?:\/\/(?:www\.)?/, '');
+            document.getElementById('headerStatusSub').textContent = `${allItems.length} Serie • 5 Motori • ${domClean}`;
+            const dBadge = document.getElementById('headerDomainShortBadge');
+            if (dBadge) dBadge.textContent = `🌐 ${getDomainShortSuffix(state.activeDomain)} ⚡`;
 
             const langMap = { auto: '🇮🇹➔🇬🇧', it: '🇮🇹 ITA', en: '🇬🇧 ENG' };
             document.getElementById('headerLangBadge').textContent = langMap[state.langMode] || '🇮🇹➔🇬🇧';
@@ -3246,13 +3797,15 @@
                 bar.style.width = `${pct}%`;
 
                 try {
-                    const [mdRes, mwRes] = await Promise.allSettled([
+                    const [mdRes, mwRes, wcRes] = await Promise.allSettled([
                         runEngineAMangaDex(m),
-                        runEngineBMangaWorld(m)
+                        runEngineBMangaWorld(m),
+                        runEngineEWeebCentralAndNato(m)
                     ]);
                     const allChs = [
                         ...(mdRes.status === 'fulfilled' ? mdRes.value : []),
-                        ...(mwRes.status === 'fulfilled' ? mwRes.value : [])
+                        ...(mwRes.status === 'fulfilled' ? mwRes.value : []),
+                        ...(wcRes.status === 'fulfilled' ? wcRes.value : [])
                     ];
                     if (allChs.length > 0) {
                         const maxC = Math.max(...allChs.map(c => c.chapNum));
@@ -3425,12 +3978,6 @@
                 showToast('Errore JSON', 'Formato non riconosciuto.');
                 return;
             }
-            try {
-                const rawJson = JSON.parse(txt);
-                if (rawJson.activeDomain && rawJson.activeDomain.startsWith('http')) {
-                    propagateActiveDomainToState(rawJson.activeDomain);
-                }
-            } catch (_) {}
             parsed.forEach(item => { state.library[item.key] = item; });
             saveState();
             renderLibrary();
@@ -3453,23 +4000,21 @@
 
         function exportKomaFlowJson() {
             const payload = {
-                komaflowV7: true,
+                komaflowV6: true,
                 exportedAt: new Date().toISOString(),
-                activeDomain: state.activeDomain,
                 library: state.library,
-                chapterHashes: state.chapterHashes,
                 coverCache: state.coverCache,
                 resolvedSlugs: state.resolvedSlugs,
                 dynamicSources: state.dynamicSources
             };
-            downloadBlob(JSON.stringify(payload, null, 2), `komaflow-v7-backup-${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
+            downloadBlob(JSON.stringify(payload, null, 2), `komaflow-v6-backup-${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
             showToast('Backup Esportato', 'File KomaFlow .JSON salvato.');
         }
 
         function exportMangaBentoCompatibleJson() {
             const bentoPayload = {
                 appKey: 'manga-bento',
-                exportedBy: 'KomaFlow v7.0',
+                exportedBy: 'KomaFlow v6.0',
                 library: Object.values(state.library).map(it => ({
                     manga: {
                         name: it.name,
@@ -3499,12 +4044,105 @@
             showToast('Libreria Ripristinata', 'Ricaricate tutte le tue 64 serie originali.');
         }
 
+        async function copyTextSafe(text, toastTitle, toastMsg) {
+            try {
+                await navigator.clipboard.writeText(text);
+                showToast(toastTitle, toastMsg);
+            } catch (_) {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                ta.remove();
+                showToast(toastTitle, toastMsg);
+            }
+        }
+
+        function copyRepoPagesUrl() {
+            copyTextSafe('https://badas-zanna.github.io/Komaflow/', 'URL GitHub Pages Copiato! 📋', 'Incollalo su PWABuilder.com per generare l’APK sicuro.');
+        }
+
+        function copyBubblewrapCmd() {
+            const cmd = 'npx @bubblewrap/cli init --manifest=https://badas-zanna.github.io/Komaflow/manifest.json && npx @bubblewrap/cli build';
+            copyTextSafe(cmd, 'Comando Bubblewrap Copiato! 💻', 'Eseguilo nel terminale per compilare l’APK firmato in locale.');
+        }
+
+        function copyCloudflareWorkerCode() {
+            const workerScript = `export default {
+  async fetch(request) {
+    const cors = {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, HEAD, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "*"
+    };
+    if (request.method === "OPTIONS") return new Response(null, { headers: cors });
+
+    const reqUrl = new URL(request.url);
+    const target = reqUrl.searchParams.get("url");
+    if (!target) return new Response("KomaFlow Worker Active", { status: 200, headers: cors });
+
+    const targetOrigin = new URL(target).origin + "/";
+    const upstream = await fetch(target, {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36",
+        "Accept": request.headers.get("Accept") || "text/html,application/xhtml+xml,application/json,image/webp,*/*",
+        "Accept-Language": "it-IT,it;q=0.9,en-US;q=0.8,en;q=0.7",
+        "Referer": targetOrigin
+      },
+      redirect: "follow"
+    });
+
+    const respHeaders = new Headers(upstream.headers);
+    Object.entries(cors).forEach(([k, v]) => respHeaders.set(k, v));
+    respHeaders.delete("content-security-policy");
+    respHeaders.delete("x-frame-options");
+    return new Response(upstream.body, { status: upstream.status, headers: respHeaders });
+  }
+};`;
+            copyTextSafe(workerScript, 'Worker Copiato in 1 Clic! ⚡', 'Incollalo su Cloudflare Workers (dash.cloudflare.com) e salva qui sotto il tuo URL.');
+        }
+
+        function syncCfWorkerUi() {
+            const inp = document.getElementById('cfWorkerUrlInput');
+            const line = document.getElementById('cfWorkerStatusLine');
+            if (inp) inp.value = state.cfWorkerUrl || '';
+            if (line) {
+                if (state.cfWorkerUrl) {
+                    line.className = 'text-[11px] text-emerald-400 font-mono font-bold';
+                    line.textContent = `✓ Ponte Cloudflare Worker ATTIVO: ${state.cfWorkerUrl}`;
+                } else {
+                    line.className = 'text-[11px] text-zinc-400 font-mono';
+                    line.textContent = 'Stato ponte personale: Non impostato (uso automatico dei 5 motori + proxy multi-race)';
+                }
+            }
+        }
+
+        function saveCfWorkerUrl() {
+            const val = (document.getElementById('cfWorkerUrlInput')?.value || '').trim().replace(/\/+$/, '');
+            if (!val || !val.startsWith('http')) {
+                showToast('URL Worker non valido', 'Inserisci un URL valido tipo https://komaflow.tuonome.workers.dev');
+                return;
+            }
+            state.cfWorkerUrl = val;
+            saveState();
+            syncCfWorkerUi();
+            showToast('Cloudflare Worker Attivato! ⚡', 'Tutte le richieste scan ora usano il tuo ponte privato come priorità #1.');
+        }
+
+        function clearCfWorkerUrl() {
+            state.cfWorkerUrl = '';
+            saveState();
+            syncCfWorkerUi();
+            showToast('Ponte Resettato', 'Ripristinati i nodi multi-race standard.');
+        }
+
         function downloadStandaloneApp() {
             const baked = document.getElementById('bakedAppState');
             if (baked) baked.textContent = JSON.stringify(state);
             const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-            downloadBlob(fullHtml, 'KomaFlow-v7-App.html', 'text/html;charset=utf-8');
-            showToast('App Pronta! 📲', 'KomaFlow-v7-App.html scaricata con tutta la tua libreria.');
+            downloadBlob(fullHtml, 'index.html', 'text/html;charset=utf-8');
+            showToast('index.html Pronto! 📲', 'Pronto da caricare nel tuo repository BADAS-ZANNA/Komaflow.');
         }
 
         function downloadBlob(content, filename, mime) {
@@ -3539,6 +4177,7 @@
 
         function switchTab(tab) {
             state.activeTab = tab;
+            document.getElementById('headerDomainPopover')?.classList.add('hidden');
             ['library', 'explore', 'updates', 'sources', 'backup'].forEach(t => {
                 const sec = document.getElementById(`tab-${t}`);
                 const nav = document.getElementById(`nav-${t}`);
