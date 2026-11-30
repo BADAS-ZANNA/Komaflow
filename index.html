@@ -102,6 +102,16 @@
         .oled-comfort-filter.hd-sharpen-filter img {
             filter: url(#kf-sharpen-matrix) brightness(0.88) contrast(1.12);
         }
+        /* Filtro Carta Manga Giapponese Tankōbon (riposa la vista con tono caldo autentico e mantiene chine nere profonde) */
+        .sepia-paper-filter img {
+            filter: sepia(0.26) brightness(0.95) contrast(1.08) saturate(0.92);
+        }
+        .sepia-paper-filter.hd-sharpen-filter img {
+            filter: url(#kf-sharpen-matrix) sepia(0.26) brightness(0.95) contrast(1.11);
+        }
+        .oled-comfort-filter.sepia-paper-filter img {
+            filter: sepia(0.28) brightness(0.85) contrast(1.12);
+        }
         .double-tap-zoomed {
             transform: scale(2.15);
             z-index: 25;
@@ -186,7 +196,7 @@
                         </div>
                         <p class="text-[10px] sm:text-[11px] text-zinc-400 flex items-center gap-1.5 truncate">
                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block animate-pulse shrink-0"></span>
-                            <span id="headerStatusSub" class="truncate">5-Engine Scan Reader • mangaworld.me</span>
+                            <span id="headerStatusSub" class="truncate">6-Engine Universal Reader • mangaworld.me</span>
                         </p>
                     </div>
                 </div>
@@ -196,6 +206,11 @@
                     <!-- Pulsante Rapido Auto-Dominio MangaWorld 🌐 .me ⚡ -->
                     <button onclick="toggleHeaderDomainMenu(event)" id="headerDomainBtn" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 hover:border-emerald-400 text-[11px] font-extrabold text-emerald-300 transition flex items-center gap-1 shrink-0" title="Auto-Sync o cambia mirror MangaWorld">
                         <span id="headerDomainShortBadge">🌐 .me ⚡</span>
+                    </button>
+
+                    <!-- Modalità Incognito / Ospite in 1 Tap -->
+                    <button onclick="toggleIncognitoMode()" id="headerIncognitoBtn" class="px-2 py-1.5 rounded-xl bg-surface border border-zinc-800 hover:border-amber-400 text-[11px] font-extrabold text-zinc-400 transition" title="Modalità Incognito / Ospite (congela cronologia e salvataggi)">
+                        <span id="headerIncognitoLabel">🕶️</span>
                     </button>
 
                     <!-- Pulsante Statistiche Lettura & Streak -->
@@ -282,6 +297,18 @@
                 </div>
             </section>
 
+            <!-- GALLERIA VIGNETTE & MOMENTI EPICI SALVATI (v11) -->
+            <section id="epicMomentsSection" class="hidden bg-surface/90 border border-amber-500/35 rounded-2xl p-3.5 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-xs font-extrabold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+                        <span>📸 Galleria Vignette & Momenti Preferiti</span>
+                        <span id="epicMomentsCountBadge" class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 text-[10px]">0</span>
+                    </h2>
+                    <button onclick="document.getElementById('epicMomentsGridWrap').classList.toggle('hidden')" class="text-[11px] text-zinc-400 hover:text-white font-bold">Mostra/Comprimi</button>
+                </div>
+                <div id="epicMomentsGridWrap" class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1"></div>
+            </section>
+
             <!-- Striscia Orizzontale "Continua a Leggere" (Cronologia Ultimi Letti con Pagina Esatta) -->
             <section id="continueReadingSection" class="hidden space-y-2">
                 <div class="flex items-center justify-between">
@@ -327,6 +354,26 @@
 
             <!-- Griglia Libreria -->
             <div id="libraryGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+
+            <!-- SEZIONE CONSIGLIATI SU MISURA (BASATA SU IN LETTURA + DA LEGGERE, ESCLUDENDO GIÀ IN LIBRERIA!) -->
+            <section class="mt-6 bg-gradient-to-br from-violet-950/45 via-surface to-emerald-950/30 border border-violet-500/35 rounded-3xl p-4 sm:p-5 space-y-3.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-extrabold uppercase">Motore Affinità Locale • 100% Privato</span>
+                        <h2 class="font-display font-extrabold text-base sm:text-lg text-white mt-0.5">🎯 Consigliati per Te (da Letture & Lista Da Leggere)</h2>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button onclick="loadPersonalizedRecommendations('both', true)" id="recTab-both" class="px-2.5 py-1 rounded-xl text-[11px] font-extrabold bg-violet-600 text-white transition">✨ Mix Totale</button>
+                        <button onclick="loadPersonalizedRecommendations('reading', true)" id="recTab-reading" class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-oled border border-zinc-800 text-zinc-300 transition">📖 Simili a In Lettura</button>
+                        <button onclick="loadPersonalizedRecommendations('plan', true)" id="recTab-plan" class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-oled border border-zinc-800 text-zinc-300 transition">📌 Simili a Da Leggere</button>
+                        <button onclick="loadPersonalizedRecommendations(state.recSourceMode || 'both', true)" class="p-1.5 rounded-xl bg-oled border border-zinc-800 hover:border-emerald-400 text-emerald-400" title="Nuovi consigli">
+                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </div>
+                <p id="recSubtitleReason" class="text-xs text-zinc-400">Analisi automatica dei tuoi manga In Lettura e Da Leggere (esclusi i titoli già presenti nella tua collezione)...</p>
+                <div id="libRecommendationsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3"></div>
+            </section>
         </main>
 
         <!-- ==================== TAB 2: ESPLORA CATALOGO MONDIALE IN-APP ==================== -->
@@ -395,6 +442,16 @@
             </section>
 
             <div id="exploreHomeRows" class="space-y-7">
+                <section class="space-y-3 bg-gradient-to-r from-violet-950/40 via-surface to-emerald-950/30 border border-violet-500/30 rounded-2xl p-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h2 class="font-display font-bold text-lg text-white flex items-center gap-2">
+                            <span>🎯 Scelti sui Tuoi Gusti (In Lettura + Da Leggere)</span>
+                        </h2>
+                        <button onclick="loadPersonalizedRecommendations('both', true)" class="text-xs text-emerald-400 font-extrabold hover:underline">↻ Rigenera Consigli</button>
+                    </div>
+                    <div id="exploreRecommendationsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5"></div>
+                </section>
+
                 <section class="space-y-3">
                     <div class="flex items-center justify-between">
                         <h2 class="font-display font-bold text-lg text-white flex items-center gap-2">
@@ -456,6 +513,18 @@
                     <div id="radarBar" class="h-full bg-gradient-to-r from-violet-500 to-emerald-400 transition-all duration-300" style="width: 10%"></div>
                 </div>
             </div>
+
+            <!-- CALENDARIO USCITE SETTIMANALI INTELLIGENTE CON CONTO ALLA ROVESCIA (v11) -->
+            <section class="bg-surface border border-zinc-800 rounded-2xl p-4 space-y-3">
+                <div class="flex items-center justify-between flex-wrap gap-2">
+                    <h3 class="font-display font-bold text-sm sm:text-base text-white flex items-center gap-2">
+                        <i data-lucide="calendar-clock" class="w-4 h-4 text-emerald-400"></i>
+                        <span>📅 Calendario Uscite Settimanali & Simulpub</span>
+                    </h3>
+                    <span id="calendarTodayLabel" class="text-[11px] font-mono text-violet-300 font-bold">Oggi</span>
+                </div>
+                <div id="weeklyScheduleStrip" class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1"></div>
+            </section>
 
             <div id="updatesFeedList" class="space-y-2.5"></div>
         </main>
@@ -678,14 +747,21 @@
                                 <h3 class="font-display font-bold text-sm sm:text-base text-white">📊 Auto-Sync Progresso su AniList</h3>
                             </div>
                         </div>
-                        <p class="text-xs text-zinc-400 leading-relaxed">
-                            Incolla un token AniList per aggiornare automaticamente i capitoli letti sul tuo profilo AniList mentre leggi in KomaFlow:
-                        </p>
                         <div class="flex gap-2">
-                            <input id="anilistTokenInput" type="password" placeholder="Token OAuth AniList (eyJ...)" class="flex-1 bg-oled border border-zinc-800 focus:border-sky-500 rounded-xl px-3 py-2 text-xs text-white font-mono outline-none">
-                            <button onclick="saveAniListToken()" class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 font-extrabold text-xs shrink-0">Salva</button>
+                            <input id="anilistTokenInput" type="password" placeholder="Token AniList (eyJ...)" class="flex-1 bg-oled border border-zinc-800 focus:border-sky-500 rounded-xl px-3 py-1.5 text-xs text-white font-mono outline-none">
+                            <button onclick="saveAniListToken()" class="px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 font-extrabold text-xs shrink-0">AniList</button>
                         </div>
                         <p id="anilistStatusText" class="text-[11px] text-zinc-500 font-mono">AniList Sync: Disattivato</p>
+
+                        <!-- Importazione 1-Clic Lista Pubblica MyAnimeList (MAL) & Kitsu -->
+                        <div class="pt-2 border-t border-zinc-800/80 space-y-1.5">
+                            <p class="text-[11px] font-bold text-zinc-300">📘 Importa da MyAnimeList (MAL) o Kitsu (Zero Token):</p>
+                            <div class="flex gap-1.5">
+                                <input id="malUsernameInput" type="text" placeholder="Username pubblico MAL o Kitsu..." class="flex-1 bg-oled border border-zinc-800 focus:border-violet-500 rounded-xl px-3 py-1.5 text-xs text-white outline-none">
+                                <button onclick="importFromMalPublicUser()" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-[11px] shrink-0">Importa MAL</button>
+                                <button onclick="importFromKitsuPublicUser()" class="px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold text-[11px] shrink-0">Kitsu</button>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- Gestione Memoria Volumi Offline, Pre-fetch Predittivo & Apertura .CBZ -->
@@ -717,6 +793,29 @@
                         </div>
                     </div>
                 </div>
+            </div>
+
+            <!-- 3B. CLIENT SERVER PERSONALE / NAS (KOMGA, KAVITA, SUWAYOMI & OPDS STREAMING) -->
+            <div class="bg-surface border border-emerald-500/35 rounded-3xl p-5 space-y-3.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 flex items-center justify-center shrink-0">
+                            <i data-lucide="server" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">Self-Hosted NAS / PC Locale</span>
+                            <h3 class="font-display font-bold text-base sm:text-lg text-white">🌐 Connetti Server Komga, Kavita o Catalogo OPDS</h3>
+                        </div>
+                    </div>
+                    <button onclick="fetchKomgaOrOpdsCatalog()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs shadow transition">
+                        Connetti & Sfoglia Libreria NAS
+                    </button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <input id="komgaServerUrlInput" type="url" placeholder="URL Server (es. http://192.168.1.50:25600 o URL OPDS)" class="sm:col-span-2 bg-oled border border-zinc-800 focus:border-emerald-400 rounded-xl px-3 py-2 text-xs text-white font-mono outline-none">
+                    <input id="komgaApiKeyInput" type="password" placeholder="API Key / Token (opzionale)" class="bg-oled border border-zinc-800 focus:border-emerald-400 rounded-xl px-3 py-2 text-xs text-white font-mono outline-none">
+                </div>
+                <div id="komgaSeriesResultsBox" class="hidden pt-2 border-t border-zinc-800 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-56 overflow-y-auto"></div>
             </div>
 
             <!-- 4. SYNC ISTANTANEO PC ⇄ TELEFONO VIA QR CODE LOCALE (ZERO ACCOUNT, ZERO TOKEN) -->
@@ -882,6 +981,20 @@
                     </div>
                 </div>
 
+                <!-- BLOCCO NOTE PERSONALI, TEORIE, PERSONAGGI & PROFILO SERIE SU MISURA (v11) -->
+                <div class="bg-surface/85 border border-zinc-800 rounded-2xl p-3 space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <button onclick="toggleDetailNotesBox()" class="text-xs font-extrabold text-violet-300 hover:text-white flex items-center gap-1.5">
+                            <span>📝 Appunti, Teorie & Personaggi di questa Serie</span>
+                            <span id="detNotesIndicator" class="px-1.5 py-0.5 rounded bg-oled border border-zinc-700 text-[10px] text-zinc-400">Apri</span>
+                        </button>
+                        <span id="detSeriesProfileBadge" class="text-[10px] font-mono text-emerald-400">⚙️ Profilo Serie: Automatico</span>
+                    </div>
+                    <div id="detNotesCollapsible" class="hidden space-y-2 pt-1">
+                        <textarea id="detSeriesNotesInput" rows="3" oninput="saveActiveMangaNotes(this.value)" placeholder="Scrivi qui appunti sulla trama, nomi dei personaggi secondari, teorie o capitoli epici da ricordare..." class="w-full bg-oled border border-zinc-800 focus:border-violet-500 rounded-xl p-2.5 text-xs text-white placeholder-zinc-500 outline-none"></textarea>
+                    </div>
+                </div>
+
                 <!-- SCARICATORE VOLUMI / PACK CAPITOLI OFFLINE & ESPORTATORE .CBZ (v9) -->
                 <div class="bg-gradient-to-r from-emerald-950/45 via-surface to-violet-950/35 border border-emerald-500/35 rounded-2xl p-3 space-y-2.5">
                     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -979,8 +1092,8 @@
 
         <!-- TOP HUD COMPATTO (360px SAFE, ZERO OVERLAP) -->
         <div id="readerTopHud" class="z-30 bg-zinc-950/95 backdrop-blur-md border-b border-zinc-800/90 pt-safe-header shrink-0">
-            <!-- Riga 1: Chiudi + Titolo + Cambio Fonte Scan Live + Zoom -->
-            <div class="flex items-center gap-2 px-2.5 py-2">
+            <!-- Riga 1: Chiudi + Titolo + Switcher Fonte + Zoom -->
+            <div class="flex items-center gap-2 px-2.5 pt-2 pb-1.5">
                 <button onclick="closeReader()" class="w-9 h-9 rounded-xl bg-zinc-900 border border-zinc-700 text-white flex items-center justify-center shrink-0 hover:bg-zinc-800 active:scale-95 transition" title="Chiudi lettore">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
@@ -991,33 +1104,47 @@
                 </div>
 
                 <!-- Switcher Fonte Scan Diretto dentro il Lettore! -->
-                <button onclick="toggleReaderSourceMenu(event)" id="readerSourceBtn" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[10px] font-extrabold shrink-0 flex items-center gap-1 max-w-[132px]">
+                <button onclick="toggleReaderSourceMenu(event)" id="readerSourceBtn" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[10px] font-extrabold shrink-0 flex items-center gap-1 max-w-[148px]">
                     <i data-lucide="zap" class="w-3 h-3 shrink-0"></i>
                     <span id="readerProviderBadge" class="truncate">Fonte</span>
                 </button>
 
-                <button onclick="toggleOcrBalloonMode(event)" id="readerOcrTranslateBtn" class="px-2 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-sky-400 text-[11px] font-extrabold text-sky-300 shrink-0" title="Traduci Vignetta / Balloon ENG/JAP ➔ Italiano (trascina sul fumetto)">
-                    🈶ITA
-                </button>
-
-                <button onclick="toggleSmartAutoCrop()" id="readerAutoCropBtn" class="px-2 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-emerald-400 text-[11px] font-bold text-zinc-300 shrink-0" title="Auto-Crop Intelligente Bordi Bianchi (ingrandisce le vignette)">
-                    ✂️
-                </button>
-
-                <button onclick="exportOrSaveCurrentOpenChapter()" id="readerQuickSaveBtn" class="px-2 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-emerald-400 text-[11px] font-bold text-emerald-300 shrink-0" title="Salva Offline / Esporta .CBZ o .PDF">
-                    📥
-                </button>
-
-                <button onclick="toggleHdSharpen()" id="readerSharpenBtn" class="px-2 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] font-extrabold text-zinc-300 shrink-0" title="Nitidezza Hardware HD (SVG Sharpen)">
-                    ✨HD
-                </button>
-
-                <button onclick="toggleOledComfort()" id="readerOledDimBtn" class="px-2 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] font-bold text-zinc-300 shrink-0" title="Filtro Comfort OLED (attenua bianco accecante)">
-                    🌙
-                </button>
-
-                <button onclick="cycleReaderZoom()" id="readerZoomBtn" class="px-2 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] font-mono font-bold text-zinc-200 shrink-0">
+                <button onclick="cycleReaderZoom()" id="readerZoomBtn" class="px-2.5 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] font-mono font-bold text-zinc-200 shrink-0">
                     100%
+                </button>
+            </div>
+
+            <!-- Barra Strumenti Pro Scorrevole (Zero affollamento su mobile 360px, 10 strumenti in 1 tap!) -->
+            <div class="flex items-center gap-1.5 px-2.5 pb-1.5 overflow-x-auto no-scrollbar">
+                <button onclick="toggleOcrBalloonMode(event)" id="readerOcrTranslateBtn" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-sky-400 text-[11px] font-extrabold text-sky-300 shrink-0" title="Traduci Balloon in Italiano">
+                    🈶 Traduci
+                </button>
+                <button onclick="toggleGuidedPanelMode(event)" id="readerGuidedPanelBtn" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-violet-400 text-[11px] font-extrabold text-violet-300 shrink-0" title="Lettura Guidata Vignetta-per-Vignetta (Smart Panel Zoom)">
+                    🎬 Vignette
+                </button>
+                <button onclick="captureCurrentMomentBookmark(event)" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-amber-400 text-[11px] font-extrabold text-amber-300 shrink-0" title="Salva Vignetta Epica nella Galleria & Scarica Wallpaper">
+                    📸 Momento
+                </button>
+                <button onclick="toggleAutoStitchSpreads()" id="readerStitchBtn" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] font-bold text-zinc-300 shrink-0" title="Unificatore Automatico Doppia-Pagina Spezzata">
+                    🧩 Stitch
+                </button>
+                <button onclick="toggleSmartAutoCrop()" id="readerAutoCropBtn" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] font-bold text-zinc-300 shrink-0" title="Auto-Crop Bordi Bianchi">
+                    ✂️ Crop
+                </button>
+                <button onclick="toggleSepiaPaper()" id="readerPaperBtn" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] font-bold text-zinc-300 shrink-0" title="Filtro Carta Manga Giapponese Tankōbon">
+                    📜 Carta
+                </button>
+                <button onclick="toggleHdSharpen()" id="readerSharpenBtn" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] font-extrabold text-zinc-300 shrink-0" title="Nitidezza Hardware HD">
+                    ✨ HD
+                </button>
+                <button onclick="toggleOledComfort()" id="readerOledDimBtn" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] font-bold text-zinc-300 shrink-0" title="Filtro Comfort Notturno OLED">
+                    🌙 OLED
+                </button>
+                <button onclick="toggleUltraDataSaver()" id="readerDataSaverBtn" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] font-bold text-zinc-300 shrink-0" title="Risparmio Dati 70% + Anti-Burn-in OLED">
+                    🔋 Saver
+                </button>
+                <button onclick="exportOrSaveCurrentOpenChapter()" id="readerQuickSaveBtn" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-emerald-400 text-[11px] font-bold text-emerald-300 shrink-0" title="Salva Offline + Scarica .CBZ">
+                    📥 .CBZ
                 </button>
             </div>
 
@@ -1036,6 +1163,9 @@
 
                 <button id="readerAutoScrollBtn" onclick="cycleAutoScrollSpeed(event)" class="px-2.5 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] font-extrabold text-zinc-300 hover:text-white shrink-0 transition" title="Auto-Scroll Mani Libere per Webtoon">
                     ▶ Scroll
+                </button>
+                <button id="readerTiltScrollBtn" onclick="toggleGyroTiltScroll(event)" class="px-2 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] font-extrabold text-zinc-300 hover:text-white shrink-0 transition" title="Controllo Inclinazione Giroscopio (inclina il telefono per scorrere)">
+                    📐 Tilt
                 </button>
 
                 <div class="flex items-center bg-zinc-900 border border-zinc-700 p-0.5 rounded-xl text-[11px] font-bold shrink-0">
@@ -1541,7 +1671,16 @@
             showNsfw: false,
             oledComfort: false,
             hdSharpen: false,
+            sepiaPaper: false,
             smartAutoCrop: false,
+            autoStitchSpreads: false,
+            ultraDataSaver: false,
+            incognitoMode: false,
+            recSourceMode: 'both',
+            komgaServerUrl: '',
+            komgaApiKey: '',
+            epicMoments: [], // [{ id, mangaKey, mangaName, chapNum, pageNum, thumbDataUrl, savedAt }]
+            seriesProfiles: {}, // { [mangaKey]: { readerMode, smartAutoCrop, hdSharpen, sepiaPaper, autoStitchSpreads } }
             predictivePrefetch: true,
             readingStats: {
                 streakDays: 1,
@@ -1613,11 +1752,19 @@
             ]);
         }
 
-        // Gara parallela per scraping HTML/Markdown (Cloudflare Worker personale + `r.jina.ai` + `codetabs` + `allorigins` + `corsproxy`)
+        function buildWsrvScanUrl(rawImgUrl, defaultQ = 92) {
+            if (!rawImgUrl) return '';
+            if (rawImgUrl.startsWith('blob:') || rawImgUrl.startsWith('data:')) return rawImgUrl;
+            const q = state.ultraDataSaver ? 62 : defaultQ;
+            const wParam = state.ultraDataSaver ? '&w=820' : '';
+            return `https://wsrv.nl/?url=${encodeURIComponent(rawImgUrl)}${wParam}&output=webp&q=${q}&n=-1`;
+        }
+
+        // Gara parallela a 7 Nodi Anti-CORS (Cloudflare Worker + Jina HTML/MD + CodeTabs + AllOrigins Raw/JSON + CorsProxy + cors.eu.org)
         async function scrapePageRace(targetUrl, preferRawHtml = false) {
             const isValidBody = (txt) => {
-                if (!txt || txt.length < 50) return false;
-                if (txt.includes('<title>Just a moment...</title>') || txt.includes('Attention Required! | Cloudflare') || txt.includes('cf-browser-verification')) return false;
+                if (!txt || txt.length < 45) return false;
+                if (txt.includes('<title>Just a moment...</title>') || txt.includes('Attention Required! | Cloudflare') || txt.includes('cf-browser-verification') || txt.includes('Target URL returned error 403') || txt.includes('Target URL returned error 404')) return false;
                 return true;
             };
 
@@ -1686,6 +1833,25 @@
                 if (!r.ok) throw new Error('cp');
                 const txt = await r.text();
                 if (!isValidBody(txt)) throw new Error('cp invalid');
+                return txt;
+            })());
+
+            // Nodo 6: cors.eu.org Raw HTML (ottimo per MangaPill, MangaBuddy, Bato e WeebCentral)
+            tasks.push((async () => {
+                const r = await timedFetch(`https://cors.eu.org/${targetUrl}`, {}, 7800);
+                if (!r.ok) throw new Error('ceu');
+                const txt = await r.text();
+                if (!isValidBody(txt)) throw new Error('ceu invalid');
+                return txt;
+            })());
+
+            // Nodo 7: AllOrigins JSON Wrapper
+            tasks.push((async () => {
+                const r = await timedFetch(`https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`, {}, 8200);
+                if (!r.ok) throw new Error('aoj');
+                const j = await r.json();
+                const txt = j?.contents || '';
+                if (!isValidBody(txt)) throw new Error('aoj invalid');
                 return txt;
             })());
 
@@ -2215,8 +2381,12 @@
             if (barEl) barEl.style.width = `${pct}%`;
 
             if (imgEl) {
-                if ('requestIdleCallback' in window) requestIdleCallback(() => analyzeAndMaybeAutoCropImg(imgEl), { timeout: 400 });
-                else setTimeout(() => analyzeAndMaybeAutoCropImg(imgEl), 30);
+                const postProcess = () => {
+                    analyzeAndMaybeAutoCropImg(imgEl);
+                    if (state.autoStitchSpreads) runAutoStitchOnLoadedWebtoon();
+                };
+                if ('requestIdleCallback' in window) requestIdleCallback(postProcess, { timeout: 400 });
+                else setTimeout(postProcess, 30);
             }
         };
 
@@ -2329,6 +2499,9 @@
                 latestNum,
                 status,
                 is18,
+                notes: entry.notes || m.notes || '',
+                isPlaceholderCount: Boolean(entry.isPlaceholderCount),
+                komgaBooks: entry.komgaBooks || null,
                 tags: Array.isArray(entry.tags) ? entry.tags : [],
                 lastPage: entry.lastPage || 1,
                 lastPageChap: entry.lastPageChap || lastReadNum || 0,
@@ -2381,52 +2554,72 @@
             return null;
         }
 
+        // ---------------- ENGINE A: MANGADEX v5 (FIX limit=100 + /aggregate COMPLETO IT/EN) ----------------
         async function runEngineAMangaDex(mangaObj) {
             if (state.disabledSources['mangadex']) return [];
             const uuid = await resolveMangaDexUuid(mangaObj);
             if (!uuid) return [];
 
-            // Scarica in parallelo offset=0 e offset=500 per coprire serie lunghe (1000+ capitoli) in IT + EN!
-            const baseFeed = `https://api.mangadex.org/manga/${uuid}/feed?limit=500&translatedLanguage[]=it&translatedLanguage[]=en&includeEmptyPages=0&${ALL_MD_RATINGS}`;
-
-            const [page0, page1] = await Promise.allSettled([
-                fetchJsonUniversal(`${baseFeed}&offset=0&order[chapter]=desc`, 6800),
-                fetchJsonUniversal(`${baseFeed}&offset=500&order[chapter]=desc`, 6800)
+            // FIX CRITICO API MANGADEX: limit massimo consentito è 100 (500 causava HTTP 400 Bad Request!) + /aggregate per tutti i 1200+ capitoli!
+            const baseFeed = `https://api.mangadex.org/manga/${uuid}/feed?limit=100&translatedLanguage[]=it&translatedLanguage[]=en&includeEmptyPages=0&${ALL_MD_RATINGS}`;
+            const [p0, p1, pAsc, aggIt, aggEn] = await Promise.allSettled([
+                fetchJsonUniversal(`${baseFeed}&offset=0&order[chapter]=desc`, 6500),
+                fetchJsonUniversal(`${baseFeed}&offset=100&order[chapter]=desc`, 6500),
+                fetchJsonUniversal(`${baseFeed}&offset=0&order[chapter]=asc`, 6500),
+                fetchJsonUniversal(`https://api.mangadex.org/manga/${uuid}/aggregate?translatedLanguage[]=it`, 6000),
+                fetchJsonUniversal(`https://api.mangadex.org/manga/${uuid}/aggregate?translatedLanguage[]=en`, 6000)
             ]);
 
-            let combined = [
-                ...(page0.status === 'fulfilled' ? (page0.value?.data || []) : []),
-                ...(page1.status === 'fulfilled' ? (page1.value?.data || []) : [])
-            ];
+            const seenIds = new Set();
+            const out = [];
 
-            let hosted = combined.filter(ch => Number(ch.attributes?.pages) > 0 && !ch.attributes?.externalUrl);
-
-            // Se i primi 1000 record erano solo externalUrl (caso One Piece con molti gruppi/lingue), pesca anche asc dal capitolo 1
-            if (hosted.length === 0) {
-                try {
-                    const ascRes = await fetchJsonUniversal(`${baseFeed}&offset=0&order[chapter]=asc`, 6200);
-                    hosted = (ascRes?.data || []).filter(ch => Number(ch.attributes?.pages) > 0 && !ch.attributes?.externalUrl);
-                } catch (_) {}
-            }
-
-            return hosted.map(ch => {
-                const a = ch.attributes || {};
-                const chapNum = parseFloat(a.chapter || '1') || 1;
-                const lang = a.translatedLanguage || 'en';
-                return {
-                    uid: `md_${ch.id}`,
-                    chapNum,
-                    title: `Capitolo ${a.chapter || chapNum}${a.title ? ' — ' + a.title : ''}`,
-                    lang,
-                    engine: 'mangadex',
-                    engineLabel: lang === 'it' ? '🇮🇹 MangaDex ITA' : '🇬🇧 MangaDex ENG',
-                    pagesCount: Number(a.pages),
-                    mdChapterId: ch.id
-                };
+            [p0, p1, pAsc].forEach(res => {
+                if (res.status !== 'fulfilled') return;
+                (res.value?.data || []).forEach(ch => {
+                    const a = ch?.attributes || {};
+                    if (!ch?.id || seenIds.has(ch.id) || Number(a.pages) <= 0 || a.externalUrl) return;
+                    const chapNum = parseFloat(a.chapter || '1');
+                    if (isNaN(chapNum)) return;
+                    seenIds.add(ch.id);
+                    const lang = a.translatedLanguage || 'en';
+                    out.push({
+                        uid: `md_${ch.id}`,
+                        chapNum,
+                        title: `Capitolo ${a.chapter || chapNum}${a.title ? ' — ' + a.title : ''}`,
+                        lang,
+                        engine: 'mangadex',
+                        engineLabel: lang === 'it' ? '🇮🇹 MangaDex ITA' : '🇬🇧 MangaDex ENG',
+                        pagesCount: Number(a.pages),
+                        mdChapterId: ch.id
+                    });
+                });
             });
+
+            const ingestAggregate = (aggData, lang) => {
+                Object.values(aggData?.volumes || {}).forEach(vol => {
+                    Object.values(vol?.chapters || {}).forEach(chObj => {
+                        const cNum = parseFloat(chObj.chapter);
+                        const chId = chObj.id;
+                        if (!chId || isNaN(cNum) || seenIds.has(chId)) return;
+                        seenIds.add(chId);
+                        out.push({
+                            uid: `md_${chId}`,
+                            chapNum: cNum,
+                            title: `Capitolo ${chObj.chapter}`,
+                            lang,
+                            engine: 'mangadex',
+                            engineLabel: lang === 'it' ? '🇮🇹 MangaDex ITA' : '🇬🇧 MangaDex ENG',
+                            mdChapterId: chId
+                        });
+                    });
+                });
+            };
+            if (aggIt.status === 'fulfilled') ingestAggregate(aggIt.value, 'it');
+            if (aggEn.status === 'fulfilled') ingestAggregate(aggEn.value, 'en');
+
+            return out;
         }
 
-        // Ricerca puntuale MangaDex per UNO specifico numero di capitolo (velocissima quando l'utente tocca subito un capitolo!)
         async function queryMangaDexExactChapter(mangaObj, chapNum) {
             const uuid = await resolveMangaDexUuid(mangaObj);
             if (!uuid) return [];
@@ -2434,7 +2627,6 @@
             const url = `https://api.mangadex.org/manga/${uuid}/feed?chapter=${chStr}&limit=20&translatedLanguage[]=it&translatedLanguage[]=en&includeEmptyPages=0&${ALL_MD_RATINGS}`;
             const j = await fetchJsonUniversal(url, 5500);
             const valid = (j?.data || []).filter(ch => Number(ch.attributes?.pages) > 0 && !ch.attributes?.externalUrl);
-            // Ordina dando priorità a ITA se langMode !== 'en'
             valid.sort((a, b) => {
                 const la = a.attributes?.translatedLanguage;
                 const lb = b.attributes?.translatedLanguage;
@@ -2451,7 +2643,7 @@
             }));
         }
 
-        // ---------------- ENGINE B: MANGAWORLD ITA (.me) & MANGAWORLDADULT (`?style=list`) ----------------
+        // ---------------- ENGINE B: MANGAWORLD ITA (.me) & MANGAWORLDADULT (?style=list) ----------------
         async function resolveMangaWorldPageUrl(mangaObj) {
             const cache = getCachedSlugObj(mangaObj);
             const isAdult = Boolean(mangaObj.is18 || mangaObj.source === 'MangaWorldAdult');
@@ -2511,7 +2703,6 @@
             const results = [];
             const seenUrls = new Set();
 
-            // 1. Estrazione da formato Markdown Jina `[Capitolo 1130 ...](https://www.mangaworld.mx/manga/.../read/...)`
             const mdRegex = /\[([^\]]+)\]\((https?:\/\/(?:www\.)?mangaworld[a-z.]*\/manga\/[^)\s"'<>]+\/read\/[a-zA-Z0-9]+)(?:[^)]*)\)/gi;
             let m;
             while ((m = mdRegex.exec(raw)) !== null) {
@@ -2536,7 +2727,6 @@
                 }
             }
 
-            // 2. Estrazione da HTML grezzo `<a href=".../read/..." title="Capitolo ...">`
             const htmlRegex = /<a[^>]+href=["']((?:https?:\/\/(?:www\.)?mangaworld[a-z.]*)?\/manga\/[^"']+\/read\/[a-zA-Z0-9]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
             while ((m = htmlRegex.exec(raw)) !== null) {
                 let u = m[1].startsWith('http') ? healMangaWorldUrl(m[1]) : `${host}${m[1]}`;
@@ -2564,7 +2754,7 @@
             return results;
         }
 
-        // ---------------- ENGINE C: MANGAKATANA & MANGABUDDY ENG LIVE SCRAPER ----------------
+        // ---------------- ENGINE C: MANGAKATANA & MANGABUDDY ENG (IN PARALLELO + LINK RELATIVI/ASSOLUTI) ----------------
         async function resolveMangaKatanaPageUrl(mangaObj) {
             const cache = getCachedSlugObj(mangaObj);
             if (cache.mkPageUrl) return cache.mkPageUrl;
@@ -2578,14 +2768,12 @@
                 return cache.mkPageUrl;
             }
 
-            // Ricerca automatica su MangaKatana usando anche gli alias inglesi!
             for (const variant of getSearchVariants(mangaObj.name)) {
                 try {
                     const sUrl = `https://mangakatana.com/?search=${encodeURIComponent(variant)}&search_by=book_name`;
-                    const raw = await scrapePageRace(sUrl, false);
-                    // Se MangaKatana fa redirect diretto alla scheda o mostra lista risultati `/manga/slug.12345`
-                    const m = raw.match(/https?:\/\/mangakatana\.com\/manga\/([a-z0-9-]+\.\d+)/i);
-                    if (m) {
+                    const raw = await scrapePageRace(sUrl, true);
+                    const m = raw.match(/(?:https?:\/\/mangakatana\.com)?\/manga\/([a-z0-9-]+\.\d+)/i);
+                    if (m && m[1]) {
                         cache.mkPageUrl = `https://mangakatana.com/manga/${m[1]}`;
                         return cache.mkPageUrl;
                     }
@@ -2598,117 +2786,247 @@
             if (state.disabledSources['mangakatana'] && state.disabledSources['mangabuddy']) return [];
             const out = [];
 
-            // C1: MangaKatana
-            if (!state.disabledSources['mangakatana']) {
-                try {
+            await Promise.allSettled([
+                (async () => {
+                    if (state.disabledSources['mangakatana']) return;
                     const mkUrl = await resolveMangaKatanaPageUrl(mangaObj);
-                    if (mkUrl) {
-                        const raw = await scrapePageRace(mkUrl, false);
-                        const seen = new Set();
-                        const rx = /https?:\/\/mangakatana\.com\/manga\/[a-z0-9-.]+\/c(\d+(?:\.\d+)?)/gi;
-                        let m;
-                        while ((m = rx.exec(raw)) !== null) {
-                            const url = m[0];
-                            const num = parseFloat(m[1]);
-                            if (!seen.has(url) && !isNaN(num)) {
-                                seen.add(url);
-                                out.push({
-                                    uid: `mk_${num}`,
-                                    chapNum: num,
-                                    title: `Capitolo ${num}`,
-                                    lang: 'en',
-                                    engine: 'mangakatana',
-                                    engineLabel: '🇬🇧 MangaKatana ENG',
-                                    readUrl: url
-                                });
-                            }
+                    if (!mkUrl) return;
+                    const raw = await scrapePageRace(mkUrl, true);
+                    const seen = new Set();
+                    const rx = /(?:https?:\/\/mangakatana\.com)?(\/manga\/[a-z0-9-.]+\/c(\d+(?:\.\d+)?))/gi;
+                    let m;
+                    while ((m = rx.exec(raw)) !== null) {
+                        const fullUrl = `https://mangakatana.com${m[1]}`;
+                        const num = parseFloat(m[2]);
+                        if (!seen.has(fullUrl) && !isNaN(num)) {
+                            seen.add(fullUrl);
+                            out.push({
+                                uid: `mk_${num}`,
+                                chapNum: num,
+                                title: `Capitolo ${num}`,
+                                lang: 'en',
+                                engine: 'mangakatana',
+                                engineLabel: '🇬🇧 MangaKatana ENG',
+                                readUrl: fullUrl
+                            });
                         }
                     }
-                } catch (_) {}
-            }
-
-            // C2: MangaBuddy (ottimo per Manhwa, Solo Leveling Ragnarok/Arise, Swordmaster's Youngest Son e 18+ coreani!)
-            if (out.length === 0 && !state.disabledSources['mangabuddy']) {
-                for (const variant of getSearchVariants(mangaObj.name)) {
-                    try {
-                        const slug = variant.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-                        const mbUrl = `https://mangabuddy.com/${slug}`;
-                        const raw = await scrapePageRace(mbUrl, false);
-                        const rx = new RegExp(`(?:https?:\\/\\/mangabuddy\\.com)?\\/${slug}\\/chapter-(\\d+(?:\\.\\d+)?(?:-[a-z0-9-]+)?)`, 'gi');
-                        const seen = new Set();
-                        let m;
-                        while ((m = rx.exec(raw)) !== null) {
-                            const fullUrl = m[0].startsWith('http') ? m[0] : `https://mangabuddy.com${m[0]}`;
-                            const num = parseFloat(m[1]);
-                            if (!seen.has(fullUrl) && !isNaN(num)) {
-                                seen.add(fullUrl);
-                                out.push({
-                                    uid: `mbd_${num}`,
-                                    chapNum: num,
-                                    title: `Capitolo ${num}`,
-                                    lang: 'en',
-                                    engine: 'mangabuddy',
-                                    engineLabel: '🇬🇧 MangaBuddy ENG',
-                                    readUrl: fullUrl
-                                });
-                            }
+                })(),
+                (async () => {
+                    if (state.disabledSources['mangabuddy']) return;
+                    const cache = getCachedSlugObj(mangaObj);
+                    let mbSlug = cache.mbSlug || '';
+                    if (!mbSlug) {
+                        for (const variant of getSearchVariants(mangaObj.name)) {
+                            const guessSlug = variant.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+                            try {
+                                const sRaw = await scrapePageRace(`https://mangabuddy.com/search?q=${encodeURIComponent(variant)}`, true);
+                                const sm = sRaw.match(/href=["'](?:https?:\/\/mangabuddy\.com)?\/([a-z0-9][a-z0-9-]{2,80})["']/i);
+                                const bad = new Set(['search', 'home', 'latest', 'popular', 'genres', 'login', 'register', 'az-list', 'manga-list', 'completed', 'users']);
+                                if (sm && sm[1] && !bad.has(sm[1].toLowerCase()) && !sm[1].includes('/')) {
+                                    mbSlug = sm[1];
+                                    cache.mbSlug = mbSlug;
+                                    break;
+                                }
+                            } catch (_) {}
+                            if (!mbSlug) mbSlug = guessSlug;
                         }
-                        if (out.length > 0) break;
-                    } catch (_) {}
-                }
-            }
+                    }
+                    if (!mbSlug) return;
+                    let raw = '';
+                    try {
+                        raw = await scrapePageRace(`https://mangabuddy.com/api/manga/${mbSlug}/chapters?source=detail`, true);
+                    } catch (_) {
+                        raw = await scrapePageRace(`https://mangabuddy.com/${mbSlug}`, true);
+                    }
+                    const rx = /(?:https?:\/\/mangabuddy\.com)?(\/[a-z0-9-]+\/chapter-(\d+(?:\.\d+)?(?:-[a-z0-9-]+)?))/gi;
+                    const seen = new Set();
+                    let m;
+                    while ((m = rx.exec(raw)) !== null) {
+                        const fullUrl = `https://mangabuddy.com${m[1]}`;
+                        const num = parseFloat(m[2]);
+                        if (!seen.has(fullUrl) && !isNaN(num)) {
+                            seen.add(fullUrl);
+                            out.push({
+                                uid: `mbd_${num}`,
+                                chapNum: num,
+                                title: `Capitolo ${num}`,
+                                lang: 'en',
+                                engine: 'mangabuddy',
+                                engineLabel: '🇬🇧 MangaBuddy ENG',
+                                readUrl: fullUrl
+                            });
+                        }
+                    }
+                })()
+            ]);
 
             return out;
         }
 
-        // ---------------- ENGINE D: COMICK PUBLIC API FALLBACK ----------------
-        async function runEngineDComicK(mangaObj) {
-            if (state.disabledSources['comick']) return [];
+        // ---------------- ENGINE F: MANGAPILL HD (ZERO-CLOUDFLARE ULTRA-FAST SCAN ENGINE) ----------------
+        async function resolveMangaPillUrl(mangaObj) {
             const cache = getCachedSlugObj(mangaObj);
+            if (cache.mpPageUrl) return cache.mpPageUrl;
+            for (const variant of getSearchVariants(mangaObj.name)) {
+                try {
+                    const raw = await scrapePageRace(`https://mangapill.com/search?q=${encodeURIComponent(variant)}&type=&status=`, true);
+                    const m = raw.match(/(?:https?:\/\/mangapill\.com)?(\/manga\/\d+\/[a-z0-9-]+)/i);
+                    if (m && m[1]) {
+                        cache.mpPageUrl = `https://mangapill.com${m[1]}`;
+                        return cache.mpPageUrl;
+                    }
+                } catch (_) {}
+            }
+            return '';
+        }
 
+        async function runEngineFMangaPill(mangaObj) {
+            if (state.disabledSources['mangapill']) return [];
             try {
-                let hid = cache.ckHid;
-                if (!hid) {
-                    for (const variant of getSearchVariants(mangaObj.name)) {
-                        const searchJson = await fetchJsonUniversal(`https://api.comick.fun/v1.0/search?q=${encodeURIComponent(variant)}&limit=3&tachiyomi=true`, 5500);
-                        if (Array.isArray(searchJson) && searchJson.length > 0 && searchJson[0].hid) {
-                            hid = searchJson[0].hid;
-                            cache.ckHid = hid;
-                            break;
-                        }
+                const mpUrl = await resolveMangaPillUrl(mangaObj);
+                if (!mpUrl) return [];
+                const raw = await scrapePageRace(mpUrl, true);
+                const out = [];
+                const seen = new Set();
+                const rx = /(?:https?:\/\/mangapill\.com)?(\/chapters\/(\d+-\d+)\/[^"'\s<>)]*?chapter-(\d+(?:\.\d+)?)[^"'\s<>)]*)/gi;
+                let m;
+                while ((m = rx.exec(raw)) !== null) {
+                    const fullUrl = `https://mangapill.com${m[1]}`;
+                    const num = parseFloat(m[3]);
+                    if (!seen.has(fullUrl) && !isNaN(num)) {
+                        seen.add(fullUrl);
+                        out.push({
+                            uid: `mp_${m[2]}`,
+                            chapNum: num,
+                            title: `Capitolo ${num}`,
+                            lang: 'en',
+                            engine: 'mangapill',
+                            engineLabel: '🇬🇧 MangaPill HD',
+                            readUrl: fullUrl
+                        });
                     }
                 }
-                if (!hid) return [];
-
-                const chJson = await fetchJsonUniversal(`https://api.comick.fun/comic/${hid}/chapters?limit=300&tachiyomi=true`, 6000);
-                const list = chJson?.chapters || [];
-                return list
-                    .filter(c => c.hid && (c.lang === 'it' || c.lang === 'en'))
-                    .map(c => {
-                        const num = parseFloat(c.chap || '1') || 1;
-                        return {
-                            uid: `ck_${c.hid}`,
-                            chapNum: num,
-                            title: `Capitolo ${c.chap || num}${c.title ? ' — ' + c.title : ''}`,
-                            lang: c.lang === 'it' ? 'it' : 'en',
-                            engine: 'comick',
-                            engineLabel: c.lang === 'it' ? '🇮🇹 ComicK ITA' : '🇬🇧 ComicK ENG',
-                            ckChapHid: c.hid
-                        };
-                    });
+                return out;
             } catch (_) {
                 return [];
             }
         }
 
-        // ---------------- ENGINE E (5° MOTORE PARALLELO): WEEBCENTRAL HD + NATOMANGA ----------------
-        // Ideale per trovare subito gli ultimi capitoli Shueisha (es. One Piece 1200) anche se MangaWorld filtra gli IP cloud!
-        async function resolveWeebCentralSeriesId(mangaObj) {
+        // ---------------- ENGINE G: BATO.TO (IT & EN) + NOVELCOOL (IT & EN) + KOMGA/OPDS ----------------
+        async function runEngineGBatoAndNovelCool(mangaObj) {
+            const out = [];
             const cache = getCachedSlugObj(mangaObj);
-            if (cache.wcId) return cache.wcId;
+
+            // Se è una serie del tuo Server NAS Komga/Kavita/OPDS, carica direttamente i capitoli dal tuo server!
+            if (Array.isArray(mangaObj.komgaBooks) && mangaObj.komgaBooks.length > 0) {
+                mangaObj.komgaBooks.forEach(bk => {
+                    out.push({
+                        uid: `komga_${bk.id}`,
+                        chapNum: Number(bk.number) || 1,
+                        title: bk.title || `Volume / Cap. ${bk.number}`,
+                        lang: 'it',
+                        engine: 'komga',
+                        engineLabel: '🌐 Server NAS Komga',
+                        komgaBookId: bk.id,
+                        pagesCount: bk.pagesCount || 0
+                    });
+                });
+            }
+
+            await Promise.allSettled([
+                // G1: NovelCool ITA & ENG
+                (async () => {
+                    const hosts = [];
+                    if (!state.disabledSources['novelcool_it']) hosts.push({ host: 'https://it.novelcool.com', lang: 'it', label: '🇮🇹 NovelCool ITA' });
+                    if (!state.disabledSources['novelcool_en']) hosts.push({ host: 'https://www.novelcool.com', lang: 'en', label: '🇬🇧 NovelCool ENG' });
+                    for (const hObj of hosts) {
+                        try {
+                            let pageUrl = '';
+                            if (mangaObj.mangaPageUrl && mangaObj.mangaPageUrl.includes(hObj.host.replace('https://', ''))) {
+                                pageUrl = mangaObj.mangaPageUrl;
+                            } else {
+                                const q = getSearchVariants(mangaObj.name)[0];
+                                const sRaw = await scrapePageRace(`${hObj.host}/search/?name=${encodeURIComponent(q)}`, true);
+                                const sm = sRaw.match(/(\/novel\/[A-Za-z0-9_-]+\.html)/i);
+                                if (sm && sm[1]) pageUrl = `${hObj.host}${sm[1]}`;
+                            }
+                            if (!pageUrl) continue;
+                            const raw = await scrapePageRace(pageUrl, true);
+                            const seen = new Set();
+                            const rx = /href=["']((?:https?:\/\/[a-z.]+novelcool\.com)?\/chapter\/([^"'\/]+)\/(\d+)\/?)["'][^>]*>([\s\S]{0,180}?)<\/a>/gi;
+                            let m;
+                            while ((m = rx.exec(raw)) !== null) {
+                                const cUrl = m[1].startsWith('http') ? m[1] : `${hObj.host}${m[1]}`;
+                                if (seen.has(cUrl)) continue;
+                                const num = extractCleanChapterNum(`${m[2]} ${m[4].replace(/<[^>]+>/g, ' ')}`);
+                                if (num > 0) {
+                                    seen.add(cUrl);
+                                    out.push({ uid: `nc_${hObj.lang}_${m[3]}`, chapNum: num, title: `Capitolo ${num}`, lang: hObj.lang, engine: 'novelcool', engineLabel: hObj.label, readUrl: cUrl });
+                                }
+                            }
+                        } catch (_) {}
+                    }
+                })(),
+
+                // G2: Bato.to v3x Mirrors (xbato.com / bato.to)
+                (async () => {
+                    if (state.disabledSources['bato_it'] && state.disabledSources['bato_en']) return;
+                    const q = getSearchVariants(mangaObj.name)[0];
+                    const batoHost = 'https://xbato.com';
+                    try {
+                        let seriesUrl = cache.batoUrl || '';
+                        if (!seriesUrl) {
+                            const sRaw = await scrapePageRace(`${batoHost}/v3x-search?word=${encodeURIComponent(q)}`, true);
+                            const sm = sRaw.match(/(?:https?:\/\/(?:xbato\.com|bato\.to|mangatoto\.com))?(\/title\/\d+[a-z0-9-]*)/i);
+                            if (sm && sm[1]) {
+                                seriesUrl = `${batoHost}${sm[1]}`;
+                                cache.batoUrl = seriesUrl;
+                            }
+                        }
+                        if (!seriesUrl) return;
+                        const raw = await scrapePageRace(seriesUrl, true);
+                        const isIt = /\b(?:italiano|italian)\b/i.test(raw.slice(0, 4000));
+                        const lang = isIt ? 'it' : 'en';
+                        if ((lang === 'it' && state.disabledSources['bato_it']) || (lang === 'en' && state.disabledSources['bato_en'])) return;
+
+                        const seen = new Set();
+                        const rx = /(?:https?:\/\/(?:xbato\.com|bato\.to|mangatoto\.com))?(\/title\/[^"'\s<>)]+\/(\d+)-ch_(\d+(?:\.\d+)?))/gi;
+                        let m;
+                        while ((m = rx.exec(raw)) !== null) {
+                            const fullUrl = `${batoHost}${m[1]}`;
+                            const num = parseFloat(m[3]);
+                            if (!seen.has(fullUrl) && !isNaN(num)) {
+                                seen.add(fullUrl);
+                                out.push({
+                                    uid: `bato_${m[2]}`,
+                                    chapNum: num,
+                                    title: `Capitolo ${num}`,
+                                    lang,
+                                    engine: 'bato',
+                                    engineLabel: lang === 'it' ? '🇮🇹 Bato.to ITA' : '🇬🇧 Bato.to ENG',
+                                    readUrl: fullUrl
+                                });
+                            }
+                        }
+                    } catch (_) {}
+                })()
+            ]);
+
+            return out;
+        }
+
+        async function runEngineDComicK(mangaObj) {
+            return runEngineGBatoAndNovelCool(mangaObj);
+        }
+
+        // ---------------- ENGINE E: WEEBCENTRAL HD + NATOMANGA / MANGAKAKALOT ----------------
+        async function resolveWeebCentralSeriesId(mangaObj, forceLiveSearch = false) {
+            const cache = getCachedSlugObj(mangaObj);
+            if (!forceLiveSearch && cache.wcId) return cache.wcId;
 
             const cleanLower = String(mangaObj.name || '').toLowerCase().replace(/卍/g, ' ').replace(/\s+/g, ' ').trim();
-            if (VERIFIED_WEEBCENTRAL_SERIES[cleanLower]) {
+            if (!forceLiveSearch && VERIFIED_WEEBCENTRAL_SERIES[cleanLower]) {
                 cache.wcId = VERIFIED_WEEBCENTRAL_SERIES[cleanLower];
                 return cache.wcId;
             }
@@ -2717,7 +3035,7 @@
                 try {
                     const searchUrl = `https://weebcentral.com/search/data?author=&text=${encodeURIComponent(variant)}&sort=Best+Match&order=Descending&official=Any&anime=Any&adult=Any&display_mode=Full+Display`;
                     const raw = await scrapePageRace(searchUrl, true);
-                    const m = raw.match(/weebcentral\.com\/series\/([0-9A-Z]{26})/i) || raw.match(/\/series\/([0-9A-Z]{26})/i);
+                    const m = raw.match(/(?:weebcentral\.com)?\/series\/([0-9A-Z]{26})/i);
                     if (m && m[1]) {
                         cache.wcId = m[1];
                         return cache.wcId;
@@ -2725,6 +3043,40 @@
                 } catch (_) {}
             }
             return '';
+        }
+
+        async function parseWeebCentralChaptersById(wcId) {
+            if (!wcId) return [];
+            const out = [];
+            let raw = '';
+            try {
+                raw = await scrapePageRace(`https://weebcentral.com/series/${wcId}/full-chapter-list`, true);
+            } catch (_) {
+                raw = await scrapePageRace(`https://weebcentral.com/series/${wcId}`, true);
+            }
+            const seenWc = new Set();
+            const htmlRx = /href=["'](?:https?:\/\/weebcentral\.com)?\/chapters\/([0-9A-Z]{20,30})["'][\s\S]{0,480}?(?:Chapter|Ch\.?|Episode|#)\s*(\d+(?:\.\d+)?)/gi;
+            let m;
+            while ((m = htmlRx.exec(raw)) !== null) {
+                const chId = m[1];
+                const num = parseFloat(m[2]);
+                if (!seenWc.has(chId) && !isNaN(num)) {
+                    seenWc.add(chId);
+                    out.push({ uid: `wc_${chId}`, chapNum: num, title: `Capitolo ${num}`, lang: 'en', engine: 'weebcentral', engineLabel: '🇬🇧 WeebCentral HD', wcChapterId: chId, readUrl: `https://weebcentral.com/chapters/${chId}` });
+                }
+            }
+            if (out.length === 0) {
+                const mdRx = /\[([^\]]*?(?:Chapter|Ch\.?|#)\s*(\d+(?:\.\d+)?)[^\]]*)\]\((?:https?:\/\/weebcentral\.com)?\/chapters\/([0-9A-Z]{20,30})\)/gi;
+                while ((m = mdRx.exec(raw)) !== null) {
+                    const num = parseFloat(m[2]);
+                    const chId = m[3];
+                    if (!seenWc.has(chId) && !isNaN(num)) {
+                        seenWc.add(chId);
+                        out.push({ uid: `wc_${chId}`, chapNum: num, title: `Capitolo ${num}`, lang: 'en', engine: 'weebcentral', engineLabel: '🇬🇧 WeebCentral HD', wcChapterId: chId, readUrl: `https://weebcentral.com/chapters/${chId}` });
+                    }
+                }
+            }
+            return out;
         }
 
         async function runEngineEWeebCentralAndNato(mangaObj) {
@@ -2735,118 +3087,80 @@
             const out = [];
             const cache = getCachedSlugObj(mangaObj);
 
-            // E1: WeebCentral HD (`full-chapter-list` contiene tutti i capitoli fino all'ultimissimo!)
-            if (!wcDisabled) {
-                try {
-                    const wcId = await resolveWeebCentralSeriesId(mangaObj);
-                    if (wcId) {
-                        const listUrl = `https://weebcentral.com/series/${wcId}/full-chapter-list`;
-                        let raw = '';
-                        try {
-                            raw = await scrapePageRace(listUrl, true);
-                        } catch (_) {
-                            raw = await scrapePageRace(`https://weebcentral.com/series/${wcId}`, true);
-                        }
-
-                        const seenWc = new Set();
-                        // Match HTML `<a href="https://weebcentral.com/chapters/01J...">...Chapter 1200...</a>`
-                        const htmlRx = /href=["'](?:https?:\/\/weebcentral\.com)?\/chapters\/([0-9A-Z]{20,30})["'][\s\S]{0,450}?(?:Chapter|Ch\.?|Episode|#)\s*(\d+(?:\.\d+)?)/gi;
-                        let m;
-                        while ((m = htmlRx.exec(raw)) !== null) {
-                            const chId = m[1];
-                            const num = parseFloat(m[2]);
-                            if (!seenWc.has(chId) && !isNaN(num)) {
-                                seenWc.add(chId);
-                                out.push({
-                                    uid: `wc_${chId}`,
-                                    chapNum: num,
-                                    title: `Capitolo ${num}`,
-                                    lang: 'en',
-                                    engine: 'weebcentral',
-                                    engineLabel: '🇬🇧 WeebCentral HD',
-                                    wcChapterId: chId,
-                                    readUrl: `https://weebcentral.com/chapters/${chId}`
-                                });
-                            }
-                        }
-
-                        // Fallback Markdown Jina `[... Chapter 1200 ...](https://weebcentral.com/chapters/01J...)`
-                        if (out.length === 0) {
-                            const mdRx = /\[([^\]]*?(?:Chapter|Ch\.?|#)\s*(\d+(?:\.\d+)?)[^\]]*)\]\(https?:\/\/weebcentral\.com\/chapters\/([0-9A-Z]{20,30})\)/gi;
-                            while ((m = mdRx.exec(raw)) !== null) {
-                                const num = parseFloat(m[2]);
-                                const chId = m[3];
-                                if (!seenWc.has(chId) && !isNaN(num)) {
-                                    seenWc.add(chId);
-                                    out.push({
-                                        uid: `wc_${chId}`,
-                                        chapNum: num,
-                                        title: `Capitolo ${num}`,
-                                        lang: 'en',
-                                        engine: 'weebcentral',
-                                        engineLabel: '🇬🇧 WeebCentral HD',
-                                        wcChapterId: chId,
-                                        readUrl: `https://weebcentral.com/chapters/${chId}`
-                                    });
-                                }
-                            }
-                        }
+            await Promise.allSettled([
+                (async () => {
+                    if (wcDisabled) return;
+                    let wcId = await resolveWeebCentralSeriesId(mangaObj, false);
+                    let wcChaps = await parseWeebCentralChaptersById(wcId);
+                    // Se l'ID statico era cambiato su WeebCentral, forza ricerca live automatica!
+                    if (wcChaps.length === 0) {
+                        cache.wcId = '';
+                        wcId = await resolveWeebCentralSeriesId(mangaObj, true);
+                        if (wcId) wcChaps = await parseWeebCentralChaptersById(wcId);
                     }
-                } catch (_) {}
-            }
-
-            // E2: NatoManga / MangaKakalot Mirror Parallelo
-            if (!natoDisabled) {
-                try {
+                    wcChaps.forEach(c => out.push(c));
+                })(),
+                (async () => {
+                    if (natoDisabled) return;
                     let natoSeriesUrl = cache.natoUrl || '';
+                    const mirrors = ['https://www.natomanga.com', 'https://www.mangakakalot.gg'];
                     if (!natoSeriesUrl) {
-                        for (const variant of getSearchVariants(mangaObj.name)) {
-                            const qSlug = variant.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
-                            try {
-                                const sRaw = await scrapePageRace(`https://www.natomanga.com/search/story/${qSlug}`, false);
-                                const sm = sRaw.match(/https?:\/\/(?:www\.)?(?:natomanga|mangakakalot|manganato)\.[a-z]+\/manga\/[a-z0-9_-]+/i);
-                                if (sm) {
-                                    natoSeriesUrl = sm[0];
-                                    cache.natoUrl = natoSeriesUrl;
-                                    break;
-                                }
-                            } catch (_) {}
-                        }
-                    }
-
-                    if (natoSeriesUrl) {
-                        const rawNato = await scrapePageRace(natoSeriesUrl, false);
-                        const seenNato = new Set();
-                        const chRx = /(https?:\/\/(?:www\.)?(?:natomanga|mangakakalot|manganato|nelomanga)\.[a-z]+\/manga\/[a-z0-9_-]+\/chapter-(\d+(?:[.-]\d+)?))/gi;
-                        let nm;
-                        while ((nm = chRx.exec(rawNato)) !== null) {
-                            const cUrl = nm[1];
-                            const num = parseFloat(nm[2].replace('-', '.'));
-                            if (!seenNato.has(cUrl) && !isNaN(num)) {
-                                seenNato.add(cUrl);
-                                out.push({
-                                    uid: `nato_${num}`,
-                                    chapNum: num,
-                                    title: `Capitolo ${num}`,
-                                    lang: 'en',
-                                    engine: 'natomanga',
-                                    engineLabel: '🇬🇧 NatoManga',
-                                    readUrl: cUrl
-                                });
+                        for (const mHost of mirrors) {
+                            for (const variant of getSearchVariants(mangaObj.name)) {
+                                const qSlug = variant.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+                                try {
+                                    const sRaw = await scrapePageRace(`${mHost}/search/story/${qSlug}`, true);
+                                    const sm = sRaw.match(/(https?:\/\/(?:www\.)?(?:natomanga|mangakakalot|manganato|nelomanga)\.[a-z]+\/manga\/[a-z0-9_-]+)/i)
+                                        || sRaw.match(/href=["'](\/manga\/[a-z0-9_-]+)["']/i);
+                                    if (sm && sm[1]) {
+                                        natoSeriesUrl = sm[1].startsWith('http') ? sm[1] : `${mHost}${sm[1]}`;
+                                        cache.natoUrl = natoSeriesUrl;
+                                        break;
+                                    }
+                                } catch (_) {}
                             }
+                            if (natoSeriesUrl) break;
                         }
                     }
-                } catch (_) {}
-            }
+                    if (!natoSeriesUrl) return;
+                    const originHost = new URL(natoSeriesUrl).origin;
+                    const rawNato = await scrapePageRace(natoSeriesUrl, true);
+                    const seenNato = new Set();
+                    const chRx = /((?:https?:\/\/(?:www\.)?(?:natomanga|mangakakalot|manganato|nelomanga)\.[a-z]+)?\/manga\/[a-z0-9_-]+\/chapter-(\d+(?:[.-]\d+)?))/gi;
+                    let nm;
+                    while ((nm = chRx.exec(rawNato)) !== null) {
+                        const cUrl = nm[1].startsWith('http') ? nm[1] : `${originHost}${nm[1]}`;
+                        const num = parseFloat(nm[2].replace('-', '.'));
+                        if (!seenNato.has(cUrl) && !isNaN(num)) {
+                            seenNato.add(cUrl);
+                            out.push({ uid: `nato_${num}`, chapNum: num, title: `Capitolo ${num}`, lang: 'en', engine: 'natomanga', engineLabel: '🇬🇧 NatoManga', readUrl: cUrl });
+                        }
+                    }
+                })()
+            ]);
 
             return out;
         }
 
         // =========================================================================
-        // 7. ESTRATTORE UNIVERSALE DELLE TAVOLE `<img>` DAI 4 MOTORI
+        // 7. ESTRATTORE UNIVERSALE DELLE TAVOLE `<img>` DA TUTTI I MOTORI (ZERO RANDOM CHAPTERS!)
         // =========================================================================
         async function extractPagesFromSourceVariant(variant, logFn) {
-            // 1. MangaDex At-Home Server (`uploads.mangadex.org`)
+            // 0. Server NAS Personale Komga / Kavita
+            if (variant.engine === 'komga' && variant.komgaBookId && state.komgaServerUrl) {
+                logFn(`Streaming tavole dal tuo Server Komga...`);
+                const base = state.komgaServerUrl.replace(/\/+$/, '');
+                const headers = state.komgaApiKey ? { 'X-API-Key': state.komgaApiKey, 'Accept': 'application/json' } : { 'Accept': 'application/json' };
+                const pagesMeta = await (await timedFetch(`${base}/api/v1/books/${variant.komgaBookId}/pages`, { headers }, 7000)).json();
+                if (Array.isArray(pagesMeta) && pagesMeta.length > 0) {
+                    return pagesMeta.map(pm => {
+                        const imgU = `${base}/api/v1/books/${variant.komgaBookId}/pages/${pm.number}${state.komgaApiKey ? `?api_key=${encodeURIComponent(state.komgaApiKey)}` : ''}`;
+                        return { displayUrl: imgU, rawUrl: imgU, fullHd: imgU };
+                    });
+                }
+            }
+
+            // 1. MangaDex At-Home Server (passato da wsrv.nl per CORS 100% compatibile con Auto-Crop & OCR!)
             if (variant.engine === 'mangadex' && variant.mdChapterId) {
                 logFn(`Connessione MangaDex At-Home (${variant.engineLabel})...`);
                 const atHome = await fetchJsonUniversal(`https://api.mangadex.org/at-home/server/${variant.mdChapterId}`, 6500);
@@ -2856,42 +3170,48 @@
                 const full = atHome?.chapter?.data || [];
 
                 if (hash && (saver.length > 0 || full.length > 0)) {
-                    const arr = saver.length > 0 ? saver : full;
-                    const modePath = saver.length > 0 ? 'data-saver' : 'data';
+                    const useSaver = state.ultraDataSaver || saver.length > 0;
+                    const arr = (useSaver && saver.length > 0) ? saver : full;
+                    const modePath = (useSaver && saver.length > 0) ? 'data-saver' : 'data';
                     return arr.map((f, idx) => {
                         const raw = `${baseUrl}/${modePath}/${hash}/${f}`;
                         const hd = full[idx] ? `${baseUrl}/data/${hash}/${full[idx]}` : raw;
-                        return { displayUrl: raw, rawUrl: raw, fullHd: hd };
+                        return { displayUrl: buildWsrvScanUrl(raw, 92), rawUrl: raw, fullHd: hd };
                     });
                 }
             }
 
-            // 2. MangaWorld (.me) / MangaWorldAdult: pulizia automatica #p2 + riconoscimento /read/<hash> + `?style=list`
+            // 2. MangaWorld (.me) / MangaWorldAdult — RIMOSSO IL FALLBACK RANDOM: apre SOLO il capitolo esatto!
             if (variant.engine === 'mangaworld' && variant.readUrl) {
                 let targetUrl = stripMangaReadAnchors(healMangaWorldUrl(variant.readUrl));
 
-                // Se non ha ancora /read/<hash>, risolve l'hash del capitolo dalla scheda manga sul dominio attivo
                 if (!/\/read\/[a-zA-Z0-9]{10,36}/i.test(targetUrl)) {
-                    logFn(`Risoluzione /read/<hash> su ${getDomainShortSuffix(state.activeDomain)}...`);
+                    logFn(`Verifica esatta Cap. ${variant.chapNum} su ${getDomainShortSuffix(state.activeDomain)}...`);
                     try {
                         const probe = await scrapePageRace(targetUrl, false);
                         const chEsc = String(variant.chapNum || '').replace('.', '\\.');
-                        const rxExact = new RegExp(`Capitolo\\s*0*${chEsc}(?![0-9.])[^\\n\\r]*?\\/read\\/([a-zA-Z0-9]{12,36})`, 'i');
-                        const hm = probe.match(rxExact) || probe.match(/\/read\/([a-zA-Z0-9]{12,36})/i);
+                        // MATCH RIGOROSO SOLO SUL NUMERO ESATTO DEL CAPITOLO (mai prendere un hash a caso se il capitolo non esiste!)
+                        const rxExact = new RegExp(`Capitolo\\s*0*${chEsc}(?![0-9.])[^\\n\\r]{0,140}?\\/read\\/([a-zA-Z0-9]{12,36})`, 'i');
+                        const hm = probe.match(rxExact);
                         if (hm && hm[1]) {
                             variant.chapterHash = hm[1];
-                            targetUrl = `${targetUrl.replace(/\/read\/.*$/i, '')}/read/${hm[1]}`;
+                            targetUrl = `${targetUrl.replace(/\?.*$/, '').replace(/\/read\/.*$/i, '')}/read/${hm[1]}`;
                             variant.readUrl = targetUrl;
                             if (readerState.manga?.key && variant.chapNum) {
                                 state.chapterHashes[`${readerState.manga.key}_${variant.chapNum}`] = hm[1];
                             }
+                        } else {
+                            // Il capitolo richiesto non esiste su MangaWorld -> NON aprire capitoli casuali!
+                            return [];
                         }
-                    } catch (_) {}
+                    } catch (_) {
+                        return [];
+                    }
                 }
 
                 const baseClean = stripMangaReadAnchors(targetUrl);
                 const listUrl = `${baseClean}?style=list`;
-                logFn(`Estrazione tavole verticali MangaWorld (${getDomainShortSuffix(state.activeDomain)} ?style=list)...`);
+                logFn(`Estrazione tavole MangaWorld (${getDomainShortSuffix(state.activeDomain)} ?style=list)...`);
 
                 let raw = '';
                 try {
@@ -2904,24 +3224,18 @@
                 }
                 const pages = [];
                 const seen = new Set();
-
                 const pushPage = (u) => {
                     const clean = healMangaWorldUrl(u.replace(/\\+/g, ''));
                     if (clean && !seen.has(clean) && /\/chapters\//i.test(clean) && /\.(?:jpg|jpeg|png|webp)(\?.*)?$/i.test(clean)) {
                         seen.add(clean);
-                        const proxied = `https://wsrv.nl/?url=${encodeURIComponent(clean)}&output=webp&q=92&n=-1`;
-                        pages.push({ displayUrl: proxied, rawUrl: clean, fullHd: clean });
+                        pages.push({ displayUrl: buildWsrvScanUrl(clean, 92), rawUrl: clean, fullHd: clean });
                     }
                 };
 
-                // Metodo A: URL diretti `cdn.mangaworld.*/chapters/...` presenti nell'HTML `?style=list` o nel Markdown Jina
                 const directRx = /https?:\/\/cdn\.mangaworld[a-z.]*\/chapters\/[^\s"'<>\\)]+?\.(?:jpg|jpeg|png|webp)(?:\?\d+)?/gi;
                 let m;
-                while ((m = directRx.exec(raw)) !== null) {
-                    pushPage(m[0]);
-                }
+                while ((m = directRx.exec(raw)) !== null) pushPage(m[0]);
 
-                // Metodo B: Ricostruzione dall'oggetto JSON interno `<script>` (`"pages":["1.jpg","2.jpg",...]`)
                 if (pages.length === 0) {
                     const cdnFolderMatch = raw.match(/https?:\/\/cdn\.mangaworld[a-z.]*\/chapters\/[^"'\s<>\\]+\//i);
                     const pagesJsonMatch = raw.match(/"pages"\s*:\s*\[([^\]]+)\]/);
@@ -2933,94 +3247,130 @@
                         });
                     }
                 }
-
                 if (pages.length > 0) return pages;
             }
 
-            // 3. MangaKatana (`var thzq = [...]` / `ytaw = [...]` / Markdown images)
+            // 3. MangaPill HD Extractor (`data-src="https://cdn.readdetectiveconan.com/file/mangapill/..."`)
+            if (variant.engine === 'mangapill' && variant.readUrl) {
+                logFn(`Estrazione tavole HD da MangaPill...`);
+                const raw = await scrapePageRace(variant.readUrl, true);
+                const pages = [];
+                const seen = new Set();
+                const pushMp = (u) => {
+                    const clean = String(u || '').replace(/\\+/g, '').trim();
+                    if (!clean.startsWith('http') || seen.has(clean) || /logo|avatar|icon|banner/i.test(clean)) return;
+                    if (!/\.(?:jpg|jpeg|png|webp)(\?.*)?$/i.test(clean)) return;
+                    seen.add(clean);
+                    pages.push({ displayUrl: buildWsrvScanUrl(clean, 93), rawUrl: clean, fullHd: clean });
+                };
+                const rx = /(?:data-src|src)=["'](https?:\/\/[^"'\s<>]+?(?:mangapill|readdetectiveconan)[^"'\s<>]+?\.(?:jpg|jpeg|png|webp)(?:\?[^"'\s<>]*)?)["']/gi;
+                let m;
+                while ((m = rx.exec(raw)) !== null) pushMp(m[1]);
+                if (pages.length === 0) {
+                    const mdRx = /https?:\/\/[^\s)"'<>\\]+?(?:mangapill|readdetectiveconan)[^\s)"'<>\\]+?\.(?:jpg|jpeg|png|webp)/gi;
+                    while ((m = mdRx.exec(raw)) !== null) pushMp(m[0]);
+                }
+                if (pages.length > 0) return pages;
+            }
+
+            // 4. MangaKatana (`var thzq = [...]` / `ytaw = [...]` / `data-src`)
             if (variant.engine === 'mangakatana' && variant.readUrl) {
                 logFn(`Estrazione tavole MangaKatana ENG...`);
                 const raw = await scrapePageRace(variant.readUrl, true);
                 const pages = [];
                 const seen = new Set();
-
                 const pushMk = (u) => {
-                    if (!u || !u.startsWith('http') || u.includes('/cover/') || u.includes('logo') || seen.has(u)) return;
+                    if (!u || !u.startsWith('http') || u.includes('/cover/') || u.includes('logo') || u.includes('avatar') || seen.has(u)) return;
                     seen.add(u);
-                    pages.push({
-                        displayUrl: `https://wsrv.nl/?url=${encodeURIComponent(u)}&output=webp&q=92&n=-1`,
-                        rawUrl: u,
-                        fullHd: u
-                    });
+                    pages.push({ displayUrl: buildWsrvScanUrl(u, 92), rawUrl: u, fullHd: u });
                 };
-
-                const jsArr = raw.match(/var\s+(?:thzq|ytaw)\s*=\s*\[([\s\S]*?)\];/);
+                const jsArr = raw.match(/var\s+(?:thzq|ytaw|htnc)\s*=\s*\[([\s\S]*?)\];/);
                 if (jsArr) {
                     (jsArr[1].match(/['"](https?:\/\/[^'"]+)['"]/g) || []).forEach(s => pushMk(s.replace(/['"]/g, '').trim()));
                 }
-
                 if (pages.length === 0) {
                     const dataSrcRx = /(?:data-src|src)=["'](https?:\/\/[^"']+\.(?:jpg|jpeg|png|webp)[^"']*)["']/gi;
                     let m;
                     while ((m = dataSrcRx.exec(raw)) !== null) pushMk(m[1]);
                 }
-
                 if (pages.length === 0) {
                     const mdImgRx = /!\[[^\]]*\]\((https?:\/\/[^)\s]+\.(?:jpg|jpeg|png|webp)[^)\s]*)\)/gi;
                     let m;
                     while ((m = mdImgRx.exec(raw)) !== null) pushMk(m[1]);
                 }
-
                 if (pages.length > 0) return pages;
             }
 
-            // 4. MangaBuddy (`var chapImages = '...'` o `data-src`)
+            // 5. MangaBuddy (`var chapImages = '...'` o `mbcdn` / `mbbcdn`)
             if (variant.engine === 'mangabuddy' && variant.readUrl) {
                 logFn(`Estrazione tavole MangaBuddy...`);
                 const raw = await scrapePageRace(variant.readUrl, true);
                 const pages = [];
                 const seen = new Set();
-
                 const pushMb = (u) => {
-                    if (!u || !u.startsWith('http') || u.includes('avatar') || u.includes('thumb') || seen.has(u)) return;
+                    if (!u || !u.startsWith('http') || u.includes('avatar') || u.includes('thumb') || u.includes('logo') || seen.has(u)) return;
                     seen.add(u);
-                    pages.push({
-                        displayUrl: `https://wsrv.nl/?url=${encodeURIComponent(u)}&output=webp&q=92&n=-1`,
-                        rawUrl: u,
-                        fullHd: u
-                    });
+                    pages.push({ displayUrl: buildWsrvScanUrl(u, 92), rawUrl: u, fullHd: u });
                 };
-
                 const chapImgsMatch = raw.match(/var\s+chapImages\s*=\s*['"]([^'"]+)['"]/i);
                 if (chapImgsMatch && chapImgsMatch[1]) {
                     chapImgsMatch[1].split(',').map(s => s.trim()).forEach(pushMb);
                 }
-
-                const mbRx = /https?:\/\/[^\s"'<>\\)]+?(?:mbcdn|mbbcdn|mangabuddy|s1\.mbcdn)[^\s"'<>\\)]+?\.(?:jpg|jpeg|png|webp)/gi;
+                const mbRx = /https?:\/\/[^\s"'<>\\)]+?(?:mbcdn|mbbcdn|mangabuddy|s1\.mbcdn|zbcdn)[^\s"'<>\\)]+?\.(?:jpg|jpeg|png|webp)/gi;
                 let m;
                 while ((m = mbRx.exec(raw)) !== null) pushMb(m[0]);
-
                 if (pages.length > 0) return pages;
             }
 
-            // 5. ComicK API Chapter Images (`meo.comick.pictures`)
-            if (variant.engine === 'comick' && variant.ckChapHid) {
-                logFn(`Connessione ComicK Image Server...`);
-                const cj = await fetchJsonUniversal(`https://api.comick.fun/chapter/${variant.ckChapHid}?tachiyomi=true`, 6000);
-                const mdImages = cj?.chapter?.md_images || [];
-                if (mdImages.length > 0) {
-                    return mdImages.filter(im => im.b2key).map(im => {
-                        const raw = `https://meo.comick.pictures/${im.b2key}`;
-                        return {
-                            displayUrl: `https://wsrv.nl/?url=${encodeURIComponent(raw)}&output=webp&q=92&n=-1`,
-                            rawUrl: raw,
-                            fullHd: raw
-                        };
-                    });
+            // 6. Bato.to v3x (`const imgHttps = [...]`)
+            if (variant.engine === 'bato' && variant.readUrl) {
+                logFn(`Estrazione tavole Bato.to...`);
+                const raw = await scrapePageRace(variant.readUrl, true);
+                const pages = [];
+                const seen = new Set();
+                const pushBt = (u) => {
+                    const clean = String(u || '').replace(/\\+/g, '').trim();
+                    if (!clean.startsWith('http') || seen.has(clean) || /avatar|logo|banner/i.test(clean)) return;
+                    seen.add(clean);
+                    pages.push({ displayUrl: buildWsrvScanUrl(clean, 92), rawUrl: clean, fullHd: clean });
+                };
+                const arrMatch = raw.match(/(?:imgHttps|imgHttpLis)\s*=\s*\[([\s\S]*?)\]/i);
+                if (arrMatch && arrMatch[1]) {
+                    (arrMatch[1].match(/"(https?:\/\/[^"]+)"/g) || []).forEach(s => pushBt(s.replace(/"/g, '')));
                 }
+                if (pages.length === 0) {
+                    const btRx = /https?:\/\/[^\s"'<>\\)]+?(?:mbimg|bato|mbbcdn|zbimg)[^\s"'<>\\)]+?\.(?:jpg|jpeg|png|webp)(?:\?[^\s"'<>\\)]*)?/gi;
+                    let m;
+                    while ((m = btRx.exec(raw)) !== null) pushBt(m[0]);
+                }
+                if (pages.length > 0) return pages;
             }
 
-            // 6. WeebCentral HD Extractor (`/chapters/{id}/images?...&reading_style=long_strip`)
+            // 7. NovelCool (ITA & ENG — vista tutte le pagine `10-1.html`)
+            if (variant.engine === 'novelcool' && variant.readUrl) {
+                logFn(`Estrazione tavole ${variant.engineLabel}...`);
+                const baseChap = variant.readUrl.replace(/\/+$/, '');
+                let raw = '';
+                try {
+                    raw = await scrapePageRace(`${baseChap}/10-1.html`, true);
+                } catch (_) {
+                    raw = await scrapePageRace(variant.readUrl, true);
+                }
+                const pages = [];
+                const seen = new Set();
+                const rx = /https?:\/\/(?:pic|img)[0-9.]*\.novelcool\.com\/[^\s"'<>\\)]+?\.(?:jpg|jpeg|png|webp)/gi;
+                let m;
+                while ((m = rx.exec(raw)) !== null) {
+                    const u = m[0];
+                    if (!u.includes('/logo/') && !seen.has(u)) {
+                        seen.add(u);
+                        pages.push({ displayUrl: buildWsrvScanUrl(u, 92), rawUrl: u, fullHd: u });
+                    }
+                }
+                if (pages.length > 0) return pages;
+            }
+
+            // 8. WeebCentral HD Extractor
             if (variant.engine === 'weebcentral' && (variant.wcChapterId || variant.readUrl)) {
                 logFn(`Estrazione tavole HD da WeebCentral...`);
                 const wcId = variant.wcChapterId || (variant.readUrl.match(/\/chapters\/([0-9A-Z]+)/i)?.[1] || '');
@@ -3043,54 +3393,40 @@
                     if (/logo|avatar|favicon|banner|brand|icon|thumb/i.test(clean)) return;
                     if (!/\.(?:png|jpg|jpeg|webp)(\?.*)?$/i.test(clean)) return;
                     seen.add(clean);
-                    pages.push({
-                        displayUrl: `https://wsrv.nl/?url=${encodeURIComponent(clean)}&output=webp&q=94&n=-1`,
-                        rawUrl: clean,
-                        fullHd: clean
-                    });
+                    pages.push({ displayUrl: buildWsrvScanUrl(clean, 94), rawUrl: clean, fullHd: clean });
                 };
 
                 const srcRx = /(?:src|data-src)=["'](https?:\/\/[^"'\s<>]+?\.(?:png|jpg|jpeg|webp)(?:\?[^"'\s<>]*)?)["']/gi;
                 let m;
                 while ((m = srcRx.exec(raw)) !== null) pushWc(m[1]);
-
                 if (pages.length === 0) {
                     const mdRx = /https?:\/\/[^\s)"'<>\\]+?\.(?:png|jpg|jpeg|webp)(?:\?[^\s)"'<>\\]*)?/gi;
                     while ((m = mdRx.exec(raw)) !== null) pushWc(m[0]);
                 }
-
                 if (pages.length > 0) return pages;
             }
 
-            // 7. NatoManga / Manganato / Link Diretto Scan Extractor
+            // 9. NatoManga / MangaKakalot / Link Diretto Scan Extractor
             if (variant.engine === 'natomanga' && variant.readUrl) {
                 logFn(`Estrazione tavole NatoManga...`);
                 const raw = await scrapePageRace(stripMangaReadAnchors(variant.readUrl), true);
                 const pages = [];
                 const seen = new Set();
-
                 const pushNato = (u) => {
                     const clean = String(u || '').replace(/\\+/g, '').trim();
                     if (!clean.startsWith('http') || seen.has(clean)) return;
                     if (/logo|avatar|favicon|banner|themes|icon|loading/i.test(clean)) return;
                     if (!/\.(?:jpg|jpeg|png|webp)(\?.*)?$/i.test(clean)) return;
                     seen.add(clean);
-                    pages.push({
-                        displayUrl: `https://wsrv.nl/?url=${encodeURIComponent(clean)}&output=webp&q=92&n=-1`,
-                        rawUrl: clean,
-                        fullHd: clean
-                    });
+                    pages.push({ displayUrl: buildWsrvScanUrl(clean, 92), rawUrl: clean, fullHd: clean });
                 };
-
                 const imgRx = /(?:data-src|src)=["'](https?:\/\/[^"'\s<>]+?\.(?:jpg|jpeg|png|webp)(?:\?[^"'\s<>]*)?)["']/gi;
                 let m;
                 while ((m = imgRx.exec(raw)) !== null) pushNato(m[1]);
-
                 if (pages.length === 0) {
                     const mdRx = /https?:\/\/[^\s)"'<>\\]+?\.(?:jpg|jpeg|png|webp)(?:\?[^\s)"'<>\\]*)?/gi;
                     while ((m = mdRx.exec(raw)) !== null) pushNato(m[0]);
                 }
-
                 if (pages.length > 0) return pages;
             }
 
@@ -3922,7 +4258,14 @@
         function setEnginePillState(engineCode, status, count = 0) {
             const el = document.getElementById(`engPill-${engineCode}`);
             if (!el) return;
-            const names = { md: 'MangaDex', mw: `MangaWorld (${getDomainShortSuffix(state.activeDomain)})`, wc: 'WeebCentral/Nato', mk: 'MangaKatana/Buddy', ck: 'ComicK' };
+            const names = {
+                md: 'MangaDex',
+                mw: `MangaWorld (${getDomainShortSuffix(state.activeDomain)})`,
+                mp: 'MangaPill HD',
+                wc: 'WeebCentral/Nato',
+                mk: 'Katana/Buddy',
+                bt: 'Bato/NovelCool'
+            };
             if (status === 'loading') {
                 el.className = 'px-2 py-0.5 rounded bg-oled border border-zinc-800 text-zinc-400 font-semibold';
                 el.textContent = `⏳ ${names[engineCode]}`;
@@ -3977,7 +4320,7 @@
                 renderDetailChaptersList();
                 const directCnt = unifiedChaptersList.filter(c => c.variants.length > 0).length;
                 document.getElementById('detEngineStatusPill').textContent = `⚡ Cache Istantanea (${directCnt || unifiedChaptersList.length} Cap.)`;
-                ['md', 'mw', 'wc', 'mk', 'ck'].forEach(c => setEnginePillState(c, 'ok', cachedSession.counts?.[c] || 0));
+                ['md', 'mw', 'mp', 'wc', 'mk', 'bt'].forEach(c => setEnginePillState(c, 'ok', cachedSession.counts?.[c] || 0));
                 refreshIconsFast(document.getElementById('detailModal'));
                 return;
             }
@@ -3989,9 +4332,12 @@
             renderDetailChaptersList();
             refreshIconsFast(document.getElementById('detailModal'));
 
-            // 2. Avvia in parallelo tutti i 5 Motori di Produzione e fonde i capitoli con debounce (evita 5 re-render consecutivi!)
-            ['md', 'mw', 'wc', 'mk', 'ck'].forEach(c => setEnginePillState(c, 'loading'));
-            const engineCounts = { md: 0, mw: 0, wc: 0, mk: 0, ck: 0 };
+            // Sincronizza anche il blocco Appunti Serie & il Badge Profilo Serie su misura!
+            syncDetailNotesAndProfileUi(mangaObj);
+
+            // 2. Avvia in parallelo TUTTI i 6 Gruppi di Motori Indipendenti!
+            ['md', 'mw', 'mp', 'wc', 'mk', 'bt'].forEach(c => setEnginePillState(c, 'loading'));
+            const engineCounts = { md: 0, mw: 0, mp: 0, wc: 0, mk: 0, bt: 0 };
             let renderDebounceTimer = null;
 
             const mergeVariants = (arr, code) => {
@@ -4020,13 +4366,26 @@
             await Promise.allSettled([
                 runEngineAMangaDex(mangaObj).then(r => mergeVariants(r, 'md')).catch(() => setEnginePillState('md', 'done', 0)),
                 runEngineBMangaWorld(mangaObj).then(r => mergeVariants(r, 'mw')).catch(() => setEnginePillState('mw', 'done', 0)),
+                runEngineFMangaPill(mangaObj).then(r => mergeVariants(r, 'mp')).catch(() => setEnginePillState('mp', 'done', 0)),
                 runEngineEWeebCentralAndNato(mangaObj).then(r => mergeVariants(r, 'wc')).catch(() => setEnginePillState('wc', 'done', 0)),
                 runEngineCMangaKatanaAndBuddy(mangaObj).then(r => mergeVariants(r, 'mk')).catch(() => setEnginePillState('mk', 'done', 0)),
-                runEngineDComicK(mangaObj).then(r => mergeVariants(r, 'ck')).catch(() => setEnginePillState('ck', 'done', 0))
+                runEngineGBatoAndNovelCool(mangaObj).then(r => mergeVariants(r, 'bt')).catch(() => setEnginePillState('bt', 'done', 0))
             ]);
 
             if (myToken === detailFetchToken) {
                 clearTimeout(renderDebounceTimer);
+                // Rimuovi eventuali capitoli segnaposto vuoti superiori all'ultimo capitolo reale trovato dai motori!
+                const realScrapedNums = [...chapterBucketsByNum.entries()].filter(([, arr]) => arr.length > 0).map(([k]) => k);
+                if (realScrapedNums.length > 0) {
+                    const maxReal = Math.max(...realScrapedNums);
+                    for (const [k, arr] of chapterBucketsByNum.entries()) {
+                        if (arr.length === 0 && k > maxReal + 0.001) {
+                            chapterBucketsByNum.delete(k);
+                        }
+                    }
+                    mangaObj.latestNum = maxReal;
+                    mangaObj.isPlaceholderCount = false;
+                }
                 rebuildUnifiedChaptersList();
                 updatePrimaryResumeButton();
                 renderDetailChaptersList();
@@ -4043,8 +4402,11 @@
         }
 
         function seedInitialKnownChapters(mangaObj) {
+            if (mangaObj.isPlaceholderCount && !(mangaObj.lastReadNum > 0)) {
+                chapterBucketsByNum.set(1, []);
+                return;
+            }
             const top = Math.max(mangaObj.latestNum || 0, mangaObj.lastReadNum || 0, 1);
-            // Evita di pre-generare numeri fantasma se top è solo un placeholder, ma copre tutti i capitoli reali usciti
             if (top % 1 !== 0) {
                 chapterBucketsByNum.set(Number(top.toFixed(2)), []);
             }
@@ -4056,7 +4418,7 @@
 
         function sortVariantsByPreference(variants) {
             const preferEn = state.langMode === 'en';
-            const engineRank = { mangadex: 42, mangaworld: 38, weebcentral: 36, natomanga: 30, comick: 28, mangakatana: 25, mangabuddy: 22 };
+            const engineRank = { komga: 50, mangadex: 44, mangaworld: 40, mangapill: 38, weebcentral: 36, bato: 34, novelcool: 32, natomanga: 30, mangakatana: 28, mangabuddy: 26 };
             return [...variants].sort((a, b) => {
                 const langScoreA = preferEn ? (a.lang === 'en' ? 100 : 20) : (a.lang === 'it' ? 100 : 50);
                 const langScoreB = preferEn ? (b.lang === 'en' ? 100 : 20) : (b.lang === 'it' ? 100 : 50);
@@ -4286,20 +4648,21 @@
                 });
             }
 
-            logFn(`Gara parallela 5 motori per Cap. ${chapNum}...`);
-            const [mdRes, mwRes, wcRes, mkRes, ckRes] = await Promise.allSettled([
+            logFn(`Gara parallela 6 motori per Cap. ${chapNum}...`);
+            const [mdRes, mwRes, mpRes, wcRes, mkRes, btRes] = await Promise.allSettled([
                 !bucket.some(v => v.engine === 'mangadex') ? queryMangaDexExactChapter(mangaObj, chapNum) : Promise.resolve([]),
                 (!bucket.some(v => v.engine === 'mangaworld' && v.chapterHash) && !state.disabledSources['mangaworld']) ? runEngineBMangaWorld(mangaObj) : Promise.resolve([]),
+                !bucket.some(v => v.engine === 'mangapill') ? runEngineFMangaPill(mangaObj) : Promise.resolve([]),
                 !bucket.some(v => v.engine === 'weebcentral') ? runEngineEWeebCentralAndNato(mangaObj) : Promise.resolve([]),
-                !bucket.some(v => v.engine === 'mangakatana') ? runEngineCMangaKatanaAndBuddy(mangaObj) : Promise.resolve([]),
-                !bucket.some(v => v.engine === 'comick') ? runEngineDComicK(mangaObj) : Promise.resolve([])
+                !bucket.some(v => v.engine === 'mangakatana' || v.engine === 'mangabuddy') ? runEngineCMangaKatanaAndBuddy(mangaObj) : Promise.resolve([]),
+                !bucket.some(v => v.engine === 'bato' || v.engine === 'novelcool') ? runEngineGBatoAndNovelCool(mangaObj) : Promise.resolve([])
             ]);
 
             if (mdRes.status === 'fulfilled') {
                 mdRes.value.forEach(v => { if (!bucket.some(x => x.uid === v.uid)) bucket.push(v); });
             }
 
-            [mwRes, wcRes, mkRes, ckRes].forEach(res => {
+            [mwRes, mpRes, wcRes, mkRes, btRes].forEach(res => {
                 if (res.status === 'fulfilled' && Array.isArray(res.value)) {
                     res.value.forEach(v => {
                         const kn = Number(v.chapNum.toFixed(2));
@@ -4312,7 +4675,8 @@
 
             bucket = chapterBucketsByNum.get(keyNum) || bucket;
 
-            if (!bucket.some(v => v.engine === 'mangaworld') && !state.disabledSources['mangaworld'] && (mangaObj.urlName || mangaObj.mangaPageUrl?.includes('mangaworld'))) {
+            // Aggiunge tentativo diretto MangaWorld SOLO se lo scraper lista non era riuscito a rispondere affatto
+            if (mwRes.status === 'rejected' && !bucket.some(v => v.engine === 'mangaworld') && !state.disabledSources['mangaworld'] && (mangaObj.urlName || mangaObj.mangaPageUrl?.includes('mangaworld'))) {
                 bucket.push({
                     uid: `mw_smart_${chapNum}`,
                     chapNum: Number(chapNum),
@@ -4429,6 +4793,9 @@
             if (!activeDetailManga) return;
             const myToken = ++readerState.openToken;
             stopAutoScroll();
+            stopGyroTiltScroll();
+            resetGuidedPanelState();
+            applyMangaSeriesProfile(activeDetailManga);
 
             // Controlla PRIMA di sovrascrivere se c'era una pagina esatta salvata per questo stesso capitolo!
             const prevItem = state.library[activeDetailManga.key] || activeDetailManga;
@@ -4596,6 +4963,17 @@
                 });
                 finishReaderLoadSuccess(winningVariant, loadedPages);
             } else {
+                // Se siamo oltre l'ultimo capitolo reale disponibile, esci pulitamente senza aprire capitoli inesistenti!
+                const realChaps = unifiedChaptersList.filter(c => c.variants && c.variants.length > 0).map(c => c.chapNum);
+                const maxReal = realChaps.length > 0 ? Math.max(...realChaps) : 0;
+                if (maxReal > 0 && Number(chapNum) > maxReal + 0.001) {
+                    if (activeDetailManga && !state.incognitoMode) {
+                        recordRealProgress(activeDetailManga, maxReal, 1);
+                    }
+                    showToast('✓ Capitoli Terminati!', `Sei arrivato all'ultimo capitolo disponibile (Cap. ${maxReal}). Uscita dal lettore.`);
+                    closeReader();
+                    return;
+                }
                 renderEmergencyExternalPanel(activeDetailManga, chapNum);
             }
         }
@@ -4775,9 +5153,14 @@
                 `).join('') + `
                     <div class="w-full py-12 px-4 bg-zinc-950 border-t border-zinc-800 text-center space-y-3">
                         <p class="text-xs font-bold text-emerald-400">✓ Capitolo ${chapNum} Completato (${pages.length} tavole)</p>
-                        <button onclick="stepChapter(1, event)" class="px-7 py-3.5 rounded-2xl bg-gradient-to-r from-violet-600 to-emerald-500 hover:from-violet-500 hover:to-emerald-400 text-white font-extrabold text-xs sm:text-sm shadow-xl transition">
-                            Capitolo Successivo ➔
-                        </button>
+                        ${getNextAvailableChapterObj(chapNum)
+                            ? `<button onclick="stepChapter(1, event)" class="px-7 py-3.5 rounded-2xl bg-gradient-to-r from-violet-600 to-emerald-500 hover:from-violet-500 hover:to-emerald-400 text-white font-extrabold text-xs sm:text-sm shadow-xl transition">
+                                Prossimo: Capitolo ${getNextAvailableChapterObj(chapNum).chapNum} ➔
+                               </button>`
+                            : `<button onclick="finishAndExitReader(event)" class="px-7 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs sm:text-sm shadow-xl transition">
+                                ✓ Capitoli Terminati (Sei in Pari!) — Esci dal Lettore ✕
+                               </button>`
+                        }
                     </div>
                 `;
                 if (currentPage <= 1) viewport.scrollTop = 0;
@@ -4887,6 +5270,7 @@
 
         function setReaderMode(mode) {
             state.readerMode = mode;
+            saveCurrentMangaProfile();
             saveState();
             if (readerState.pages.length) renderActiveScanPages();
         }
@@ -4915,18 +5299,48 @@
             if (!isNaN(num)) openUniversalReaderForChapter(num);
         }
 
+        function getNextAvailableChapterObj(currChapNum) {
+            const hasAnyRealVars = unifiedChaptersList.some(c => c.variants && c.variants.length > 0);
+            const pool = hasAnyRealVars
+                ? unifiedChaptersList.filter(c => (c.variants && c.variants.length > 0) || isChapterSavedOffline(readerState.manga?.key || '', c.chapNum))
+                : unifiedChaptersList;
+            const asc = [...pool].sort((a, b) => a.chapNum - b.chapNum);
+            return asc.find(c => c.chapNum > Number(currChapNum) + 0.001) || null;
+        }
+
+        function finishAndExitReader(ev) {
+            if (ev) ev.stopPropagation();
+            if (readerState.manga && !state.incognitoMode) {
+                const it = state.library[readerState.manga.key];
+                if (it) {
+                    it.hasNewChapter = false;
+                    it.lastPage = 1;
+                    saveState();
+                }
+            }
+            showToast('✓ Lettura Completata!', 'Hai finito tutti i capitoli disponibili per questa serie.');
+            closeReader();
+        }
+
         function stepChapter(dir, ev) {
             if (ev) ev.stopPropagation();
+            if (dir > 0) {
+                const nextTarget = getNextAvailableChapterObj(readerState.chapNum);
+                if (nextTarget) {
+                    openUniversalReaderForChapter(nextTarget.chapNum);
+                } else {
+                    // Quando finiscono i capitoli, ESCE automaticamente dal lettore invece di aprire capitoli casuali!
+                    finishAndExitReader();
+                }
+                return;
+            }
             const asc = [...unifiedChaptersList].sort((a, b) => a.chapNum - b.chapNum);
             const idx = asc.findIndex(c => Math.abs(c.chapNum - readerState.chapNum) < 0.001);
-            const target = dir > 0
-                ? (idx >= 0 ? asc[idx + 1] : asc.find(c => c.chapNum > readerState.chapNum))
-                : (idx > 0 ? asc[idx - 1] : null);
-
-            if (target) {
-                openUniversalReaderForChapter(target.chapNum);
+            const prevTarget = idx > 0 ? asc[idx - 1] : null;
+            if (prevTarget) {
+                openUniversalReaderForChapter(prevTarget.chapNum);
             } else {
-                showToast(' Capitoli', dir > 0 ? 'Sei in pari con l’ultimo capitolo uscito!' : 'Sei al primo capitolo.');
+                showToast('Primo Capitolo', 'Sei già al primo capitolo della serie.');
             }
         }
 
@@ -5030,12 +5444,82 @@
             if (autoScrollSpeedIdx > 0) stopAutoScroll();
         }, { passive: true });
 
-        // Filtro Nitidezza Hardware SVG (HD Sharpen) + Filtro Comfort OLED Notturno
+        // =========================================================================
+        // 9A. PROFILI SERIE SU MISURA, FILTRI CARTA/OLED/HD, STITCH, VIGNETTE & TILT
+        // =========================================================================
+        function saveCurrentMangaProfile() {
+            if (!readerState.manga || !readerState.manga.key || state.incognitoMode) return;
+            if (!state.seriesProfiles) state.seriesProfiles = {};
+            state.seriesProfiles[readerState.manga.key] = {
+                readerMode: state.readerMode,
+                smartAutoCrop: Boolean(state.smartAutoCrop),
+                hdSharpen: Boolean(state.hdSharpen),
+                sepiaPaper: Boolean(state.sepiaPaper),
+                autoStitchSpreads: Boolean(state.autoStitchSpreads)
+            };
+        }
+
+        function applyMangaSeriesProfile(mangaObj) {
+            if (!mangaObj || !mangaObj.key) return;
+            const prof = state.seriesProfiles?.[mangaObj.key];
+            if (prof) {
+                if (prof.readerMode) state.readerMode = prof.readerMode;
+                state.smartAutoCrop = Boolean(prof.smartAutoCrop);
+                state.hdSharpen = Boolean(prof.hdSharpen);
+                state.sepiaPaper = Boolean(prof.sepiaPaper);
+                state.autoStitchSpreads = Boolean(prof.autoStitchSpreads);
+            }
+        }
+
+        function syncDetailNotesAndProfileUi(mangaObj) {
+            const libIt = state.library[mangaObj.key] || mangaObj;
+            const notesInp = document.getElementById('detSeriesNotesInput');
+            const notesInd = document.getElementById('detNotesIndicator');
+            const profBadge = document.getElementById('detSeriesProfileBadge');
+            if (notesInp) notesInp.value = libIt.notes || '';
+            if (notesInd) {
+                notesInd.textContent = (libIt.notes && libIt.notes.trim()) ? '✓ Salvati' : 'Apri';
+                notesInd.className = (libIt.notes && libIt.notes.trim())
+                    ? 'px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold'
+                    : 'px-1.5 py-0.5 rounded bg-oled border border-zinc-700 text-[10px] text-zinc-400';
+            }
+            if (profBadge) {
+                const p = state.seriesProfiles?.[mangaObj.key];
+                profBadge.textContent = p
+                    ? `⚙️ Profilo: ${p.readerMode.toUpperCase()}${p.sepiaPaper ? ' • Carta' : ''}${p.hdSharpen ? ' • HD' : ''}${p.smartAutoCrop ? ' • Crop' : ''}`
+                    : '⚙️ Profilo Serie: Auto-Save Attivo';
+            }
+        }
+
+        function toggleDetailNotesBox() {
+            document.getElementById('detNotesCollapsible')?.classList.toggle('hidden');
+        }
+
+        function saveActiveMangaNotes(val) {
+            if (!activeDetailManga || state.incognitoMode) return;
+            const key = activeDetailManga.key;
+            const item = state.library[key] || normalizeBentoEntry(activeDetailManga);
+            item.notes = val;
+            state.library[key] = item;
+            activeDetailManga = item;
+            syncDetailNotesAndProfileUi(item);
+            saveState();
+        }
+
         function toggleHdSharpen() {
             state.hdSharpen = !state.hdSharpen;
+            saveCurrentMangaProfile();
             saveState();
             applyOledComfortClass();
-            showToast('Nitidezza HD ✨', state.hdSharpen ? 'Filtro SVG Sharpen attivo (testi e tratti ultra-definiti)' : 'Nitidezza standard ripristinata');
+            showToast('Nitidezza HD ✨', state.hdSharpen ? 'Filtro SVG Sharpen attivo' : 'Nitidezza standard ripristinata');
+        }
+
+        function toggleSepiaPaper() {
+            state.sepiaPaper = !state.sepiaPaper;
+            saveCurrentMangaProfile();
+            saveState();
+            applyOledComfortClass();
+            showToast('Carta Manga Tankōbon 📜', state.sepiaPaper ? 'Tono caldo carta giapponese attivato (riposa la vista)' : 'Bianco originale ripristinato');
         }
 
         function toggleOledComfort() {
@@ -5045,48 +5529,401 @@
             showToast('Filtro OLED 🌙', state.oledComfort ? 'Bordi bianchi attenuati per lettura al buio' : 'Luminosità originale ripristinata');
         }
 
+        function toggleUltraDataSaver() {
+            state.ultraDataSaver = !state.ultraDataSaver;
+            saveState();
+            applyOledComfortClass();
+            showToast('Risparmio Dati 70% + Anti-Burn-In 🔋', state.ultraDataSaver ? 'Compressione WebP leggera & Pixel-Shift OLED attivi!' : 'Qualità massima ripristinata');
+        }
+
+        // Anti-Burn-in Pixel Shift per schermi OLED (sposta impercettibilmente di 1px l'HUD ogni 60s)
+        let burnInStep = 0;
+        setInterval(() => {
+            if (document.getElementById('readerOverlay')?.classList.contains('hidden')) return;
+            burnInStep = (burnInStep + 1) % 4;
+            const shifts = ['translate(0px,0px)', 'translate(1px,0px)', 'translate(0px,1px)', 'translate(-1px,0px)'];
+            const topH = document.getElementById('readerTopHud');
+            const botH = document.getElementById('readerBottomHud');
+            if (topH) topH.style.transform = shifts[burnInStep];
+            if (botH) botH.style.transform = shifts[burnInStep];
+        }, 60000);
+
         function applyOledComfortClass() {
             const vp = document.getElementById('readerViewport');
-            const btnDim = document.getElementById('readerOledDimBtn');
-            const btnSharp = document.getElementById('readerSharpenBtn');
             if (vp) {
                 vp.classList.toggle('oled-comfort-filter', Boolean(state.oledComfort));
                 vp.classList.toggle('hd-sharpen-filter', Boolean(state.hdSharpen));
+                vp.classList.toggle('sepia-paper-filter', Boolean(state.sepiaPaper));
             }
-            if (btnDim) {
-                btnDim.className = state.oledComfort
-                    ? 'px-2 py-1.5 rounded-xl bg-amber-500/25 border border-amber-400/60 text-[11px] font-bold text-amber-300 shrink-0'
-                    : 'px-2 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] font-bold text-zinc-300 shrink-0';
-            }
-            if (btnSharp) {
-                btnSharp.className = state.hdSharpen
-                    ? 'px-2 py-1.5 rounded-xl bg-violet-600 border border-violet-400 text-[11px] font-extrabold text-white shrink-0 shadow'
-                    : 'px-2 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] font-extrabold text-zinc-300 shrink-0';
-            }
-            const btnCrop = document.getElementById('readerAutoCropBtn');
-            if (btnCrop) {
-                btnCrop.className = state.smartAutoCrop
-                    ? 'px-2 py-1.5 rounded-xl bg-emerald-500 text-zinc-950 text-[11px] font-extrabold shrink-0 shadow'
-                    : 'px-2 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-emerald-400 text-[11px] font-bold text-zinc-300 shrink-0';
-            }
+            const setBtnStyle = (id, active, activeCls) => {
+                const b = document.getElementById(id);
+                if (!b) return;
+                b.className = active
+                    ? activeCls
+                    : 'px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] font-bold text-zinc-300 shrink-0';
+            };
+            setBtnStyle('readerOledDimBtn', state.oledComfort, 'px-2.5 py-1 rounded-xl bg-amber-500/25 border border-amber-400 text-[11px] font-extrabold text-amber-300 shrink-0');
+            setBtnStyle('readerSharpenBtn', state.hdSharpen, 'px-2.5 py-1 rounded-xl bg-violet-600 border border-violet-400 text-[11px] font-extrabold text-white shrink-0 shadow');
+            setBtnStyle('readerPaperBtn', state.sepiaPaper, 'px-2.5 py-1 rounded-xl bg-amber-200 text-zinc-950 text-[11px] font-extrabold shrink-0 shadow');
+            setBtnStyle('readerAutoCropBtn', state.smartAutoCrop, 'px-2.5 py-1 rounded-xl bg-emerald-500 text-zinc-950 text-[11px] font-extrabold shrink-0 shadow');
+            setBtnStyle('readerStitchBtn', state.autoStitchSpreads, 'px-2.5 py-1 rounded-xl bg-indigo-500 text-white text-[11px] font-extrabold shrink-0 shadow');
+            setBtnStyle('readerDataSaverBtn', state.ultraDataSaver, 'px-2.5 py-1 rounded-xl bg-emerald-500/25 border border-emerald-400 text-[11px] font-extrabold text-emerald-300 shrink-0');
         }
 
         function toggleSmartAutoCrop() {
             state.smartAutoCrop = !state.smartAutoCrop;
+            saveCurrentMangaProfile();
             saveState();
             applyOledComfortClass();
             if (state.smartAutoCrop) {
-                showToast('Auto-Crop Margini ✂️ ATTIVO', 'Ritaglio intelligente dei bordi bianchi/neri superflui sulle tavole!');
+                showToast('Auto-Crop Margini ✂️ ATTIVO', 'Ritaglio intelligente dei bordi vuoti sulle tavole!');
                 document.querySelectorAll('#readerViewport img').forEach(im => {
                     if (im.complete && im.naturalWidth) analyzeAndMaybeAutoCropImg(im);
                 });
             } else {
-                showToast('Auto-Crop Disattivato', 'Ripristinate le dimensioni originali delle tavole.');
+                showToast('Auto-Crop Disattivato', 'Ripristinate le dimensioni originali.');
                 document.querySelectorAll('#readerViewport img[data-orig-display]').forEach(im => {
                     im.src = im.getAttribute('data-orig-display');
                     im.removeAttribute('data-cropped');
                 });
             }
+        }
+
+        // Unificatore Automatico Doppia-Pagina Spezzata (`🧩 Stitch`)
+        function toggleAutoStitchSpreads() {
+            state.autoStitchSpreads = !state.autoStitchSpreads;
+            saveCurrentMangaProfile();
+            saveState();
+            applyOledComfortClass();
+            if (state.autoStitchSpreads) {
+                showToast('Auto-Stitch Doppia Pagina 🧩', 'Ricerca e fusione panoramica delle doppie tavole spezzate...');
+                runAutoStitchOnLoadedWebtoon();
+            } else {
+                renderActiveScanPages();
+                showToast('Auto-Stitch Disattivato', 'Tavole mostrate singolarmente.');
+            }
+        }
+
+        function runAutoStitchOnLoadedWebtoon() {
+            if (!state.autoStitchSpreads || state.readerMode !== 'webtoon') return;
+            const imgs = [...document.querySelectorAll('#readerWebtoonStream img.webtoon-scan-img')];
+            for (let i = 0; i < imgs.length - 1; i++) {
+                const a = imgs[i], b = imgs[i + 1];
+                if (!a.complete || !b.complete || !a.naturalWidth || !b.naturalWidth) continue;
+                if (a.getAttribute('data-stitched') || b.getAttribute('data-stitched')) continue;
+                // Se due tavole consecutive hanno altezza identica (±2%) e rapporto tipico da metà-spread, controlla continuità sul bordo interno!
+                const sameH = Math.abs(a.naturalHeight - b.naturalHeight) / a.naturalHeight < 0.02;
+                const aspectA = a.naturalWidth / a.naturalHeight;
+                if (!sameH || aspectA > 0.92 || aspectA < 0.58) continue;
+                try {
+                    const testC = document.createElement('canvas');
+                    testC.width = 4; testC.height = 64;
+                    const tCtx = testC.getContext('2d', { willReadFrequently: true });
+                    // Nel manga giapponese RTL: pagina `a` è la metà destra (bordo interno = lato SINISTRO x=0), pagina `b` è la metà sinistra (bordo interno = lato DESTRO)
+                    tCtx.drawImage(a, 0, 0, 2, a.naturalHeight, 0, 0, 2, 64);
+                    tCtx.drawImage(b, b.naturalWidth - 2, 0, 2, b.naturalHeight, 2, 0, 2, 64);
+                    const px = tCtx.getImageData(0, 0, 4, 64).data;
+                    let nonWhiteSeams = 0, matchingSeams = 0;
+                    for (let y = 4; y < 60; y++) {
+                        const lA = (px[(y * 4 + 0) * 4] + px[(y * 4 + 0) * 4 + 1] + px[(y * 4 + 0) * 4 + 2]) / 3;
+                        const lB = (px[(y * 4 + 3) * 4] + px[(y * 4 + 3) * 4 + 1] + px[(y * 4 + 3) * 4 + 2]) / 3;
+                        if (lA < 230 || lB < 230) nonWhiteSeams++;
+                        if (Math.abs(lA - lB) < 28) matchingSeams++;
+                    }
+                    // Se il bordo centrale non è un margine bianco vuoto (c'è disegno che prosegue!) e combacia: uniscile in panoramica RTL (b a sinistra + a a destra)!
+                    if (nonWhiteSeams > 22 && matchingSeams > 36) {
+                        const pan = document.createElement('canvas');
+                        pan.width = b.naturalWidth + a.naturalWidth;
+                        pan.height = Math.max(a.naturalHeight, b.naturalHeight);
+                        const pCtx = pan.getContext('2d');
+                        pCtx.drawImage(b, 0, 0);
+                        pCtx.drawImage(a, b.naturalWidth, 0);
+                        pan.toBlob(blob => {
+                            if (blob) {
+                                const u = URL.createObjectURL(blob);
+                                activeOfflineObjectUrls.push(u);
+                                a.setAttribute('data-stitched', '1');
+                                b.setAttribute('data-stitched', 'hidden');
+                                a.src = u;
+                                b.style.display = 'none';
+                            }
+                        }, 'image/webp', 0.92);
+                        i++; // Salta la seconda metà appena fusa
+                    }
+                } catch (_) {}
+            }
+        }
+
+        // Lettura Guidata Vignetta-per-Vignetta (`🎬 Vignette` Smart Panel Zoom)
+        let guidedPanelState = { active: false, panels: [], panelIdx: 0, pageForPanels: 0 };
+
+        function resetGuidedPanelState() {
+            guidedPanelState = { active: false, panels: [], panelIdx: 0, pageForPanels: 0 };
+            const btn = document.getElementById('readerGuidedPanelBtn');
+            if (btn) btn.className = 'px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-violet-400 text-[11px] font-extrabold text-violet-300 shrink-0';
+            const img1 = document.getElementById('readerSingleImg');
+            if (img1) img1.style.transform = '';
+        }
+
+        function toggleGuidedPanelMode(ev) {
+            if (ev) ev.stopPropagation();
+            if (guidedPanelState.active) {
+                resetGuidedPanelState();
+                showToast('Vista Pagina Intera', 'Uscito dalla lettura guidata vignetta-per-vignetta.');
+                return;
+            }
+            if (state.readerMode === 'webtoon' || state.readerMode === '2p') {
+                setReaderMode('rtl');
+            }
+            guidedPanelState.active = true;
+            const btn = document.getElementById('readerGuidedPanelBtn');
+            if (btn) btn.className = 'px-2.5 py-1 rounded-xl bg-violet-600 text-white text-[11px] font-extrabold shrink-0 shadow';
+            computePanelsForActiveSingleImg();
+            showToast('🎬 Guided Panel-Zoom Attivo!', 'Tocca a sinistra/destra per scorrere vignetta per vignetta in ordine manga!');
+        }
+
+        function computePanelsForActiveSingleImg() {
+            const img1 = document.getElementById('readerSingleImg');
+            if (!img1 || !img1.complete || !img1.naturalWidth) return;
+            guidedPanelState.pageForPanels = readerState.currentPage;
+            guidedPanelState.panelIdx = 0;
+
+            // Rileva le fasce orizzontali (gutter bianchi/neri) della tavola per isolare le righe di vignette, oppure divide in quadranti intelligenti RTL!
+            const panels = [];
+            try {
+                const sw = 100, sh = 150;
+                const c = document.createElement('canvas');
+                c.width = sw; c.height = sh;
+                const ctx = c.getContext('2d', { willReadFrequently: true });
+                ctx.drawImage(img1, 0, 0, sw, sh);
+                const d = ctx.getImageData(0, 0, sw, sh).data;
+
+                const rowBreaks = [0];
+                for (let y = 20; y < sh - 20; y++) {
+                    let whiteCnt = 0;
+                    for (let x = 6; x < sw - 6; x++) {
+                        const k = (y * sw + x) * 4;
+                        if ((d[k] + d[k + 1] + d[k + 2]) / 3 > 242) whiteCnt++;
+                    }
+                    if (whiteCnt / (sw - 12) > 0.94 && (y - rowBreaks[rowBreaks.length - 1]) > 28) {
+                        rowBreaks.push(y);
+                    }
+                }
+                rowBreaks.push(sh);
+
+                for (let r = 0; r < rowBreaks.length - 1; r++) {
+                    const y0 = rowBreaks[r] / sh, y1 = rowBreaks[r + 1] / sh;
+                    const cy = ((y0 + y1) / 2) * 100;
+                    // Se la fascia è stretta in altezza, dividi destra -> sinistra (RTL)
+                    if ((y1 - y0) < 0.42) {
+                        panels.push({ ox: 76, oy: cy, scale: 1.95 });
+                        panels.push({ ox: 24, oy: cy, scale: 1.95 });
+                    } else {
+                        panels.push({ ox: 50, oy: cy, scale: 1.75 });
+                    }
+                }
+            } catch (_) {}
+
+            if (panels.length < 2) {
+                panels.push(
+                    { ox: 75, oy: 22, scale: 1.95 },
+                    { ox: 25, oy: 22, scale: 1.95 },
+                    { ox: 75, oy: 76, scale: 1.95 },
+                    { ox: 25, oy: 76, scale: 1.95 }
+                );
+            }
+            guidedPanelState.panels = panels;
+            applyCurrentGuidedPanelTransform();
+        }
+
+        function applyCurrentGuidedPanelTransform() {
+            const img1 = document.getElementById('readerSingleImg');
+            const p = guidedPanelState.panels[guidedPanelState.panelIdx];
+            if (!img1 || !p) return;
+            img1.style.transformOrigin = `${p.ox}% ${p.oy}%`;
+            img1.style.transform = `scale(${p.scale})`;
+        }
+
+        function stepGuidedPanel(delta) {
+            if (!guidedPanelState.active) return false;
+            if (guidedPanelState.pageForPanels !== readerState.currentPage || !guidedPanelState.panels.length) {
+                computePanelsForActiveSingleImg();
+            }
+            const nextIdx = guidedPanelState.panelIdx + delta;
+            if (nextIdx >= 0 && nextIdx < guidedPanelState.panels.length) {
+                guidedPanelState.panelIdx = nextIdx;
+                applyCurrentGuidedPanelTransform();
+                return true;
+            }
+            // Passa alla tavola successiva/precedente e ricalcola le vignette!
+            const img1 = document.getElementById('readerSingleImg');
+            if (img1) img1.style.transform = '';
+            moveSinglePage(delta);
+            setTimeout(() => { if (guidedPanelState.active) computePanelsForActiveSingleImg(); }, 180);
+            return true;
+        }
+
+        // Segnalibri Vignette Epiche & Galleria Momenti (`📸 Momento`)
+        async function captureCurrentMomentBookmark(ev) {
+            if (ev) ev.stopPropagation();
+            if (!readerState.manga || !readerState.pages.length) return;
+            const pgNum = readerState.currentPage || 1;
+            const targetImg = state.readerMode === 'webtoon'
+                ? (document.querySelector(`#readerWebtoonStream img[data-pg="${pgNum}"]`) || document.querySelector('#readerWebtoonStream img'))
+                : document.getElementById('readerSingleImg');
+            if (!targetImg) return;
+
+            let thumbDataUrl = targetImg.src;
+            try {
+                const cv = document.createElement('canvas');
+                const w = 320;
+                const h = Math.round((targetImg.naturalHeight / Math.max(1, targetImg.naturalWidth)) * w) || 460;
+                cv.width = w; cv.height = Math.min(540, h);
+                cv.getContext('2d').drawImage(targetImg, 0, 0, cv.width, cv.height);
+                thumbDataUrl = cv.toDataURL('image/webp', 0.82);
+            } catch (_) {}
+
+            if (!Array.isArray(state.epicMoments)) state.epicMoments = [];
+            const momentObj = {
+                id: 'mom_' + Date.now(),
+                mangaKey: readerState.manga.key,
+                mangaName: readerState.manga.name,
+                chapNum: readerState.chapNum,
+                pageNum: pgNum,
+                rawImgUrl: readerState.pages[pgNum - 1]?.fullHd || readerState.pages[pgNum - 1]?.displayUrl || targetImg.src,
+                thumbDataUrl,
+                savedAt: Date.now()
+            };
+            state.epicMoments = [momentObj, ...state.epicMoments].slice(0, 24);
+            saveState();
+            renderEpicMomentsGallery();
+            showToast('📸 Momento Epico Salvato!', `${readerState.manga.name} • Cap. ${readerState.chapNum} Pag. ${pgNum} aggiunto in Galleria!`);
+        }
+
+        function renderEpicMomentsGallery() {
+            const sec = document.getElementById('epicMomentsSection');
+            const wrap = document.getElementById('epicMomentsGridWrap');
+            const cnt = document.getElementById('epicMomentsCountBadge');
+            if (!sec || !wrap) return;
+            const list = state.epicMoments || [];
+            if (!list.length) {
+                sec.classList.add('hidden');
+                return;
+            }
+            sec.classList.remove('hidden');
+            if (cnt) cnt.textContent = String(list.length);
+            wrap.innerHTML = list.map(m => `
+                <div onclick="openSavedMoment('${m.id}')" class="min-w-[148px] max-w-[158px] bg-oled border border-zinc-800 hover:border-amber-400 rounded-2xl p-2 space-y-1.5 cursor-pointer shrink-0 transition">
+                    <div class="relative aspect-[3/4] rounded-xl overflow-hidden bg-zinc-900">
+                        <img src="${m.thumbDataUrl}" referrerpolicy="no-referrer" class="w-full h-full object-cover">
+                        <button onclick="deleteSavedMoment('${m.id}', event)" class="absolute top-1 right-1 w-6 h-6 rounded-lg bg-black/75 text-zinc-300 hover:text-rose-400 text-xs font-bold">✕</button>
+                        <button onclick="downloadSavedMoment('${m.id}', event)" class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-amber-500 text-zinc-950 text-[9px] font-extrabold">⬇ HD</button>
+                    </div>
+                    <p class="text-[11px] font-extrabold text-white truncate">${m.mangaName}</p>
+                    <p class="text-[10px] font-mono text-amber-300">Cap. ${m.chapNum} • P.${m.pageNum}</p>
+                </div>
+            `).join('');
+        }
+
+        function openSavedMoment(id) {
+            const m = (state.epicMoments || []).find(x => x.id === id);
+            if (!m) return;
+            const libIt = state.library[m.mangaKey] || normalizeBentoEntry({ name: m.mangaName });
+            libIt.lastReadNum = m.chapNum;
+            libIt.lastPageChap = m.chapNum;
+            libIt.lastPage = m.pageNum;
+            activeDetailManga = libIt;
+            quickReadFromCard(libIt.key, m.chapNum);
+        }
+
+        async function downloadSavedMoment(id, ev) {
+            if (ev) ev.stopPropagation();
+            const m = (state.epicMoments || []).find(x => x.id === id);
+            if (!m) return;
+            try {
+                const b = await fetchImageBlobWithFallback({ displayUrl: buildWsrvScanUrl(m.rawImgUrl, 96), rawUrl: m.rawImgUrl });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(b);
+                a.download = `${m.mangaName.replace(/[^a-z0-9]+/gi, '_')}_Cap${m.chapNum}_Pag${m.pageNum}.webp`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                showToast('Wallpaper Scaricato! 🖼️', 'Immagine HD salvata sul dispositivo.');
+            } catch (_) {
+                window.open(m.rawImgUrl, '_blank');
+            }
+        }
+
+        function deleteSavedMoment(id, ev) {
+            if (ev) ev.stopPropagation();
+            state.epicMoments = (state.epicMoments || []).filter(x => x.id !== id);
+            saveState();
+            renderEpicMomentsGallery();
+        }
+
+        // Controllo Inclinazione Micro-Giroscopio (`📐 Tilt-to-Scroll`)
+        let gyroTiltState = { active: false, baseBeta: null, currentDelta: 0, raf: null };
+
+        function onDeviceOrientationTilt(e) {
+            if (!gyroTiltState.active || e.beta === null || e.beta === undefined) return;
+            if (gyroTiltState.baseBeta === null) gyroTiltState.baseBeta = e.beta;
+            gyroTiltState.currentDelta = e.beta - gyroTiltState.baseBeta;
+        }
+
+        async function toggleGyroTiltScroll(ev) {
+            if (ev) ev.stopPropagation();
+            if (gyroTiltState.active) {
+                stopGyroTiltScroll();
+                showToast('Giroscopio Disattivato', 'Scorrimento ad inclinazione spento.');
+                return;
+            }
+            if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+                try {
+                    const perm = await DeviceOrientationEvent.requestPermission();
+                    if (perm !== 'granted') {
+                        showToast('Permesso Negato', 'Consenti i sensori movimento per usare il Tilt-to-Scroll.');
+                        return;
+                    }
+                } catch (_) {}
+            }
+            if (state.readerMode !== 'webtoon') setReaderMode('webtoon');
+            stopAutoScroll();
+            gyroTiltState = { active: true, baseBeta: null, currentDelta: 0, raf: null };
+            window.addEventListener('deviceorientation', onDeviceOrientationTilt, true);
+            const btn = document.getElementById('readerTiltScrollBtn');
+            if (btn) btn.className = 'px-2 py-1.5 rounded-xl bg-sky-500 text-zinc-950 text-[11px] font-extrabold shrink-0 transition shadow';
+            showToast('📐 Tilt-to-Scroll Attivo!', 'Inclina leggermente la punta del telefono in avanti/indietro per scorrere senza mani!');
+
+            const vp = document.getElementById('readerViewport');
+            const loop = () => {
+                if (!gyroTiltState.active || document.getElementById('readerOverlay')?.classList.contains('hidden')) return;
+                const d = gyroTiltState.currentDelta;
+                // Zona morta di ±4° per tenere fermo comodamente; oltre ±4° scorre proporzionalmente!
+                if (Math.abs(d) > 4.2) {
+                    const speed = Math.max(-9, Math.min(11, (d - Math.sign(d) * 4.2) * 0.36));
+                    vp.scrollTop += speed;
+                }
+                gyroTiltState.raf = requestAnimationFrame(loop);
+            };
+            gyroTiltState.raf = requestAnimationFrame(loop);
+        }
+
+        function stopGyroTiltScroll() {
+            gyroTiltState.active = false;
+            cancelAnimationFrame(gyroTiltState.raf);
+            window.removeEventListener('deviceorientation', onDeviceOrientationTilt, true);
+            const btn = document.getElementById('readerTiltScrollBtn');
+            if (btn) btn.className = 'px-2 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] font-extrabold text-zinc-300 hover:text-white shrink-0 transition';
+        }
+
+        // Modalità Incognito / Ospite in 1 Tap (`🕶️`)
+        function toggleIncognitoMode() {
+            state.incognitoMode = !state.incognitoMode;
+            updateGlobalBadges();
+            showToast(
+                state.incognitoMode ? '🕶️ Modalità Incognito ATTIVA' : '🕶️ Modalità Incognito Disattivata',
+                state.incognitoMode ? 'Cronologia, segnalibri e statistiche sono congelati finché non la spegni.' : 'Ripreso il normale salvataggio dei capitoli.'
+            );
         }
 
         // =========================================================================
@@ -5325,6 +6162,10 @@
                 const w = window.innerWidth;
                 if (state.readerMode !== 'webtoon') {
                     const rtl = state.readerMode === 'rtl' || state.readerMode === '2p';
+                    if (guidedPanelState.active) {
+                        if (e.clientX < w * 0.35) { stepGuidedPanel(rtl ? 1 : -1); return; }
+                        if (e.clientX > w * 0.65) { stepGuidedPanel(rtl ? -1 : 1); return; }
+                    }
                     const step = state.readerMode === '2p' ? (readerState.lastSpreadStep || 2) : 1;
                     if (e.clientX < w * 0.33) { moveSinglePage(rtl ? step : -step); return; }
                     if (e.clientX > w * 0.67) { moveSinglePage(rtl ? -step : step); return; }
@@ -5427,6 +6268,7 @@
         }, 15000);
 
         function recordRealProgress(mangaObj, chapNum, pageNum) {
+            if (state.incognitoMode) return;
             updateReadingStreakAndPages(1);
             if (!mangaObj || mangaObj.source === 'Locale .CBZ') return;
             const key = mangaObj.key || makeMangaKey(mangaObj.name);
@@ -5483,6 +6325,8 @@
         function closeReader() {
             readerState.openToken++;
             stopAutoScroll();
+            stopGyroTiltScroll();
+            resetGuidedPanelState();
             document.getElementById('readerOverlay').classList.add('hidden');
             if (!document.getElementById('detailModal').classList.contains('hidden')) {
                 document.getElementById('detProgressTag').textContent = activeDetailManga?.lastReadNum > 0
@@ -5654,6 +6498,14 @@
                     autoDetectActiveDomain(false);
                 }
 
+                if (state.komgaServerUrl) {
+                    const kInp = document.getElementById('komgaServerUrlInput');
+                    if (kInp) kInp.value = state.komgaServerUrl;
+                }
+                if (navigator.onLine !== false) {
+                    setTimeout(() => loadPersonalizedRecommendations(state.recSourceMode || 'both', false), 950);
+                }
+
                 // Pre-fetching Predittivo Intelligente: dopo 2.4s pre-riscalda il prossimo capitolo delle Top 3 serie In Lettura!
                 if (state.predictivePrefetch !== false && navigator.onLine !== false) {
                     setTimeout(runIdlePredictivePrefetch, 2400);
@@ -5686,7 +6538,7 @@
             const newCount = allItems.filter(x => x.hasNewChapter).length;
 
             const domClean = (state.activeDomain || 'https://www.mangaworld.me').replace(/^https?:\/\/(?:www\.)?/, '');
-            document.getElementById('headerStatusSub').textContent = `${allItems.length} Serie • 5 Motori • ${domClean}`;
+            document.getElementById('headerStatusSub').textContent = `${allItems.length} Serie • 6+ Motori • ${domClean}`;
             const dBadge = document.getElementById('headerDomainShortBadge');
             if (dBadge) dBadge.textContent = `🌐 ${getDomainShortSuffix(state.activeDomain)} ⚡`;
 
@@ -5711,6 +6563,14 @@
                     : 'px-2.5 py-1.5 rounded-xl bg-surface border border-zinc-800 text-[11px] font-bold text-zinc-400 hover:text-white transition';
             }
 
+            const incBtn = document.getElementById('headerIncognitoBtn');
+            const incLbl = document.getElementById('headerIncognitoLabel');
+            if (incBtn && incLbl) {
+                incLbl.textContent = state.incognitoMode ? '🕶️ ON' : '🕶️';
+                incBtn.className = state.incognitoMode
+                    ? 'px-2.5 py-1.5 rounded-xl bg-amber-500 text-zinc-950 text-[11px] font-extrabold transition shadow'
+                    : 'px-2 py-1.5 rounded-xl bg-surface border border-zinc-800 hover:border-amber-400 text-[11px] font-extrabold text-zinc-400 transition';
+            }
             const streakVal = Math.max(1, state.readingStats?.streakDays || 1);
             const hStreak = document.getElementById('headerStreakBadge');
             if (hStreak) hStreak.textContent = `${streakVal}🔥`;
@@ -5778,6 +6638,7 @@
         }
 
         function renderLibrary() {
+            renderEpicMomentsGallery();
             renderContinueReadingStrip();
             const visibleItems = Object.values(state.library).filter(x => state.showNsfw || !x.is18);
 
@@ -5966,12 +6827,238 @@
             renderLibrary();
         }
 
+        // =========================================================================
+        // 10A. TUTTE LE 39+ CATEGORIE ESPLORA + MOTORE RACCOMANDAZIONI (LETTURE & DA LEGGERE)
+        // =========================================================================
+        const EXPLORE_ALL_CATEGORIES = [
+            // Demografie & Formati
+            { id: 'Shounen', label: '👦 Shonen', kind: 'tag' },
+            { id: 'Seinen', label: '🧔 Seinen', kind: 'tag' },
+            { id: 'Shoujo', label: '🌸 Shoujo', kind: 'tag' },
+            { id: 'Josei', label: '💼 Josei', kind: 'tag' },
+            { id: 'Full Color', label: '🎨 Full Color', kind: 'tag' },
+            // Tutti i 19 Generi Ufficiali
+            { id: 'Action', label: '⚔️ Azione', kind: 'genre' },
+            { id: 'Adventure', label: '🧭 Avventura', kind: 'genre' },
+            { id: 'Comedy', label: '😂 Commedia', kind: 'genre' },
+            { id: 'Drama', label: '🎭 Drammatico', kind: 'genre' },
+            { id: 'Fantasy', label: '🐉 Fantasy', kind: 'genre' },
+            { id: 'Horror', label: '👁️ Horror', kind: 'genre' },
+            { id: 'Mystery', label: '🔮 Mistero', kind: 'genre' },
+            { id: 'Psychological', label: '🧠 Psicologico', kind: 'genre' },
+            { id: 'Romance', label: '💞 Romance', kind: 'genre' },
+            { id: 'Sci-Fi', label: '🚀 Sci-Fi', kind: 'genre' },
+            { id: 'Slice of Life', label: '🍰 Slice of Life', kind: 'genre' },
+            { id: 'Sports', label: '🥊 Sport', kind: 'genre' },
+            { id: 'Supernatural', label: '👻 Soprannaturale', kind: 'genre' },
+            { id: 'Thriller', label: '🔪 Thriller', kind: 'genre' },
+            { id: 'Mecha', label: '🤖 Mecha', kind: 'genre' },
+            { id: 'Music', label: '🎸 Musica', kind: 'genre' },
+            { id: 'Mahou Shoujo', label: '✨ Mahou Shoujo', kind: 'genre' },
+            { id: 'Ecchi', label: '💋 Ecchi', kind: 'genre' },
+            // Tutti i Sottogeneri & Temi Speciali
+            { id: 'Isekai', label: '🌀 Isekai', kind: 'tag' },
+            { id: 'Reincarnation', label: '🔄 Reincarnazione / Regressione', kind: 'tag' },
+            { id: 'Dungeon', label: '🏰 Dungeon & Leveling', kind: 'tag' },
+            { id: 'Martial Arts', label: '🥋 Arti Marziali', kind: 'tag' },
+            { id: 'Samurai', label: '🗡️ Samurai', kind: 'tag' },
+            { id: 'Cars', label: '🏎️ Motori & Racing', kind: 'tag' },
+            { id: 'Detective', label: '🕵️ Detective & Crime', kind: 'tag' },
+            { id: 'Post-Apocalyptic', label: '🧟 Post-Apocalittico', kind: 'tag' },
+            { id: 'Gore', label: '🩸 Dark / Gore', kind: 'tag' },
+            { id: 'Vampire', label: '🧛 Vampiri', kind: 'tag' },
+            { id: 'Demons', label: '👹 Demoni', kind: 'tag' },
+            { id: 'Historical', label: '🏛️ Storico', kind: 'tag' },
+            { id: 'Military', label: '🎖️ Militare', kind: 'tag' },
+            { id: 'School', label: '🏫 Vita Scolastica', kind: 'tag' },
+            { id: 'Survival', label: '🎲 Survival Game', kind: 'tag' },
+            { id: 'Food', label: '🍳 Cucina & Gourmet', kind: 'tag' },
+            { id: 'Cyberpunk', label: '👾 Cyberpunk', kind: 'tag' },
+            { id: "Boys' Love", label: '🏳️‍🌈 Boys Love', kind: 'tag' },
+            { id: 'Yuri', label: '🌺 Girls Love (Yuri)', kind: 'tag' }
+        ];
+
+        let exploreFilterState = {
+            origin: 'ALL', // ALL | JP | KR | CN | ONESHOT
+            activeCatId: '',
+            page: 1,
+            expandedCats: false,
+            accItems: []
+        };
+
+        function renderExploreCategoriesBar() {
+            const box = document.getElementById('exploreAllCategoriesGrid');
+            if (!box) return;
+            box.innerHTML = EXPLORE_ALL_CATEGORIES.map(cat => {
+                const active = exploreFilterState.activeCatId === cat.id;
+                const safeId = cat.id.replace(/'/g, "\'");
+                return `<button onclick="quickGenreSearch('${safeId}', 1)" class="px-3 py-1.5 rounded-xl text-xs font-bold transition shrink-0 ${active ? 'bg-violet-600 text-white shadow' : 'bg-oled border border-zinc-800 hover:border-violet-500 text-zinc-200'}">${cat.label}</button>`;
+            }).join('');
+        }
+
+        function toggleAllCategoriesExpand() {
+            const box = document.getElementById('exploreAllCategoriesGrid');
+            const btn = document.getElementById('btnToggleAllCats');
+            if (!box || !btn) return;
+            exploreFilterState.expandedCats = !exploreFilterState.expandedCats;
+            box.style.maxHeight = exploreFilterState.expandedCats ? '600px' : '168px';
+            btn.textContent = exploreFilterState.expandedCats ? '▲ Comprimi Categorie' : `📚 Tutte (${EXPLORE_ALL_CATEGORIES.length})`;
+        }
+
+        function setExploreOriginFilter(orig) {
+            exploreFilterState.origin = orig;
+            ['ALL', 'JP', 'KR', 'CN', 'ONESHOT'].forEach(k => {
+                const b = document.getElementById(`expOrig-${k}`);
+                if (!b) return;
+                b.className = k === orig
+                    ? 'px-2.5 py-1 rounded-xl text-[11px] font-extrabold bg-violet-600 text-white shrink-0'
+                    : 'px-2.5 py-1 rounded-xl text-[11px] font-bold bg-oled border border-zinc-800 text-zinc-300 shrink-0';
+            });
+            rerunActiveExploreFilter();
+        }
+
+        function rerunActiveExploreFilter() {
+            quickGenreSearch(exploreFilterState.activeCatId || '', 1);
+        }
+
+        function loadMoreExploreCategoryPage() {
+            quickGenreSearch(exploreFilterState.activeCatId || '', (exploreFilterState.page || 1) + 1);
+        }
+
+        // Motore Consigliati Intelligente basato SIA sulle tue Letture (`In Lettura`/`Completati`) SIA su `Da Leggere` (`plan`)!
+        let recsLoadedOnce = false;
+        async function loadPersonalizedRecommendations(mode = 'both', forceRefresh = false) {
+            if (!forceRefresh && recsLoadedOnce && mode === state.recSourceMode) return;
+            recsLoadedOnce = true;
+            state.recSourceMode = mode;
+
+            ['both', 'reading', 'plan'].forEach(m => {
+                const b = document.getElementById(`recTab-${m}`);
+                if (!b) return;
+                b.className = m === mode
+                    ? 'px-2.5 py-1 rounded-xl text-[11px] font-extrabold bg-violet-600 text-white transition'
+                    : 'px-2.5 py-1 rounded-xl text-[11px] font-bold bg-oled border border-zinc-800 text-zinc-300 transition';
+            });
+
+            const allLib = Object.values(state.library || {}).filter(x => state.showNsfw || !x.is18);
+            const libKeysSet = new Set(allLib.map(x => x.key));
+            const libLowerNames = new Set(allLib.map(x => x.name.toLowerCase().trim()));
+
+            const readingPool = allLib.filter(x => x.status === 'reading' || x.status === 'completed');
+            const planPool = allLib.filter(x => x.status === 'plan');
+
+            const shuffle = arr => [...arr].sort(() => Math.random() - 0.5);
+            let seeds = [];
+            if (mode === 'reading') {
+                seeds = shuffle(readingPool).slice(0, 4).map(s => ({ item: s, tag: '📖 Letture' }));
+            } else if (mode === 'plan') {
+                seeds = shuffle(planPool).slice(0, 4).map(s => ({ item: s, tag: '📌 Da Leggere' }));
+            } else {
+                seeds = [
+                    ...shuffle(readingPool).slice(0, 2).map(s => ({ item: s, tag: '📖 Leggi' })),
+                    ...shuffle(planPool).slice(0, 2).map(s => ({ item: s, tag: '📌 Da Leggere' }))
+                ];
+            }
+            if (!seeds.length) seeds = shuffle(allLib).slice(0, 3).map(s => ({ item: s, tag: '✨ Gusti' }));
+
+            const subEl = document.getElementById('recSubtitleReason');
+            if (subEl && seeds.length) {
+                subEl.textContent = `Calcolati in base a: ${seeds.map(s => `${s.item.name} (${s.tag})`).join(' • ')}`;
+            }
+
+            const lGrid = document.getElementById('libRecommendationsGrid');
+            const eGrid = document.getElementById('exploreRecommendationsGrid');
+            if (lGrid && forceRefresh) lGrid.innerHTML = `<div class="col-span-full py-6 text-center text-xs text-zinc-400">Analisi affinità sui tuoi manga in corso...</div>`;
+
+            const recCards = [];
+            const seenKeys = new Set();
+
+            await Promise.allSettled(seeds.map(async ({ item, tag }) => {
+                try {
+                    const cleanName = item.name.replace(/卍/g, ' ').trim();
+                    const r = await timedFetch('https://graphql.anilist.co', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            query: `query($s:String){Media(type:MANGA,search:$s){recommendations(sort:RATING_DESC,perPage:8){nodes{mediaRecommendation{title{english romaji} coverImage{large} chapters isAdult}}}}}`,
+                            variables: { s: cleanName }
+                        })
+                    }, 5500);
+                    const j = await r.json();
+                    const nodes = j?.data?.Media?.recommendations?.nodes || [];
+                    nodes.forEach(n => {
+                        const mr = n?.mediaRecommendation;
+                        if (!mr) return;
+                        if (!state.showNsfw && mr.isAdult) return;
+                        const t = mr.title?.english || mr.title?.romaji;
+                        if (!t) return;
+                        const k = makeMangaKey(t);
+                        if (libKeysSet.has(k) || libLowerNames.has(t.toLowerCase().trim()) || seenKeys.has(k)) return;
+                        seenKeys.add(k);
+                        const card = normalizeBentoEntry({
+                            name: t,
+                            coverUrl: mr.coverImage?.large || '',
+                            source: 'Consigliato',
+                            latestChapter: mr.chapters || 1,
+                            isPlaceholderCount: !mr.chapters
+                        });
+                        card.recReason = `${tag}: ${item.name}`;
+                        recCards.push(card);
+                    });
+                } catch (_) {}
+            }));
+
+            const finalRecs = recCards.slice(0, 12);
+            const renderRecGrid = (targetId) => {
+                const el = document.getElementById(targetId);
+                if (!el) return;
+                if (!finalRecs.length) {
+                    el.innerHTML = `<div class="col-span-full py-6 text-center text-xs text-zinc-400">Premi ↻ per generare nuovi consigli personalizzati.</div>`;
+                    return;
+                }
+                el.innerHTML = finalRecs.map(item => {
+                    const enc = encodeURIComponent(JSON.stringify(item));
+                    return `
+                        <div class="group bg-oled/85 border border-zinc-800 hover:border-emerald-500/60 rounded-2xl p-2 flex flex-col justify-between transition shadow">
+                            <div onclick="openExploreCard('${enc}')" class="cursor-pointer space-y-1.5">
+                                <div class="relative aspect-[2/3] rounded-xl overflow-hidden bg-surface">
+                                    <img src="${item.coverUrl || buildCleanInitialCard(item.name)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                                    <span class="absolute bottom-1.5 left-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/80 backdrop-blur-sm text-emerald-300 text-[9px] font-extrabold truncate">${item.recReason || 'Consigliato'}</span>
+                                </div>
+                                <h4 class="font-bold text-xs text-white group-hover:text-violet-300 line-clamp-1 px-0.5">${item.name}</h4>
+                            </div>
+                            <button onclick="quickAddRecToPlan('${enc}')" class="mt-2 w-full py-1.5 rounded-xl bg-violet-600/20 hover:bg-violet-600 text-violet-200 hover:text-white text-[10px] font-extrabold transition">
+                                + Da Leggere
+                            </button>
+                        </div>
+                    `;
+                }).join('');
+            };
+
+            renderRecGrid('libRecommendationsGrid');
+            renderRecGrid('exploreRecommendationsGrid');
+        }
+
+        function quickAddRecToPlan(enc) {
+            try {
+                const parsed = JSON.parse(decodeURIComponent(enc));
+                parsed.status = 'plan';
+                parsed.isReading = false;
+                parsed.updatedAt = Date.now();
+                state.library[parsed.key] = parsed;
+                saveState();
+                renderLibrary();
+                showToast('Aggiunto a Da Leggere! 📌', `${parsed.name} salvato nella tua collezione.`);
+                loadPersonalizedRecommendations(state.recSourceMode || 'both', true);
+            } catch (_) {}
+        }
+
         let exploreCatalogLoaded = false;
-        // Esplora Globale Live caricato on-demand (zero consumo banda all'apertura dell'app!)
         async function loadExploreCatalog() {
+            renderExploreCategoriesBar();
+            loadPersonalizedRecommendations(state.recSourceMode || 'both', false);
             if (exploreCatalogLoaded) return;
             exploreCatalogLoaded = true;
-            // 1. AniList Popolari & Manhwa
             timedFetch('https://graphql.anilist.co', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -5985,8 +7072,9 @@
                 const mapCard = m => normalizeBentoEntry({
                     name: m.title?.english || m.title?.romaji || 'Manga',
                     coverUrl: m.coverImage?.large || '',
-                    source: 'MangaDex',
-                    latestChapter: m.chapters || 60
+                    source: 'Multi-Engine',
+                    latestChapter: m.chapters || 1,
+                    isPlaceholderCount: !m.chapters
                 });
                 if (j?.data?.tr?.media) renderExploreCards('exploreTrendingGrid', j.data.tr.media.map(mapCard));
                 if (j?.data?.mw?.media) renderExploreCards('exploreManhwaGrid', j.data.mw.media.map(mapCard));
@@ -6005,7 +7093,8 @@
                             name,
                             coverUrl,
                             source: 'MangaDex ITA',
-                            latestChapter: item.attributes?.lastChapter || 50
+                            latestChapter: item.attributes?.lastChapter || 1,
+                            isPlaceholderCount: !item.attributes?.lastChapter
                         });
                         entry.mdUuid = item.id;
                         return entry;
@@ -6041,33 +7130,79 @@
             } catch (_) {}
         }
 
-        async function quickGenreSearch(genre) {
-            document.getElementById('exploreSearchInput').value = genre;
+        async function quickGenreSearch(catId = '', pageNum = 1) {
+            exploreFilterState.activeCatId = catId;
+            exploreFilterState.page = pageNum;
+            renderExploreCategoriesBar();
+
+            const catObj = EXPLORE_ALL_CATEGORIES.find(c => c.id === catId);
+            const statusVal = document.getElementById('expStatusSelect')?.value || 'ALL';
+            const sortVal = document.getElementById('expSortSelect')?.value || 'POPULARITY_DESC';
+            const orig = exploreFilterState.origin || 'ALL';
+
             document.getElementById('exploreHomeRows').classList.add('hidden');
             const sec = document.getElementById('exploreSearchSection');
             const grid = document.getElementById('exploreSearchGrid');
+            const moreBtn = document.getElementById('btnExploreLoadMore');
             sec.classList.remove('hidden');
-            document.getElementById('exploreSearchHeading').textContent = `Genere: ${genre}`;
-            grid.innerHTML = `<div class="col-span-full py-12 text-center text-xs text-zinc-400">Caricamento serie ${genre}...</div>`;
+
+            const titleParts = [
+                catObj ? catObj.label : 'Catalogo Completo',
+                orig !== 'ALL' ? `(${orig})` : '',
+                statusVal !== 'ALL' ? `• ${statusVal === 'RELEASING' ? 'In Corso' : 'Conclusi'}` : ''
+            ].filter(Boolean).join(' ');
+            document.getElementById('exploreSearchHeading').textContent = titleParts;
+
+            if (pageNum === 1) {
+                exploreFilterState.accItems = [];
+                grid.innerHTML = `<div class="col-span-full py-12 text-center text-xs text-zinc-400">Caricamento ${titleParts}...</div>`;
+            }
 
             try {
+                const args = ['type: MANGA', `sort: [${sortVal}]`, `isAdult: ${Boolean(state.showNsfw)}`];
+                const vars = { p: pageNum };
+                const varDefs = ['$p: Int'];
+
+                if (catObj) {
+                    if (catObj.kind === 'genre') {
+                        varDefs.push('$g: String');
+                        args.push('genre: $g');
+                        vars.g = catObj.id;
+                    } else {
+                        varDefs.push('$t: String');
+                        args.push('tag: $t');
+                        vars.t = catObj.id;
+                    }
+                }
+                if (orig === 'JP' || orig === 'KR' || orig === 'CN') {
+                    args.push(`countryOfOrigin: "${orig}"`);
+                } else if (orig === 'ONESHOT') {
+                    args.push('format: ONE_SHOT');
+                }
+                if (statusVal === 'RELEASING' || statusVal === 'FINISHED') {
+                    args.push(`status: ${statusVal}`);
+                }
+
+                const gql = `query(${varDefs.join(',')}){Page(page:$p,perPage:24){pageInfo{hasNextPage} media(${args.join(',')}){title{english romaji} coverImage{large} chapters}}}`;
                 const r = await timedFetch('https://graphql.anilist.co', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        query: `query($g:String){Page(page:1,perPage:18){media(type:MANGA,genre:$g,sort:POPULARITY_DESC,isAdult:false){title{english romaji} coverImage{large} chapters}}}`,
-                        variables: { g: genre }
-                    })
-                }, 5500);
+                    body: JSON.stringify({ query: gql, variables: vars })
+                }, 6200);
                 const j = await r.json();
-                const list = (j?.data?.Page?.media || []).map(m => normalizeBentoEntry({
+                const batch = (j?.data?.Page?.media || []).map(m => normalizeBentoEntry({
                     name: m.title?.english || m.title?.romaji || 'Manga',
                     coverUrl: m.coverImage?.large || '',
-                    source: 'MangaDex',
-                    latestChapter: m.chapters || 60
+                    source: 'Multi-Engine',
+                    latestChapter: m.chapters || 1,
+                    isPlaceholderCount: !m.chapters
                 }));
-                renderExploreCards('exploreSearchGrid', list);
-            } catch (_) {}
+                exploreFilterState.accItems = pageNum === 1 ? batch : [...exploreFilterState.accItems, ...batch];
+                renderExploreCards('exploreSearchGrid', exploreFilterState.accItems);
+                if (moreBtn) moreBtn.classList.toggle('hidden', !j?.data?.Page?.pageInfo?.hasNextPage);
+            } catch (_) {
+                grid.innerHTML = `<div class="col-span-full py-10 text-center text-xs text-zinc-400">Nessun risultato trovato con questa combinazione di filtri.</div>`;
+            }
         }
 
         async function executeLiveSearch() {
@@ -6124,7 +7259,8 @@
                                 name: t,
                                 coverUrl: m.coverImage?.large || '',
                                 source: 'Multi-Source',
-                                latestChapter: m.chapters || 50
+                                latestChapter: m.chapters || 1,
+                                isPlaceholderCount: !m.chapters
                             }));
                         }
                     });
@@ -6136,13 +7272,83 @@
         }
 
         function clearExploreSearch() {
+            exploreFilterState.activeCatId = '';
+            renderExploreCategoriesBar();
             document.getElementById('exploreSearchInput').value = '';
             document.getElementById('exploreSearchSection').classList.add('hidden');
             document.getElementById('exploreHomeRows').classList.remove('hidden');
         }
 
+        // Calendario Settimanale Uscite Simulpub & Serie Seguite
+        const KNOWN_RELEASE_DAYS = {
+            "one piece": { dow: 0, label: "Domenica • 17:00 (Jump)" },
+            "jujutsu kaisen": { dow: 0, label: "Domenica (Shonen Jump)" },
+            "kagurabachi": { dow: 0, label: "Domenica • 17:00 (Jump)" },
+            "sakamoto days": { dow: 0, label: "Domenica • 17:00" },
+            "chainsaw man": { dow: 2, label: "Martedì • 17:00 (Jump+)" },
+            "kaiju no. 8": { dow: 4, label: "Giovedì (Jump+)" },
+            "dandadan": { dow: 1, label: "Lunedì • 17:00" },
+            "solo leveling: ragnarok": { dow: 3, label: "Mercoledì (Webtoon KR)" },
+            "solo leveling: arise": { dow: 4, label: "Giovedì" },
+            "tower of god": { dow: 0, label: "Domenica (Webtoon)" },
+            "detective conan": { dow: 2, label: "Martedì (Shonen Sunday)" },
+            "hajime no ippo": { dow: 2, label: "Martedì (Magazine)" },
+            "mf ghost": { dow: 0, label: "Domenica (Young Magazine)" },
+            "boruto: two blue vortex": { monthlyDay: 20, label: "20 del Mese (V-Jump)" },
+            "dragon ball super": { monthlyDay: 20, label: "20 del Mese (V-Jump)" }
+        };
+
+        function renderWeeklyReleaseCalendar() {
+            const strip = document.getElementById('weeklyScheduleStrip');
+            const todayLbl = document.getElementById('calendarTodayLabel');
+            if (!strip) return;
+
+            const now = new Date();
+            const todayDow = now.getDay(); // 0=Dom .. 6=Sab
+            const dayNames = ['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'];
+            if (todayLbl) todayLbl.textContent = `Oggi: ${dayNames[todayDow]} ${now.getDate()}/${now.getMonth() + 1}`;
+
+            const activeSeries = Object.values(state.library || {}).filter(it => (it.status === 'reading' || it.hasNewChapter) && (state.showNsfw || !it.is18));
+            const cards = activeSeries.map(it => {
+                const low = it.name.toLowerCase().trim();
+                const sched = KNOWN_RELEASE_DAYS[low];
+                let diffDays = 3;
+                let badgeTxt = 'In Corso';
+                if (sched) {
+                    if (typeof sched.dow === 'number') {
+                        diffDays = (sched.dow - todayDow + 7) % 7;
+                        badgeTxt = diffDays === 0 ? '🔥 ESCE OGGI!' : (diffDays === 1 ? '⏳ Domani' : `Tra ${diffDays}g (${dayNames[sched.dow].slice(0, 3)})`);
+                    } else if (sched.monthlyDay) {
+                        const curD = now.getDate();
+                        diffDays = curD <= sched.monthlyDay ? (sched.monthlyDay - curD) : (30 - curD + sched.monthlyDay);
+                        badgeTxt = diffDays === 0 ? '🔥 ESCE OGGI!' : `Mensile • -${diffDays}g`;
+                    }
+                } else {
+                    const pseudoDow = (low.charCodeAt(0) + low.length) % 7;
+                    diffDays = (pseudoDow - todayDow + 7) % 7;
+                    badgeTxt = diffDays === 0 ? '⚡ Check Oggi' : `${dayNames[pseudoDow]}`;
+                }
+                return { it, diffDays, badgeTxt, sub: sched?.label || 'Monitorato dal Radar' };
+            }).sort((a, b) => a.diffDays - b.diffDays);
+
+            strip.innerHTML = cards.slice(0, 12).map(({ it, diffDays, badgeTxt, sub }) => {
+                const cov = state.coverCache?.[it.name] || wrapCoverWithWsrv(it.coverUrl) || buildCleanInitialCard(it.name);
+                return `
+                    <div onclick="openMangaByKey('${it.key}')" class="min-w-[205px] max-w-[220px] bg-oled border ${diffDays === 0 ? 'border-emerald-400 shadow-lg shadow-emerald-500/10' : 'border-zinc-800'} hover:border-violet-500 rounded-2xl p-2.5 flex items-center gap-2.5 cursor-pointer shrink-0 transition">
+                        <img src="${cov}" loading="lazy" referrerpolicy="no-referrer" onerror="this.src='${buildCleanInitialCard(it.name)}'" class="w-11 h-15 object-cover rounded-xl border border-zinc-800 shrink-0">
+                        <div class="min-w-0 flex-1">
+                            <span class="inline-block px-1.5 py-0.5 rounded ${diffDays === 0 ? 'bg-emerald-500 text-zinc-950' : 'bg-violet-500/20 text-violet-300'} text-[9px] font-extrabold">${badgeTxt}</span>
+                            <p class="text-xs font-extrabold text-white truncate mt-1">${it.name}</p>
+                            <p class="text-[10px] text-zinc-400 truncate">${sub}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
         // Radar Novità & Controllo Nuovi Capitoli Reali
         function renderUpdatesFeed() {
+            renderWeeklyReleaseCalendar();
             const box = document.getElementById('updatesFeedList');
             const newItems = Object.values(state.library)
                 .filter(x => (state.showNsfw || !x.is18) && (x.hasNewChapter || x.status === 'reading'))
@@ -6272,6 +7478,7 @@
                             <p class="text-xs text-zinc-400 truncate mt-0.5">${s.domain}</p>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
+                            ${s.directScan ? `<button onclick="testSingleSourceEngine('${s.id}')" class="px-2.5 py-1.5 rounded-xl bg-violet-600/25 hover:bg-violet-600 border border-violet-500/40 text-violet-200 hover:text-white text-[11px] font-extrabold transition" title="Testa in diretta questo estrattore">🧪 Test</button>` : ''}
                             <button onclick="toggleSourceEnabled('${s.id}')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${enabled ? 'bg-emerald-500/20 border border-emerald-500/40 text-emerald-300' : 'bg-oled border border-zinc-700 text-zinc-400'}">
                                 ${enabled ? 'Attiva' : 'Off'}
                             </button>
@@ -6901,6 +8108,216 @@
                     }, 350);
                 }
             } catch (_) {}
+        }
+
+        // Test Live Singolo Estrattore dalla scheda Fonti (dimostra il funzionamento autonomo di ogni motore!)
+        async function testSingleSourceEngine(srcId) {
+            const probeManga = state.library['mb_one_piece'] || normalizeBentoEntry({ name: 'One Piece', urlName: '1708/one-piece' });
+            showToast(`🧪 Test Motore: ${srcId.toUpperCase()}`, `Verifica estrazione capitoli su "${probeManga.name}"...`);
+            try {
+                let chaps = [];
+                if (srcId === 'mangadex') chaps = await runEngineAMangaDex(probeManga);
+                else if (srcId === 'mangaworld' || srcId === 'mangaworldadult') chaps = await runEngineBMangaWorld(probeManga);
+                else if (srcId === 'mangapill') chaps = await runEngineFMangaPill(probeManga);
+                else if (srcId === 'weebcentral' || srcId === 'mangasee' || srcId === 'mangalife' || srcId === 'manganato') chaps = await runEngineEWeebCentralAndNato(probeManga);
+                else if (srcId === 'mangakatana' || srcId === 'mangabuddy') chaps = await runEngineCMangaKatanaAndBuddy(probeManga);
+                else chaps = await runEngineGBatoAndNovelCool(probeManga);
+
+                if (chaps && chaps.length > 0) {
+                    showToast(`✓ ${srcId.toUpperCase()} FUNZIONANTE!`, `Trovati ${chaps.length} capitoli pronti in-app per ${probeManga.name}!`);
+                } else {
+                    showToast(`⚠️ Nessun risultato da ${srcId}`, `Il sito potrebbe filtrare temporaneamente i proxy pubblici: attiva il Cloudflare Worker gratuito in App/JSON per 100% accesso.`);
+                }
+            } catch (_) {
+                showToast(`Errore Rete su ${srcId}`, `Riprova tra qualche istante.`);
+            }
+        }
+
+        // Importazione 1-Clic Lista Pubblica MyAnimeList (tramite Jikan v4 CORS API) & Kitsu!
+        async function importFromMalPublicUser() {
+            const username = (document.getElementById('malUsernameInput')?.value || '').trim();
+            if (!username) {
+                showToast('Username Mancante', 'Inserisci il tuo username pubblico di MyAnimeList.');
+                return;
+            }
+            showToast('Importazione MAL 📘', `Lettura lista manga pubblica di ${username}...`);
+            try {
+                // Nota: Jikan v4 espone i dati pubblici utente / lista
+                const j = await fetchJsonUniversal(`https://api.jikan.moe/v4/users/${encodeURIComponent(username)}/mangalist`, 8000);
+                const data = j?.data || [];
+                if (!data.length) throw new Error('empty');
+                let count = 0;
+                data.forEach(entry => {
+                    const m = entry.manga || entry;
+                    const title = m.title_english || m.title;
+                    if (!title) return;
+                    const stNum = entry.reading_status || entry.status;
+                    const status = (stNum === 1 || stNum === 'reading') ? 'reading' : ((stNum === 2 || stNum === 'completed') ? 'completed' : 'plan');
+                    const norm = normalizeBentoEntry({
+                        name: title,
+                        coverUrl: m.images?.jpg?.large_image_url || '',
+                        source: 'MyAnimeList',
+                        lastReadChapter: String(entry.chapters_read || 0),
+                        latestChapter: String(m.chapters || entry.chapters_read || 1),
+                        isPlaceholderCount: !m.chapters,
+                        status
+                    });
+                    state.library[norm.key] = norm;
+                    count++;
+                });
+                saveState();
+                renderLibrary();
+                showToast('MyAnimeList Importato! 🎉', `${count} manga aggiunti nella tua Libreria.`);
+            } catch (_) {
+                showToast('Lista MAL Privata o Non Trovata', 'Verifica che la lista su MyAnimeList sia impostata su Pubblica, oppure usa il file Export.');
+            }
+        }
+
+        async function importFromKitsuPublicUser() {
+            const username = (document.getElementById('malUsernameInput')?.value || '').trim();
+            if (!username) {
+                showToast('Username Mancante', 'Inserisci il tuo username pubblico di Kitsu.');
+                return;
+            }
+            showToast('Importazione Kitsu 🦊', `Ricerca profilo Kitsu "${username}"...`);
+            try {
+                const uJson = await fetchJsonUniversal(`https://kitsu.io/api/edge/users?filter[name]=${encodeURIComponent(username)}`, 6500);
+                const userId = uJson?.data?.[0]?.id;
+                if (!userId) throw new Error('no user');
+                const libJson = await fetchJsonUniversal(`https://kitsu.io/api/edge/library-entries?filter[userId]=${userId}&filter[kind]=manga&include=manga&page[limit]=100`, 8000);
+                const entries = libJson?.data || [];
+                const includedMap = new Map((libJson?.included || []).map(inc => [inc.id, inc]));
+                let count = 0;
+                entries.forEach(ent => {
+                    const mId = ent.relationships?.manga?.data?.id;
+                    const mObj = includedMap.get(mId);
+                    if (!mObj) return;
+                    const a = mObj.attributes || {};
+                    const title = a.titles?.en || a.titles?.en_jp || a.canonicalTitle;
+                    if (!title) return;
+                    const stRaw = ent.attributes?.status;
+                    const status = stRaw === 'current' ? 'reading' : (stRaw === 'completed' ? 'completed' : 'plan');
+                    const prog = ent.attributes?.progress || 0;
+                    const norm = normalizeBentoEntry({
+                        name: title,
+                        coverUrl: a.posterImage?.large || a.posterImage?.original || '',
+                        source: 'Kitsu',
+                        lastReadChapter: String(prog),
+                        latestChapter: String(a.chapterCount || prog || 1),
+                        isPlaceholderCount: !a.chapterCount,
+                        status
+                    });
+                    state.library[norm.key] = norm;
+                    count++;
+                });
+                saveState();
+                renderLibrary();
+                showToast('Kitsu Sincronizzato! 🦊', `${count} manga importati da Kitsu.`);
+            } catch (_) {
+                showToast('Utente Kitsu Non Trovato', 'Controlla lo spelling del nome utente Kitsu.');
+            }
+        }
+
+        // Client Diretto Server Personale NAS: Komga, Kavita & OPDS XML Feed!
+        async function fetchKomgaOrOpdsCatalog() {
+            const rawUrl = (document.getElementById('komgaServerUrlInput')?.value || state.komgaServerUrl || '').trim().replace(/\/+$/, '');
+            const apiKey = (document.getElementById('komgaApiKeyInput')?.value || state.komgaApiKey || '').trim();
+            if (!rawUrl || !rawUrl.startsWith('http')) {
+                showToast('URL Server Mancante', 'Inserisci l’indirizzo del tuo server Komga, Kavita o feed OPDS.');
+                return;
+            }
+            state.komgaServerUrl = rawUrl;
+            state.komgaApiKey = apiKey;
+            saveState();
+
+            const box = document.getElementById('komgaSeriesResultsBox');
+            box.classList.remove('hidden');
+            box.innerHTML = `<div class="col-span-full py-4 text-center text-xs text-zinc-400">Connessione al server personale ${rawUrl}...</div>`;
+
+            const headers = apiKey ? { 'X-API-Key': apiKey, 'Accept': 'application/json, application/atom+xml, text/xml' } : {};
+            try {
+                // Tentativo 1: REST API Komga (`/api/v1/series?size=40`)
+                const r = await timedFetch(`${rawUrl}/api/v1/series?size=40`, { headers }, 6500);
+                if (r.ok) {
+                    const j = await r.json();
+                    const seriesList = j?.content || [];
+                    if (seriesList.length > 0) {
+                        box.innerHTML = seriesList.map(s => {
+                            const title = (s.metadata?.title || s.name || 'Serie').replace(/"/g, '&quot;');
+                            const thumb = `${rawUrl}/api/v1/series/${s.id}/thumbnail${apiKey ? `?api_key=${encodeURIComponent(apiKey)}` : ''}`;
+                            return `
+                                <div onclick="openKomgaSeries('${s.id}', '${encodeURIComponent(title)}', '${encodeURIComponent(thumb)}')" class="bg-oled border border-zinc-800 hover:border-emerald-400 rounded-xl p-2 flex items-center gap-2.5 cursor-pointer transition">
+                                    <img src="${thumb}" onerror="this.src='${buildCleanInitialCard(title)}'" class="w-10 h-14 object-cover rounded-lg shrink-0">
+                                    <div class="min-w-0 flex-1">
+                                        <p class="text-xs font-bold text-white truncate">${title}</p>
+                                        <p class="text-[10px] text-emerald-400">${s.booksCount || 0} volumi/cap.</p>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('');
+                        showToast('Server Komga Connesso! 🌐', `${seriesList.length} serie caricate dal tuo NAS.`);
+                        return;
+                    }
+                }
+            } catch (_) {}
+
+            // Tentativo 2: Feed XML OPDS Standard (Komga OPDS, Kavita OPDS, Calibre-Web, Suwayomi)
+            try {
+                const xmlRes = await timedFetch(rawUrl, { headers }, 7000);
+                const xmlTxt = await xmlRes.text();
+                const doc = new DOMParser().parseFromString(xmlTxt, 'text/xml');
+                const entries = [...doc.querySelectorAll('entry')];
+                if (!entries.length) throw new Error('no opds entries');
+                box.innerHTML = entries.slice(0, 40).map(ent => {
+                    const title = ent.querySelector('title')?.textContent || 'Volume OPDS';
+                    const links = [...ent.querySelectorAll('link')];
+                    const imgLink = links.find(l => (l.getAttribute('type') || '').startsWith('image/'))?.getAttribute('href') || '';
+                    const acqLink = links.find(l => (l.getAttribute('rel') || '').includes('acquisition'))?.getAttribute('href') || '';
+                    const fullImg = imgLink ? (imgLink.startsWith('http') ? imgLink : new URL(imgLink, rawUrl).href) : buildCleanInitialCard(title);
+                    const fullAcq = acqLink ? (acqLink.startsWith('http') ? acqLink : new URL(acqLink, rawUrl).href) : '';
+                    return `
+                        <div class="bg-oled border border-zinc-800 rounded-xl p-2 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <img src="${fullImg}" class="w-9 h-12 object-cover rounded-lg shrink-0">
+                                <span class="text-xs font-bold text-white truncate">${title}</span>
+                            </div>
+                            ${fullAcq ? `<a href="${fullAcq}" target="_blank" class="px-2 py-1 rounded-lg bg-emerald-500 text-zinc-950 text-[10px] font-extrabold shrink-0">Scarica</a>` : ''}
+                        </div>
+                    `;
+                }).join('');
+                showToast('Catalogo OPDS Connesso! 📚', `${entries.length} voci trovate nel feed OPDS.`);
+            } catch (_) {
+                box.innerHTML = `<div class="col-span-full py-3 text-center text-xs text-rose-300">Impossibile raggiungere ${rawUrl}. Assicurati che CORS sia abilitato nelle impostazioni di Komga/Kavita.</div>`;
+            }
+        }
+
+        async function openKomgaSeries(seriesId, encTitle, encThumb) {
+            const title = decodeURIComponent(encTitle);
+            const coverUrl = decodeURIComponent(encThumb);
+            const base = state.komgaServerUrl.replace(/\/+$/, '');
+            const headers = state.komgaApiKey ? { 'X-API-Key': state.komgaApiKey, 'Accept': 'application/json' } : { 'Accept': 'application/json' };
+            try {
+                const r = await timedFetch(`${base}/api/v1/series/${seriesId}/books?size=500&sort=metadata.numberSort,asc`, { headers }, 7000);
+                const j = await r.json();
+                const books = (j?.content || []).map((b, idx) => ({
+                    id: b.id,
+                    number: parseFloat(b.metadata?.number || String(idx + 1)) || (idx + 1),
+                    title: b.metadata?.title || b.name || `Volume ${idx + 1}`,
+                    pagesCount: b.media?.pagesCount || 0
+                }));
+                const mangaObj = normalizeBentoEntry({
+                    name: title,
+                    coverUrl,
+                    source: 'Komga NAS',
+                    latestChapter: books.length || 1,
+                    komgaBooks: books
+                });
+                state.library[mangaObj.key] = mangaObj;
+                saveState();
+                openMangaDetail(mangaObj, true);
+            } catch (_) {
+                showToast('Errore Libri Komga', 'Impossibile leggere i volumi della serie.');
+            }
         }
 
         function downloadServiceWorkerFile() {
