@@ -7,7 +7,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="KomaFlow">
-    <title>KomaFlow v12 — Shareable Reader Profile, Infinite Binge, Auto-Page ITA, Multi-Voice TTS, Arc Map & Scene Finder</title>
+    <title>KomaFlow v11.1 — Sticky Language/Source Lock, Zero Random Jumps & All-Engines Fixed</title>
 
     <!-- Zero-Block Offline-First CSS + Async Tailwind Progressive Loader (Avvio <15ms anche in Modalità Aereo!) -->
     <script>
@@ -148,63 +148,6 @@
             content-visibility: auto;
             contain-intrinsic-size: 0 138px;
         }
-
-        /* Temi Accento Dinamici v12 (Smeraldo, Cremisi, Oro) */
-        body.kf-theme-emerald .bg-violet-600 { background-color: #059669 !important; }
-        body.kf-theme-emerald .text-violet-400, body.kf-theme-emerald .text-violet-300 { color: #34d399 !important; }
-        body.kf-theme-crimson .bg-violet-600 { background-color: #e11d48 !important; }
-        body.kf-theme-crimson .text-violet-400, body.kf-theme-crimson .text-violet-300 { color: #fb7185 !important; }
-        body.kf-theme-gold .bg-violet-600 { background-color: #d97706 !important; }
-        body.kf-theme-gold .text-violet-400, body.kf-theme-gold .text-violet-300 { color: #fbbf24 !important; }
-
-        /* Modalità E-Ink Alto Contrasto (Boox, Kindle Scribe, Kobo & Sole Diretto) */
-        body.kf-eink-mode, body.kf-eink-mode .bg-oled, body.kf-eink-mode #detailModal, body.kf-eink-mode header, body.kf-eink-mode nav {
-            background-color: #f6f5f0 !important;
-            color: #09090b !important;
-            backdrop-filter: none !important;
-        }
-        body.kf-eink-mode .bg-surface, body.kf-eink-mode .bg-zinc-900 {
-            background-color: #ffffff !important;
-            border-color: #18181b !important;
-            color: #09090b !important;
-        }
-        body.kf-eink-mode .text-white, body.kf-eink-mode .text-zinc-100, body.kf-eink-mode .text-zinc-200, body.kf-eink-mode .text-zinc-300 {
-            color: #09090b !important;
-        }
-        body.kf-eink-mode .text-zinc-400 { color: #3f3f46 !important; }
-        body.kf-eink-mode #readerViewport img {
-            filter: grayscale(1) contrast(1.32) brightness(1.03) !important;
-        }
-        body.kf-eink-mode * {
-            transition: none !important;
-            animation: none !important;
-        }
-
-        /* Overlay Balloon Auto-Tradotti sull'intera tavola */
-        .kf-page-scan-wrap {
-            position: relative;
-            width: 100%;
-            display: block;
-        }
-        .kf-auto-balloon-box {
-            position: absolute;
-            background: rgba(255, 255, 255, 0.96);
-            color: #09090b;
-            border: 1.5px solid #09090b;
-            border-radius: 10px;
-            padding: 3px 6px;
-            font-weight: 800;
-            font-size: clamp(10px, 1.9vw, 14px);
-            line-height: 1.22;
-            text-align: center;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 3px 10px rgba(0,0,0,0.45);
-            z-index: 18;
-            overflow: hidden;
-            word-break: break-word;
-        }
     </style>
 </head>
 <body class="min-h-screen bg-oled text-zinc-100 font-sans antialiased selection:bg-violet-600 selection:text-white">
@@ -249,7 +192,7 @@
                     <div class="min-w-0">
                         <div class="flex items-center gap-1.5">
                             <h1 class="font-display font-extrabold text-base sm:text-lg tracking-tight text-white group-hover:text-violet-300 transition truncate">KomaFlow</h1>
-                            <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">v12</span>
+                            <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">v11.1</span>
                         </div>
                         <p class="text-[10px] sm:text-[11px] text-zinc-400 flex items-center gap-1.5 truncate">
                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block animate-pulse shrink-0"></span>
@@ -263,12 +206,6 @@
                     <!-- Pulsante Rapido Auto-Dominio MangaWorld 🌐 .me ⚡ -->
                     <button onclick="toggleHeaderDomainMenu(event)" id="headerDomainBtn" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 hover:border-emerald-400 text-[11px] font-extrabold text-emerald-300 transition flex items-center gap-1 shrink-0" title="Auto-Sync o cambia mirror MangaWorld">
                         <span id="headerDomainShortBadge">🌐 .me ⚡</span>
-                    </button>
-
-                    <!-- Pulsante Profilo Lettore Condivisibile & Sfide (v12) -->
-                    <button onclick="openProfilePassportModal()" id="headerProfileBtn" class="px-2.5 py-1.5 rounded-xl bg-violet-600/20 border border-violet-500/45 hover:border-violet-400 text-[11px] font-extrabold text-violet-200 transition flex items-center gap-1 shrink-0" title="Il Tuo Profilo KomaFlow, Card Condivisibile, Temi & Sfide">
-                        <span id="headerProfileAvatar">🥷</span>
-                        <span id="headerProfileNick" class="hidden md:inline max-w-[84px] truncate">@Lettore</span>
                     </button>
 
                     <!-- Modalità Incognito / Ospite in 1 Tap -->
@@ -393,27 +330,20 @@
                     <button onclick="setLibCategory('offline')" id="libCat-offline" class="px-3 py-2 rounded-xl text-xs font-bold bg-surface border border-zinc-800 text-emerald-300 shrink-0 transition">📥 Offline <span id="cnt-offline" class="opacity-80"></span></button>
                     <button onclick="setLibCategory('plan')" id="libCat-plan" class="px-3 py-2 rounded-xl text-xs font-bold bg-surface border border-zinc-800 text-zinc-300 shrink-0 transition">📌 Da Leggere <span id="cnt-plan" class="opacity-75"></span></button>
                     <button onclick="setLibCategory('completed')" id="libCat-completed" class="px-3 py-2 rounded-xl text-xs font-bold bg-surface border border-zinc-800 text-zinc-300 shrink-0 transition">✅ Completati <span id="cnt-completed" class="opacity-75"></span></button>
-                    <button onclick="setLibCategory('almost')" id="libCat-almost" class="px-3 py-2 rounded-xl text-xs font-bold bg-surface border border-zinc-800 text-amber-300 shrink-0 transition" title="Serie a cui mancano 5 o meno capitoli per metterti in pari">⏳ Quasi in Pari <span id="cnt-almost" class="opacity-80"></span></button>
                     <div id="customTagPillsContainer" class="flex items-center gap-1.5 shrink-0"></div>
                 </div>
 
                 <div class="flex gap-2">
-                    <div class="relative flex-1 sm:w-60">
+                    <div class="relative flex-1 sm:w-56">
                         <i data-lucide="search" class="w-3.5 h-3.5 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                        <input id="libSearchInput" oninput="renderLibrary()" type="text" placeholder="Filtra manga o parla 🎤..." class="w-full bg-surface border border-zinc-800 focus:border-violet-500 rounded-xl pl-9 pr-8 py-2 text-xs text-white outline-none">
-                        <button onclick="startVoiceSearchForInput('libSearchInput', true)" class="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-emerald-400 text-xs" title="Ricerca Vocale al Microfono">🎤</button>
+                        <input id="libSearchInput" oninput="renderLibrary()" type="text" placeholder="Filtra manga o tag..." class="w-full bg-surface border border-zinc-800 focus:border-violet-500 rounded-xl pl-9 pr-3 py-2 text-xs text-white outline-none">
                     </div>
                     <select id="libSortSelect" onchange="renderLibrary()" class="bg-surface border border-zinc-800 rounded-xl px-2.5 py-2 text-xs font-semibold text-zinc-200 outline-none">
                         <option value="priority">In Lettura Prima</option>
                         <option value="recent">Letti di Recente</option>
-                        <option value="pct_desc">% Completamento ↓</option>
-                        <option value="remaining_asc">Meno Cap. Rimasti</option>
                         <option value="title">A-Z Titolo</option>
                         <option value="chapter">Capitolo ↓</option>
                     </select>
-                    <button onclick="shareCurrentVisibleListWithFriends()" class="px-2.5 py-2 rounded-xl bg-surface border border-violet-500/40 hover:border-violet-400 text-violet-300 text-xs font-extrabold shrink-0 transition" title="Condividi questa vista/lista con un amico tramite Link Magico">
-                        📤 Lista
-                    </button>
                     <label class="px-3 py-2 rounded-xl bg-surface border border-emerald-500/40 hover:border-emerald-400 text-emerald-300 text-xs font-extrabold cursor-pointer flex items-center gap-1.5 shrink-0 transition" title="Apri file .CBZ o .ZIP locale nel Lettore OLED">
                         <i data-lucide="folder-open" class="w-3.5 h-3.5"></i>
                         <span class="hidden sm:inline">.CBZ</span>
@@ -458,9 +388,6 @@
                         class="w-full bg-surface border border-zinc-800 focus:border-violet-500 rounded-2xl pl-11 pr-24 py-3 text-sm text-white placeholder-zinc-500 outline-none transition"
                         onkeydown="if(event.key==='Enter') executeLiveSearch()"
                     >
-                    <button onclick="startVoiceSearchForInput('exploreSearchInput', false)" class="absolute right-20 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg text-zinc-400 hover:text-emerald-400 text-sm" title="Cerca a Voce">
-                        🎤
-                    </button>
                     <button onclick="executeLiveSearch()" class="absolute right-2 top-1/2 -translate-y-1/2 px-3.5 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-bold text-white">
                         Cerca
                     </button>
@@ -1012,9 +939,6 @@
                     <i data-lucide="arrow-left" class="w-4 h-4"></i>
                 </button>
                 <h2 id="detStickyTitle" class="font-display font-bold text-sm sm:text-base text-white truncate flex-1">Scheda Manga</h2>
-                <button onclick="shareSingleMangaLink()" class="px-2.5 py-1 rounded-lg bg-violet-600/25 hover:bg-violet-600 border border-violet-500/40 text-violet-200 hover:text-white text-[10px] font-extrabold shrink-0 transition" title="Genera Link Magico per consigliare questa serie a un amico">
-                    📤 Consiglia
-                </button>
                 <span id="detSourceTag" class="px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px] font-extrabold shrink-0">Multi-Source</span>
             </div>
 
@@ -1068,33 +992,6 @@
                     </div>
                     <div id="detNotesCollapsible" class="hidden space-y-2 pt-1">
                         <textarea id="detSeriesNotesInput" rows="3" oninput="saveActiveMangaNotes(this.value)" placeholder="Scrivi qui appunti sulla trama, nomi dei personaggi secondari, teorie o capitoli epici da ricordare..." class="w-full bg-oled border border-zinc-800 focus:border-violet-500 rounded-xl p-2.5 text-xs text-white placeholder-zinc-500 outline-none"></textarea>
-                    </div>
-                </div>
-
-                <!-- MAPPA SAGHE / ARCHI NARRATIVI (STORY ARC TRACKER) & RICERCA CAPITOLO DA SCENA/RICORDO (v12) -->
-                <div class="bg-gradient-to-r from-violet-950/35 via-surface to-indigo-950/30 border border-violet-500/35 rounded-2xl p-3 space-y-2.5">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <button onclick="toggleStoryArcMapPanel()" class="text-xs font-extrabold text-emerald-300 hover:text-white flex items-center gap-1.5">
-                            <span>🗺️ Mappa Saghe & Archi Narrativi</span>
-                            <span id="detCurrentArcBadge" class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-200 text-[10px] font-bold">Mostra Saghe</span>
-                        </button>
-                        <button onclick="document.getElementById('detSceneFinderBox').classList.toggle('hidden')" class="px-2.5 py-1 rounded-xl bg-oled border border-sky-500/40 hover:border-sky-400 text-sky-300 text-[11px] font-extrabold transition">
-                            🔎 Trova Cap. da Scena / Citazione
-                        </button>
-                    </div>
-
-                    <!-- Striscia Saghe Interattiva -->
-                    <div id="detStoryArcsStrip" class="hidden flex gap-2 overflow-x-auto no-scrollbar pt-1 pb-0.5"></div>
-
-                    <!-- Ricerca Capitolo dal Ricordo / Scena Famosa -->
-                    <div id="detSceneFinderBox" class="hidden pt-2 border-t border-zinc-800/80 space-y-2">
-                        <div class="flex gap-1.5">
-                            <input id="detSceneQueryInput" type="text" onkeydown="if(event.key==='Enter') searchChapterBySceneMemory()" placeholder="Descrivi la scena o citazione (es. 'Gear 5', 'Zoro vs King', 'Sukuna Shibuya')..." class="flex-1 bg-oled border border-zinc-800 focus:border-sky-400 rounded-xl px-3 py-1.5 text-xs text-white outline-none">
-                            <button onclick="searchChapterBySceneMemory()" class="px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 font-extrabold text-xs shrink-0">
-                                Trova ⚡
-                            </button>
-                        </div>
-                        <div id="detSceneResultsList" class="space-y-1.5 max-h-44 overflow-y-auto"></div>
                     </div>
                 </div>
 
@@ -1219,20 +1116,8 @@
 
             <!-- Barra Strumenti Pro Scorrevole (Zero affollamento su mobile 360px, 10 strumenti in 1 tap!) -->
             <div class="flex items-center gap-1.5 px-2.5 pb-1.5 overflow-x-auto no-scrollbar">
-                <button onclick="toggleOcrBalloonMode(event)" id="readerOcrTranslateBtn" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-sky-400 text-[11px] font-extrabold text-sky-300 shrink-0" title="Traduci Balloon singolo in Italiano">
-                    🈶 Balloon
-                </button>
-                <button onclick="autoTranslateCurrentFullPage(event)" id="readerFullPageTransBtn" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-sky-400 text-[11px] font-extrabold text-sky-200 shrink-0" title="Traduzione Automatica dell'Intera Tavola con Overlay sui Balloon">
-                    🌐 Pagina ITA
-                </button>
-                <button onclick="speakCurrentPageMultiVoice(event)" id="readerMultiVoiceBtn" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-amber-400 text-[11px] font-extrabold text-amber-200 shrink-0" title="Doppiaggio Vignette Multi-Voce (Narratore TTS AI-Lite)">
-                    🎭 Voce
-                </button>
-                <button onclick="toggleInfiniteBingeMode()" id="readerBingeBtn" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-emerald-400 text-[11px] font-extrabold text-emerald-300 shrink-0" title="Modalità Binge Maratona: attacca automaticamente il capitolo successivo sotto senza interruzioni">
-                    ♾️ Binge
-                </button>
-                <button onclick="openSourceComparatorModal(event)" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-violet-400 text-[11px] font-extrabold text-violet-200 shrink-0" title="Confronta Risoluzione e Nitidezza Tavole Side-by-Side tra più siti">
-                    ⚖️ Confronta
+                <button onclick="toggleOcrBalloonMode(event)" id="readerOcrTranslateBtn" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-sky-400 text-[11px] font-extrabold text-sky-300 shrink-0" title="Traduci Balloon in Italiano">
+                    🈶 Traduci
                 </button>
                 <button onclick="toggleGuidedPanelMode(event)" id="readerGuidedPanelBtn" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-violet-400 text-[11px] font-extrabold text-violet-300 shrink-0" title="Lettura Guidata Vignetta-per-Vignetta (Smart Panel Zoom)">
                     🎬 Vignette
@@ -1345,9 +1230,7 @@
 
             <!-- MODALITÀ PAGINA SINGOLA RTL / LTR & DOPPIA PAGINA 2P -->
             <div id="readerPagedStream" class="hidden w-full min-h-[78vh] flex items-center justify-center gap-1 px-1 py-2">
-                <div id="readerSingleWrap" class="relative inline-flex items-center justify-center">
-                    <img id="readerSingleImg" src="" alt="Tavola Scan" crossorigin="anonymous" referrerpolicy="no-referrer" class="max-h-[85vh] max-w-full object-contain transition-transform duration-200">
-                </div>
+                <img id="readerSingleImg" src="" alt="Tavola Scan" crossorigin="anonymous" referrerpolicy="no-referrer" class="max-h-[85vh] max-w-full object-contain transition-transform duration-200">
                 <img id="readerSecondImg" src="" alt="Tavola Scan 2" crossorigin="anonymous" referrerpolicy="no-referrer" class="hidden max-h-[85vh] max-w-[49.5%] object-contain transition-transform duration-200">
             </div>
         </div>
@@ -1362,7 +1245,6 @@
             <div class="flex items-center justify-between gap-2">
                 <span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[10px] font-extrabold uppercase">🈶 Traduttore Balloon OCR ➔ Italiano</span>
                 <div class="flex items-center gap-1.5">
-                    <button onclick="speakLastTranslatedBalloon()" class="px-2 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-zinc-950 text-[10px] font-extrabold transition">🎭 Ascolta</button>
                     <button onclick="toggleOcrBalloonMode()" class="px-2 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-[10px] font-bold text-sky-300">Nuova Area</button>
                     <button onclick="document.getElementById('ocrResultCard').classList.add('hidden')" class="px-2 py-0.5 rounded bg-zinc-800 text-zinc-400 hover:text-white text-xs">✕</button>
                 </div>
@@ -1386,162 +1268,6 @@
                     <i data-lucide="skip-forward" class="w-4 h-4"></i>
                 </button>
             </div>
-        </div>
-    </div>
-
-    <!-- ==================== MODALE PASSAPORTO PROFILO CONDIVISIBILE, TEMI, SFIDE & P2P SYNC (v12) ==================== -->
-    <div id="profilePassportModal" class="fixed inset-0 z-[190] hidden bg-black/85 backdrop-blur-xl overflow-y-auto p-3 sm:p-6" onclick="if(event.target===this) closeProfilePassportModal()">
-        <div class="max-w-2xl mx-auto bg-surface border border-violet-500/40 rounded-3xl p-4 sm:p-6 space-y-5 shadow-2xl my-4">
-            <div class="flex items-center justify-between gap-2 border-b border-zinc-800 pb-3">
-                <div class="flex items-center gap-2.5">
-                    <span class="text-2xl" id="profModalBigAvatar">🥷</span>
-                    <div>
-                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">Account Locale & Social Card • Zero Server</span>
-                        <h3 class="font-display font-extrabold text-lg text-white">Passaporto Lettore KomaFlow v12</h3>
-                    </div>
-                </div>
-                <button onclick="closeProfilePassportModal()" class="w-8 h-8 rounded-xl bg-oled border border-zinc-700 text-zinc-300 hover:text-white">✕</button>
-            </div>
-
-            <!-- Identità Base: @Nickname, Avatar & Bio -->
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-oled/90 border border-zinc-800 rounded-2xl p-3.5">
-                <div>
-                    <label class="text-[10px] font-bold uppercase text-zinc-400">Nickname (@)</label>
-                    <input id="profNickInput" type="text" maxlength="24" oninput="saveUserProfileFields()" placeholder="@TuoNome" class="mt-1 w-full bg-surface border border-zinc-700 focus:border-violet-500 rounded-xl px-3 py-1.5 text-xs font-bold text-white outline-none">
-                </div>
-                <div>
-                    <label class="text-[10px] font-bold uppercase text-zinc-400">Avatar Rapido</label>
-                    <div class="mt-1 flex items-center gap-1 overflow-x-auto no-scrollbar">
-                        <button onclick="setProfileAvatar('🥷')" class="px-2 py-1 rounded-lg bg-surface border border-zinc-700 text-sm">🥷</button>
-                        <button onclick="setProfileAvatar('🏴‍☠️')" class="px-2 py-1 rounded-lg bg-surface border border-zinc-700 text-sm">🏴‍☠️</button>
-                        <button onclick="setProfileAvatar('⚔️')" class="px-2 py-1 rounded-lg bg-surface border border-zinc-700 text-sm">⚔️</button>
-                        <button onclick="setProfileAvatar('🐉')" class="px-2 py-1 rounded-lg bg-surface border border-zinc-700 text-sm">🐉</button>
-                        <button onclick="setProfileAvatar('👁️')" class="px-2 py-1 rounded-lg bg-surface border border-zinc-700 text-sm">👁️</button>
-                        <button onclick="setProfileAvatar('👑')" class="px-2 py-1 rounded-lg bg-surface border border-zinc-700 text-sm">👑</button>
-                    </div>
-                </div>
-                <div>
-                    <label class="text-[10px] font-bold uppercase text-zinc-400">Motto / Bio Breve</label>
-                    <input id="profBioInput" type="text" maxlength="60" oninput="saveUserProfileFields()" placeholder="Collezionista Shonen & Manhwa" class="mt-1 w-full bg-surface border border-zinc-700 focus:border-violet-500 rounded-xl px-3 py-1.5 text-xs text-white outline-none">
-                </div>
-            </div>
-
-            <!-- Sfida di Lettura Mensile & Medaglie Sbloccate -->
-            <div class="bg-gradient-to-r from-violet-950/50 via-oled to-emerald-950/40 border border-violet-500/35 rounded-2xl p-4 space-y-3">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                        <span class="text-[10px] font-extrabold uppercase text-amber-300">🏆 Sfida di Lettura del Mese</span>
-                        <p id="profChallengeLabel" class="text-xs font-bold text-white mt-0.5">0 / 30 capitoli letti questo mese</p>
-                    </div>
-                    <div class="flex items-center gap-1.5 text-xs">
-                        <span class="text-zinc-400 text-[11px]">Obiettivo:</span>
-                        <select id="profMonthlyGoalSelect" onchange="updateMonthlyGoalTarget(this.value)" class="bg-surface border border-zinc-700 rounded-lg px-2 py-1 text-xs font-bold text-emerald-300 outline-none">
-                            <option value="15">15 cap</option>
-                            <option value="30">30 cap</option>
-                            <option value="50">50 cap</option>
-                            <option value="100">100 cap</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="w-full h-2 bg-zinc-800 rounded-full overflow-hidden">
-                    <div id="profChallengeBar" class="h-full bg-gradient-to-r from-amber-400 via-violet-500 to-emerald-400 transition-all duration-300" style="width: 10%"></div>
-                </div>
-                <div id="profUnlockedBadgesRow" class="flex flex-wrap gap-1.5 pt-1"></div>
-            </div>
-
-            <!-- Temi Cromatici & Modalità E-Ink (Kindle / Boox / Sole Diretto) -->
-            <div class="bg-oled border border-zinc-800 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
-                <div class="space-y-0.5">
-                    <p class="text-xs font-extrabold text-white">🎨 Tema Accento & Modalità E-Ink</p>
-                    <p class="text-[11px] text-zinc-400">Personalizza i colori o attiva l'alto contrasto E-Ink per eReader/sole</p>
-                </div>
-                <div class="flex flex-wrap items-center gap-1.5">
-                    <button onclick="setAppThemeAccent('violet')" class="px-2.5 py-1 rounded-xl bg-violet-600 text-white text-[11px] font-extrabold">💜 Viola</button>
-                    <button onclick="setAppThemeAccent('emerald')" class="px-2.5 py-1 rounded-xl bg-emerald-600 text-white text-[11px] font-extrabold">💚 Smeraldo</button>
-                    <button onclick="setAppThemeAccent('crimson')" class="px-2.5 py-1 rounded-xl bg-rose-600 text-white text-[11px] font-extrabold">❤️ Cremisi</button>
-                    <button onclick="setAppThemeAccent('gold')" class="px-2.5 py-1 rounded-xl bg-amber-600 text-zinc-950 text-[11px] font-extrabold">💛 Oro</button>
-                    <button onclick="toggleEinkHighContrastMode()" id="btnToggleEink" class="px-2.5 py-1 rounded-xl bg-surface border border-zinc-700 text-zinc-200 text-[11px] font-extrabold">📰 E-Ink OFF</button>
-                </div>
-            </div>
-
-            <!-- Azioni Social: Scarica Card PNG Instagram/Telegram & Condividi Link Profilo -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <button onclick="exportReaderPassportCardPng()" class="py-3 px-4 rounded-2xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-lg">
-                    <span>🖼️ Scarica Card Profilo PNG (Social)</span>
-                </button>
-                <button onclick="shareProfilePassportLink()" class="py-3 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs flex items-center justify-center gap-2 shadow-lg">
-                    <span>📤 Copia Link Profilo & Top Serie</span>
-                </button>
-            </div>
-
-            <!-- Cloud Relay Code (1-Tap) & Sync P2P Diretto Wi-Fi WebRTC -->
-            <div class="border-t border-zinc-800 pt-4 space-y-3">
-                <div class="flex items-center justify-between flex-wrap gap-2">
-                    <h4 class="text-xs font-extrabold uppercase tracking-wider text-sky-300">📡 Codice Cloud Rapido & P2P Diretto (PC ⇄ Telefono)</h4>
-                    <button onclick="toggleWebRtcP2pBox()" class="text-[11px] font-bold text-violet-300 hover:underline">⚡ Apri P2P WebRTC Serverless</button>
-                </div>
-
-                <div class="flex flex-col sm:flex-row gap-2">
-                    <button onclick="createQuickCloudSyncCode()" class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 font-extrabold text-xs shrink-0">
-                        ☁️ Genera Codice Cloud
-                    </button>
-                    <input id="cloudRelayCodeInput" type="text" placeholder="Codice Cloud (es. KF-...) per collegare un altro dispositivo" class="flex-1 bg-oled border border-zinc-800 focus:border-sky-400 rounded-xl px-3 py-2 text-xs font-mono text-sky-300 outline-none">
-                    <button onclick="pullFromQuickCloudSyncCode()" class="px-3.5 py-2 rounded-xl bg-surface border border-sky-500/40 hover:bg-sky-500/20 text-sky-300 font-extrabold text-xs shrink-0">
-                        📥 Carica Codice
-                    </button>
-                </div>
-
-                <!-- Box WebRTC P2P Serverless Diretto -->
-                <div id="webrtcP2pBox" class="hidden bg-oled border border-violet-500/35 rounded-2xl p-3 space-y-2.5 text-xs">
-                    <p class="text-[11px] text-zinc-300 leading-relaxed">
-                        <strong>Sync P2P Diretto (Zero Server):</strong> Premi <em>1. Crea Offerta</em> sul Dispositivo A, incolla il pacchetto sul Dispositivo B (che genera la Risposta), e incolla la Risposta su A per trasferire direttamente libreria, note e momenti via rete locale!
-                    </p>
-                    <div class="flex flex-wrap gap-2">
-                        <button onclick="startWebRtcHostOffer()" class="px-3 py-1.5 rounded-xl bg-violet-600 text-white font-bold text-[11px]">1. Crea Offerta (Host)</button>
-                        <button onclick="acceptWebRtcOfferAndCreateAnswer()" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-zinc-950 font-extrabold text-[11px]">2. Ricevi Offerta & Rispondi</button>
-                        <button onclick="completeWebRtcHostConnection()" class="px-3 py-1.5 rounded-xl bg-amber-500 text-zinc-950 font-extrabold text-[11px]">3. Conferma Risposta</button>
-                    </div>
-                    <textarea id="webrtcSignalTextarea" rows="2" placeholder="Incolla o copia qui il token di connessione P2P..." class="w-full bg-surface border border-zinc-800 rounded-xl p-2 text-[10px] font-mono text-emerald-300 outline-none"></textarea>
-                    <p id="webrtcStatusText" class="text-[10px] font-mono text-zinc-400">Stato P2P: In attesa</p>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ==================== MODALE IMPORTAZIONE LISTA / PROFILO CONDIVISO DA UN AMICO (#kfshare=) ==================== -->
-    <div id="sharedImportModal" class="fixed inset-0 z-[200] hidden bg-black/85 backdrop-blur-xl overflow-y-auto p-3 sm:p-6" onclick="if(event.target===this) document.getElementById('sharedImportModal').classList.add('hidden')">
-        <div class="max-w-lg mx-auto bg-surface border border-emerald-500/50 rounded-3xl p-5 space-y-4 shadow-2xl my-8">
-            <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2.5">
-                    <span id="sharedSenderAvatar" class="text-2xl">🥷</span>
-                    <div>
-                        <span class="text-[10px] font-extrabold uppercase text-emerald-400">Lista Condivisa KomaFlow</span>
-                        <h3 id="sharedSenderHeading" class="font-display font-extrabold text-base sm:text-lg text-white">Consigliati da @Amico</h3>
-                    </div>
-                </div>
-                <button onclick="document.getElementById('sharedImportModal').classList.add('hidden')" class="w-8 h-8 rounded-xl bg-oled border border-zinc-700 text-zinc-400 hover:text-white">✕</button>
-            </div>
-            <p id="sharedSenderBio" class="text-xs text-zinc-300 italic"></p>
-            <div id="sharedItemsListContainer" class="max-h-64 overflow-y-auto space-y-2 pr-1"></div>
-            <div class="flex gap-2 pt-2 border-t border-zinc-800">
-                <button onclick="importAllSharedItemsToPlan()" class="flex-1 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs shadow">
-                    📥 Aggiungi Tutti a "Da Leggere" (Senza Sovrascrivere i Tuoi)
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- ==================== MODALE COMPARATORE QUALITÀ SCAN SIDE-BY-SIDE (v12) ==================== -->
-    <div id="sourceComparatorModal" class="fixed inset-0 z-[195] hidden bg-black/92 backdrop-blur-xl overflow-y-auto p-3 sm:p-5" onclick="if(event.target===this) document.getElementById('sourceComparatorModal').classList.add('hidden')">
-        <div class="max-w-5xl mx-auto bg-surface border border-violet-500/40 rounded-3xl p-4 sm:p-5 space-y-4 shadow-2xl my-4">
-            <div class="flex items-center justify-between gap-2 border-b border-zinc-800 pb-3">
-                <div>
-                    <span class="text-[10px] font-extrabold uppercase text-violet-300">⚖️ Confronto Risoluzione & Nitidezza Reale</span>
-                    <h3 id="compModalTitle" class="font-display font-extrabold text-base sm:text-lg text-white">Comparatore Fonti Scan</h3>
-                </div>
-                <button onclick="document.getElementById('sourceComparatorModal').classList.add('hidden')" class="w-8 h-8 rounded-xl bg-oled border border-zinc-700 text-zinc-300 hover:text-white">✕</button>
-            </div>
-            <div id="compCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
         </div>
     </div>
 
@@ -1949,18 +1675,6 @@
             smartAutoCrop: false,
             autoStitchSpreads: false,
             ultraDataSaver: false,
-            infiniteBinge: false,
-            themeAccent: 'violet', // 'violet' | 'emerald' | 'crimson' | 'gold'
-            einkMode: false,
-            userProfile: {
-                nickname: '@LettoreKoma',
-                avatar: '🥷',
-                bio: 'Collezionista Manga & Webtoon',
-                monthlyGoal: 30,
-                monthlyCount: 0,
-                monthlyKey: '',
-                cloudSyncId: ''
-            },
             incognitoMode: false,
             recSourceMode: 'both',
             komgaServerUrl: '',
@@ -4663,8 +4377,6 @@
 
             // Sincronizza anche il blocco Appunti Serie & il Badge Profilo Serie su misura!
             syncDetailNotesAndProfileUi(mangaObj);
-            renderStoryArcTracker(mangaObj);
-            document.getElementById('detSceneResultsList').innerHTML = '';
 
             // 2. Avvia in parallelo TUTTI i 6 Gruppi di Motori Indipendenti!
             ['md', 'mw', 'mp', 'wc', 'mk', 'bt'].forEach(c => setEnginePillState(c, 'loading'));
@@ -5543,25 +5255,22 @@
                 pagedBox.classList.add('hidden');
 
                 webtoonBox.innerHTML = pages.map((p, idx) => `
-                    <div class="kf-page-scan-wrap" data-wrap-pg="${idx + 1}" data-chap="${chapNum}">
-                        <img
-                            src="${p.displayUrl}"
-                            data-raw="${p.rawUrl}"
-                            data-fullhd="${p.fullHd || p.rawUrl}"
-                            data-stage="0"
-                            data-pg="${idx + 1}"
-                            data-chap="${chapNum}"
-                            referrerpolicy="no-referrer"
-                            decoding="async"
-                            fetchpriority="${Math.abs((idx + 1) - currentPage) <= 1 ? 'high' : 'auto'}"
-                            loading="${idx < Math.max(5, currentPage + 3) ? 'eager' : 'lazy'}"
-                            crossorigin="anonymous"
-                            onload="window.onScanImgLoaded(this)"
-                            onerror="window.handleScanPageError(this)"
-                            alt="Pagina ${idx + 1}"
-                            class="webtoon-scan-img"
-                        >
-                    </div>
+                    <img
+                        src="${p.displayUrl}"
+                        data-raw="${p.rawUrl}"
+                        data-fullhd="${p.fullHd || p.rawUrl}"
+                        data-stage="0"
+                        data-pg="${idx + 1}"
+                        referrerpolicy="no-referrer"
+                        decoding="async"
+                        fetchpriority="${Math.abs((idx + 1) - currentPage) <= 1 ? 'high' : 'auto'}"
+                        loading="${idx < Math.max(5, currentPage + 3) ? 'eager' : 'lazy'}"
+                        crossorigin="anonymous"
+                        onload="window.onScanImgLoaded(this)"
+                        onerror="window.handleScanPageError(this)"
+                        alt="Pagina ${idx + 1}"
+                        class="webtoon-scan-img"
+                    >
                 `).join('') + `
                     <div class="w-full py-12 px-4 bg-zinc-950 border-t border-zinc-800 text-center space-y-3">
                         <p class="text-xs font-bold text-emerald-400">✓ Capitolo ${chapNum} Completato (${pages.length} tavole)</p>
@@ -5627,7 +5336,6 @@
         }
 
         function setSinglePageImage(pgNum) {
-            document.querySelectorAll('#readerSingleWrap .kf-auto-balloon-box').forEach(el => el.remove());
             const p = readerState.pages[pgNum - 1];
             if (!p) return;
             const pagedBox = document.getElementById('readerPagedStream');
@@ -5822,33 +5530,18 @@
 
         document.getElementById('readerViewport').addEventListener('scroll', () => {
             if (state.readerMode !== 'webtoon' || !readerState.pages.length) return;
-            const vp = document.getElementById('readerViewport');
             const imgs = document.querySelectorAll('#readerWebtoonStream img.webtoon-scan-img');
             const mid = window.innerHeight * 0.45;
             let curr = readerState.currentPage;
-            let visibleChap = readerState.chapNum;
             imgs.forEach(im => {
                 const r = im.getBoundingClientRect();
-                if (r.top <= mid && r.bottom >= mid) {
-                    curr = parseInt(im.getAttribute('data-pg'), 10);
-                    const cAttr = parseFloat(im.getAttribute('data-chap') || String(readerState.chapNum));
-                    if (!isNaN(cAttr)) visibleChap = cAttr;
-                }
+                if (r.top <= mid && r.bottom >= mid) curr = parseInt(im.getAttribute('data-pg'), 10);
             });
-            if (visibleChap !== readerState.chapNum) {
-                readerState.chapNum = visibleChap;
-                document.getElementById('readerProviderBadge').textContent = `♾️ Cap. ${visibleChap}`;
-                populateReaderChapterDropdown(visibleChap);
-            }
             if (curr !== readerState.currentPage) {
                 readerState.currentPage = curr;
                 updateReaderCounter();
                 maybePreloadNextChapter();
                 if (readerState.manga) recordRealProgress(readerState.manga, readerState.chapNum, curr);
-            }
-            // Modalità Binge Infinita: quando sei a meno di 950px dal fondo, aggancia sotto il prossimo capitolo senza interruzioni!
-            if (state.infiniteBinge && (vp.scrollHeight - (vp.scrollTop + vp.clientHeight) < 950)) {
-                maybeAppendNextBingeChapter();
             }
         });
 
@@ -6047,7 +5740,6 @@
             setBtnStyle('readerAutoCropBtn', state.smartAutoCrop, 'px-2.5 py-1 rounded-xl bg-emerald-500 text-zinc-950 text-[11px] font-extrabold shrink-0 shadow');
             setBtnStyle('readerStitchBtn', state.autoStitchSpreads, 'px-2.5 py-1 rounded-xl bg-indigo-500 text-white text-[11px] font-extrabold shrink-0 shadow');
             setBtnStyle('readerDataSaverBtn', state.ultraDataSaver, 'px-2.5 py-1 rounded-xl bg-emerald-500/25 border border-emerald-400 text-[11px] font-extrabold text-emerald-300 shrink-0');
-            setBtnStyle('readerBingeBtn', state.infiniteBinge, 'px-2.5 py-1 rounded-xl bg-emerald-500 text-zinc-950 text-[11px] font-extrabold shrink-0 shadow');
         }
 
         function toggleSmartAutoCrop() {
@@ -6786,11 +6478,6 @@
 
             saveState();
 
-            // Aggiorna contatore Sfida Mensile se l'utente ha avanzato di almeno 1 capitolo!
-            if (chapNum > 0 && Math.floor(chapNum) > Math.floor(prevChap)) {
-                incrementMonthlyChallengeCount(1);
-            }
-
             // Se è cambiato il capitolo e l'utente ha attivato AniList Token, invia il progresso in background!
             if (state.anilistToken && chapNum > 0 && Math.floor(chapNum) > Math.floor(prevChap)) {
                 const syncTag = `${key}_${Math.floor(chapNum)}`;
@@ -6809,7 +6496,6 @@
 
         function closeReader() {
             readerState.openToken++;
-            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
             stopAutoScroll();
             stopGyroTiltScroll();
             resetGuidedPanelState();
@@ -6951,9 +6637,7 @@
                 mwSrcBoot.domain = state.activeDomain.replace(/^https?:\/\//, '');
                 mwSrcBoot.searchUrl = `${state.activeDomain}/archive?keyword={q}`;
             }
-            applyThemeAndEinkClasses();
             checkUrlHashSyncOnBoot();
-            checkSharedListHashOnBoot();
             updateGlobalBadges();
             renderLibrary();
 
@@ -7059,11 +6743,6 @@
                     ? 'px-2.5 py-1.5 rounded-xl bg-amber-500 text-zinc-950 text-[11px] font-extrabold transition shadow'
                     : 'px-2 py-1.5 rounded-xl bg-surface border border-zinc-800 hover:border-amber-400 text-[11px] font-extrabold text-zinc-400 transition';
             }
-            const pAv = document.getElementById('headerProfileAvatar');
-            const pNk = document.getElementById('headerProfileNick');
-            if (pAv) pAv.textContent = state.userProfile?.avatar || '🥷';
-            if (pNk) pNk.textContent = state.userProfile?.nickname || '@Lettore';
-
             const streakVal = Math.max(1, state.readingStats?.streakDays || 1);
             const hStreak = document.getElementById('headerStreakBadge');
             if (hStreak) hStreak.textContent = `${streakVal}🔥`;
@@ -7120,7 +6799,7 @@
 
         function setLibCategory(cat) {
             state.libCategory = cat;
-            ['all', 'reading', 'new', 'offline', 'plan', 'completed', 'almost'].forEach(c => {
+            ['all', 'reading', 'new', 'offline', 'plan', 'completed'].forEach(c => {
                 const btn = document.getElementById(`libCat-${c}`);
                 if (!btn) return;
                 btn.className = c === cat
@@ -7141,8 +6820,7 @@
                 new: visibleItems.filter(x => x.hasNewChapter).length,
                 offline: visibleItems.filter(x => hasMangaAnyOfflineChapter(x.key)).length,
                 plan: visibleItems.filter(x => x.status === 'plan').length,
-                completed: visibleItems.filter(x => x.status === 'completed').length,
-                almost: visibleItems.filter(x => x.latestNum > x.lastReadNum && (x.latestNum - x.lastReadNum) <= 5 && x.lastReadNum > 0).length
+                completed: visibleItems.filter(x => x.status === 'completed').length
             };
             Object.keys(counts).forEach(k => {
                 const el = document.getElementById(`cnt-${k}`);
@@ -7167,7 +6845,6 @@
 
             let filtered = visibleItems.filter(item => {
                 if (state.libCategory === 'new' && !item.hasNewChapter) return false;
-                if (state.libCategory === 'almost' && !(item.latestNum > item.lastReadNum && (item.latestNum - item.lastReadNum) <= 5 && item.lastReadNum > 0)) return false;
                 if (state.libCategory === 'offline' && !hasMangaAnyOfflineChapter(item.key)) return false;
                 if (state.libCategory.startsWith('tag:')) {
                     const wantedTag = state.libCategory.slice(4);
@@ -7186,12 +6863,6 @@
 
             if (sortBy === 'title') {
                 filtered.sort((a, b) => a.name.localeCompare(b.name));
-            } else if (sortBy === 'pct_desc') {
-                const getPct = x => (x.lastReadNum > 0 ? (x.lastReadNum / Math.max(x.latestNum || 1, x.lastReadNum)) : 0);
-                filtered.sort((a, b) => getPct(b) - getPct(a));
-            } else if (sortBy === 'remaining_asc') {
-                const getRem = x => (x.latestNum > x.lastReadNum ? (x.latestNum - x.lastReadNum) : 99999);
-                filtered.sort((a, b) => getRem(a) - getRem(b));
             } else if (sortBy === 'chapter') {
                 filtered.sort((a, b) => (b.lastReadNum || 0) - (a.lastReadNum || 0));
             } else if (sortBy === 'recent') {
@@ -8117,7 +7788,7 @@
                 resolvedSlugs: state.resolvedSlugs,
                 dynamicSources: state.dynamicSources
             };
-            downloadBlob(JSON.stringify(payload, null, 2), `komaflow-v12-backup-${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
+            downloadBlob(JSON.stringify(payload, null, 2), `komaflow-v11-backup-${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
             showToast('Backup Esportato', 'File KomaFlow .JSON salvato.');
         }
 
@@ -8823,7 +8494,7 @@
 
         function downloadServiceWorkerFile() {
             const swCode = `// KomaFlow v11 — Offline-First Service Worker (per GitHub Pages / PWA)
-const SHELL_CACHE = 'komaflow-shell-v12';
+const SHELL_CACHE = 'komaflow-shell-v11';
 const MEDIA_CACHE = 'komaflow-covers-v1';
 const CORE_ASSETS = ['./', './index.html'];
 
@@ -8916,1155 +8587,6 @@ self.addEventListener('fetch', (event) => {
                 renderDetailChaptersList();
             }
             showToast('Priorità Lingua', state.langMode === 'auto' ? '🇮🇹 Italiano prioritario + 🇬🇧 ENG Fallback' : `Priorità ${state.langMode.toUpperCase()}`);
-        }
-
-        // =========================================================================
-        // 12. KOMAFLOW v12 ENGINES: PROFILO CONDIVISIBILE, CARD PNG, LINK MAGICI,
-        //     CLOUD CODE, WEBRTC P2P, TEMI/E-INK, VOCE, MULTI-VOICE TTS, AUTO-PAGE ITA,
-        //     INFINITE BINGE, COMPARATORE SCAN, STORY ARC MAP & SCENE FINDER
-        // =========================================================================
-
-        // --- 12.1 Temi Cromatici & Modalità E-Ink ---
-        function applyThemeAndEinkClasses() {
-            const b = document.body;
-            b.classList.remove('kf-theme-emerald', 'kf-theme-crimson', 'kf-theme-gold');
-            if (state.themeAccent && state.themeAccent !== 'violet') {
-                b.classList.add(`kf-theme-${state.themeAccent}`);
-            }
-            b.classList.toggle('kf-eink-mode', Boolean(state.einkMode));
-            const einkBtn = document.getElementById('btnToggleEink');
-            if (einkBtn) {
-                einkBtn.textContent = state.einkMode ? '📰 E-Ink ON' : '📰 E-Ink OFF';
-                einkBtn.className = state.einkMode
-                    ? 'px-2.5 py-1 rounded-xl bg-zinc-900 text-white border border-zinc-900 text-[11px] font-extrabold'
-                    : 'px-2.5 py-1 rounded-xl bg-surface border border-zinc-700 text-zinc-200 text-[11px] font-extrabold';
-            }
-        }
-
-        function setAppThemeAccent(acc) {
-            state.themeAccent = acc;
-            saveState();
-            applyThemeAndEinkClasses();
-            showToast('Tema Aggiornato 🎨', `Accento ${acc.toUpperCase()} applicato.`);
-        }
-
-        function toggleEinkHighContrastMode() {
-            state.einkMode = !state.einkMode;
-            saveState();
-            applyThemeAndEinkClasses();
-            showToast('Modalità E-Ink 📰', state.einkMode ? 'Alto contrasto carta E-Ink attivo (zero animazioni)' : 'Modalità OLED scura ripristinata');
-        }
-
-        // --- 12.2 Ricerca Vocale Nativa (Libreria & Esplora) ---
-        function startVoiceSearchForInput(inputId, isLibFilter = true) {
-            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-            if (!SR) {
-                showToast('Microfono Non Supportato', 'Usa Chrome, Edge o Safari aggiornato per la dettatura vocale.');
-                return;
-            }
-            const rec = new SR();
-            rec.lang = 'it-IT';
-            rec.interimResults = false;
-            rec.maxAlternatives = 1;
-            showToast('🎤 In Ascolto...', 'Pronuncia ora il titolo del manga o un genere...');
-            rec.onresult = (ev) => {
-                const transcript = (ev.results?.[0]?.[0]?.transcript || '').trim();
-                const el = document.getElementById(inputId);
-                if (el && transcript) {
-                    el.value = transcript;
-                    showToast('🎤 Rilevato', `"${transcript}"`);
-                    if (isLibFilter) renderLibrary();
-                    else executeLiveSearch();
-                }
-            };
-            rec.onerror = () => showToast('Microfono', 'Nessuna voce rilevata o permesso microfono negato.');
-            rec.start();
-        }
-
-        // --- 12.3 Passaporto Profilo, Sfida Mensile, Medaglie & Card PNG Social ---
-        function ensureUserProfileObj() {
-            const curMonth = new Date().toISOString().slice(0, 7); // YYYY-MM
-            if (!state.userProfile) {
-                state.userProfile = { nickname: '@LettoreKoma', avatar: '🥷', bio: 'Collezionista Manga & Webtoon', monthlyGoal: 30, monthlyCount: 0, monthlyKey: curMonth, cloudSyncId: '' };
-            }
-            if (state.userProfile.monthlyKey !== curMonth) {
-                state.userProfile.monthlyKey = curMonth;
-                state.userProfile.monthlyCount = 0;
-            }
-            return state.userProfile;
-        }
-
-        function incrementMonthlyChallengeCount(delta = 1) {
-            const p = ensureUserProfileObj();
-            p.monthlyCount = (p.monthlyCount || 0) + delta;
-            if (p.monthlyCount === p.monthlyGoal) {
-                showToast('🏆 Sfida Mensile Completata!', `Hai raggiunto il tuo obiettivo di ${p.monthlyGoal} capitoli questo mese!`);
-            }
-        }
-
-        function computeUserBadges() {
-            const items = Object.values(state.library || {});
-            const totalChaps = items.reduce((a, x) => a + Math.max(0, Math.floor(x.lastReadNum || 0)), 0);
-            const completedCnt = items.filter(x => x.status === 'completed').length;
-            const offCnt = Object.keys(state.offlineIndex || {}).length;
-            const streak = Math.max(1, state.readingStats?.streakDays || 1);
-            const p = ensureUserProfileObj();
-
-            const badges = [];
-            if (items.length >= 10) badges.push('📚 Collezionista (' + items.length + ')');
-            if (totalChaps >= 100) badges.push('⚡ 100+ Cap.');
-            if (totalChaps >= 1000) badges.push('👑 Re dei Manga (1000+ Cap)');
-            if (completedCnt >= 5) badges.push('✅ Finisher (' + completedCnt + ' serie)');
-            if (streak >= 3) badges.push('🔥 Streak ' + streak + 'gg');
-            if (offCnt >= 1) badges.push('📥 Archivista Offline');
-            if ((p.monthlyCount || 0) >= (p.monthlyGoal || 30)) badges.push('🏆 Campione del Mese');
-            if (!badges.length) badges.push('🌱 Nuovo Esploratore');
-            return { badges, totalChaps, seriesCount: items.length, completedCnt };
-        }
-
-        function openProfilePassportModal() {
-            const p = ensureUserProfileObj();
-            document.getElementById('profModalBigAvatar').textContent = p.avatar || '🥷';
-            document.getElementById('profNickInput').value = p.nickname || '@LettoreKoma';
-            document.getElementById('profBioInput').value = p.bio || '';
-            document.getElementById('profMonthlyGoalSelect').value = String(p.monthlyGoal || 30);
-            if (p.cloudSyncId) {
-                document.getElementById('cloudRelayCodeInput').value = `KF-${p.cloudSyncId}`;
-            }
-            refreshProfileChallengeUi();
-            applyThemeAndEinkClasses();
-            document.getElementById('profilePassportModal').classList.remove('hidden');
-        }
-
-        function closeProfilePassportModal() {
-            document.getElementById('profilePassportModal').classList.add('hidden');
-        }
-
-        function setProfileAvatar(em) {
-            const p = ensureUserProfileObj();
-            p.avatar = em;
-            document.getElementById('profModalBigAvatar').textContent = em;
-            saveState();
-        }
-
-        function saveUserProfileFields() {
-            const p = ensureUserProfileObj();
-            let nk = (document.getElementById('profNickInput')?.value || '').trim();
-            if (nk && !nk.startsWith('@')) nk = '@' + nk;
-            p.nickname = nk || '@LettoreKoma';
-            p.bio = (document.getElementById('profBioInput')?.value || '').trim();
-            saveState();
-        }
-
-        function updateMonthlyGoalTarget(val) {
-            const p = ensureUserProfileObj();
-            p.monthlyGoal = parseInt(val, 10) || 30;
-            saveState();
-            refreshProfileChallengeUi();
-        }
-
-        function refreshProfileChallengeUi() {
-            const p = ensureUserProfileObj();
-            const goal = p.monthlyGoal || 30;
-            const done = p.monthlyCount || 0;
-            const pct = Math.min(100, Math.round((done / goal) * 100));
-            const lbl = document.getElementById('profChallengeLabel');
-            const bar = document.getElementById('profChallengeBar');
-            if (lbl) lbl.textContent = `${done} / ${goal} capitoli letti questo mese (${pct}%)`;
-            if (bar) bar.style.width = `${Math.max(4, pct)}%`;
-
-            const { badges } = computeUserBadges();
-            const bRow = document.getElementById('profUnlockedBadgesRow');
-            if (bRow) {
-                bRow.innerHTML = badges.map(b => `<span class="px-2.5 py-1 rounded-xl bg-violet-600/25 border border-violet-500/40 text-violet-200 text-[11px] font-extrabold">${b}</span>`).join('');
-            }
-        }
-
-        // Esporta Scheda Profilo PNG HD 1080x1350 (pronta per Instagram Stories / Telegram!)
-        async function exportReaderPassportCardPng() {
-            const p = ensureUserProfileObj();
-            const { badges, totalChaps, seriesCount } = computeUserBadges();
-            const top5 = Object.values(state.library || {})
-                .filter(x => !x.is18)
-                .sort((a, b) => (b.lastReadNum || 0) - (a.lastReadNum || 0))
-                .slice(0, 5);
-
-            const cv = document.createElement('canvas');
-            cv.width = 1080;
-            cv.height = 1350;
-            const ctx = cv.getContext('2d');
-
-            // Sfondo gradiente OLED cyber-violet
-            const grad = ctx.createLinearGradient(0, 0, 1080, 1350);
-            grad.addColorStop(0, '#090910');
-            grad.addColorStop(0.5, '#17112b');
-            grad.addColorStop(1, '#071c18');
-            ctx.fillStyle = grad;
-            ctx.fillRect(0, 0, 1080, 1350);
-
-            // Cornice neon sottile
-            ctx.strokeStyle = '#7c3aed';
-            ctx.lineWidth = 6;
-            ctx.strokeRect(44, 44, 992, 1262);
-
-            // Header Card
-            ctx.fillStyle = '#10b981';
-            ctx.font = 'bold 28px sans-serif';
-            ctx.fillText('KOMAFLOW v12 • READER PASSPORT', 96, 120);
-
-            ctx.font = '110px sans-serif';
-            ctx.fillText(p.avatar || '🥷', 92, 260);
-
-            ctx.fillStyle = '#ffffff';
-            ctx.font = 'bold 62px sans-serif';
-            ctx.fillText(p.nickname || '@LettoreKoma', 240, 225);
-
-            ctx.fillStyle = '#a1a1aa';
-            ctx.font = '32px sans-serif';
-            ctx.fillText((p.bio || 'Collezionista Manga & Webtoon').slice(0, 48), 240, 275);
-
-            // Box Statistiche
-            const statsBoxes = [
-                { lbl: 'SERIE IN COLLEZIONE', val: String(seriesCount), col: '#c4b5fd' },
-                { lbl: 'CAPITOLI LETTI', val: totalChaps.toLocaleString('it-IT'), col: '#34d399' },
-                { lbl: 'STREAK ATTUALE', val: `${Math.max(1, state.readingStats?.streakDays || 1)} 🔥`, col: '#fbbf24' }
-            ];
-            statsBoxes.forEach((sb, idx) => {
-                const bx = 96 + idx * 305;
-                ctx.fillStyle = 'rgba(18, 18, 26, 0.92)';
-                ctx.fillRect(bx, 340, 280, 165);
-                ctx.strokeStyle = '#27272a';
-                ctx.lineWidth = 3;
-                ctx.strokeRect(bx, 340, 280, 165);
-                ctx.fillStyle = '#a1a1aa';
-                ctx.font = 'bold 20px sans-serif';
-                ctx.fillText(sb.lbl, bx + 24, 388);
-                ctx.fillStyle = sb.col;
-                ctx.font = 'bold 54px sans-serif';
-                ctx.fillText(sb.val, bx + 24, 468);
-            });
-
-            // Medaglie
-            ctx.fillStyle = '#34d399';
-            ctx.font = 'bold 28px sans-serif';
-            ctx.fillText('MEDAGLIE SBLOCCATE', 96, 580);
-            ctx.fillStyle = '#e4e4e7';
-            ctx.font = 'bold 26px sans-serif';
-            ctx.fillText(badges.slice(0, 4).join('   •   '), 96, 628);
-
-            // Top 5 Serie
-            ctx.fillStyle = '#a78bfa';
-            ctx.font = 'bold 30px sans-serif';
-            ctx.fillText('TOP 5 SERIE PIÙ LETTE', 96, 720);
-
-            top5.forEach((m, i) => {
-                const y = 760 + i * 96;
-                ctx.fillStyle = 'rgba(24, 24, 34, 0.9)';
-                ctx.fillRect(96, y, 888, 78);
-                ctx.fillStyle = '#10b981';
-                ctx.font = 'bold 34px sans-serif';
-                ctx.fillText(`#${i + 1}`, 122, y + 50);
-                ctx.fillStyle = '#ffffff';
-                ctx.font = 'bold 32px sans-serif';
-                ctx.fillText(m.name.slice(0, 34), 195, y + 50);
-                ctx.fillStyle = '#c4b5fd';
-                ctx.font = 'bold 28px monospace';
-                ctx.fillText(`Cap. ${m.lastReadNum || 0}`, 815, y + 50);
-            });
-
-            ctx.fillStyle = '#71717a';
-            ctx.font = '24px sans-serif';
-            ctx.fillText('Generato con KomaFlow Universal Reader • Zero Tracking', 96, 1272);
-
-            cv.toBlob(blob => {
-                if (!blob) return;
-                const a = document.createElement('a');
-                a.href = URL.createObjectURL(blob);
-                a.download = `KomaFlow_Passport_${(p.nickname || 'Reader').replace(/[^a-z0-9]/gi, '')}.png`;
-                document.body.appendChild(a);
-                a.click();
-                a.remove();
-                showToast('Scheda PNG Scaricata! 🖼️', 'Pronta da condividere su Telegram, Instagram o WhatsApp.');
-            }, 'image/png');
-        }
-
-        // --- 12.4 Condivisione Liste, Serie Singola & Profilo tramite Link Magico `#kfshare=` ---
-        let pendingSharedPayload = null;
-
-        function buildShareUrlFromItems(titleLabel, itemsArray) {
-            const p = ensureUserProfileObj();
-            const payload = {
-                n: p.nickname || '@Lettore',
-                a: p.avatar || '🥷',
-                b: titleLabel || p.bio || '',
-                m: itemsArray.slice(0, 25).map(it => [
-                    it.name,
-                    it.urlName || '',
-                    it.coverUrl || '',
-                    it.latestNum || 1
-                ])
-            };
-            const token = encodeSyncString(payload);
-            const baseUrl = location.href.startsWith('http') ? location.href.split('#')[0] : 'https://badas-zanna.github.io/Komaflow/';
-            return `${baseUrl}#kfshare=${token}`;
-        }
-
-        async function copyAndShareUrl(url, titleText) {
-            if (navigator.share) {
-                try {
-                    await navigator.share({ title: titleText, text: titleText, url });
-                    return;
-                } catch (_) {}
-            }
-            try { await navigator.clipboard.writeText(url); } catch (_) {}
-            showToast('Link Magico Copiato! 📤', 'Invialo a un amico: potrà importare la selezione in 1 clic!');
-        }
-
-        function shareProfilePassportLink() {
-            const topItems = Object.values(state.library || {})
-                .filter(x => !x.is18)
-                .sort((a, b) => (b.lastReadNum || 0) - (a.lastReadNum || 0))
-                .slice(0, 15);
-            const p = ensureUserProfileObj();
-            const url = buildShareUrlFromItems(`Top 15 Serie di ${p.nickname}`, topItems);
-            copyAndShareUrl(url, `Passaporto Manga di ${p.nickname} su KomaFlow`);
-        }
-
-        function shareCurrentVisibleListWithFriends() {
-            const visible = Object.values(state.library || {}).filter(x => (!x.is18 || state.showNsfw));
-            const sub = state.libCategory === 'all' ? visible.slice(0, 20) : visible.filter(x => {
-                if (state.libCategory.startsWith('tag:')) return (x.tags || []).includes(state.libCategory.slice(4));
-                return x.status === state.libCategory;
-            }).slice(0, 20);
-            if (!sub.length) {
-                showToast('Lista Vuota', 'Nessun manga nella vista corrente da condividere.');
-                return;
-            }
-            const p = ensureUserProfileObj();
-            const url = buildShareUrlFromItems(`Lista "${state.libCategory}" consigliata da ${p.nickname}`, sub);
-            copyAndShareUrl(url, `Lista Manga da ${p.nickname}`);
-        }
-
-        function shareSingleMangaLink() {
-            if (!activeDetailManga) return;
-            const p = ensureUserProfileObj();
-            const url = buildShareUrlFromItems(`${p.nickname} ti consiglia di leggere ${activeDetailManga.name}!`, [activeDetailManga]);
-            copyAndShareUrl(url, `Leggi ${activeDetailManga.name} su KomaFlow`);
-        }
-
-        function checkSharedListHashOnBoot() {
-            const h = location.hash || '';
-            if (!h.startsWith('#kfshare=')) return;
-            try {
-                const data = decodeSyncString(h.slice('#kfshare='.length));
-                if (data && Array.isArray(data.m) && data.m.length > 0) {
-                    pendingSharedPayload = data;
-                    history.replaceState(null, '', location.pathname + location.search);
-                    setTimeout(() => {
-                        document.getElementById('sharedSenderAvatar').textContent = data.a || '🥷';
-                        document.getElementById('sharedSenderHeading').textContent = `Consigliati da ${data.n || '@Amico'} (${data.m.length})`;
-                        document.getElementById('sharedSenderBio').textContent = data.b || '';
-                        document.getElementById('sharedItemsListContainer').innerHTML = data.m.map((row, idx) => {
-                            const [name, slug, cov, latest] = row;
-                            const already = Boolean(state.library[makeMangaKey(name)]);
-                            return `
-                                <div class="flex items-center justify-between gap-2 bg-oled border border-zinc-800 rounded-xl p-2 text-xs">
-                                    <div class="flex items-center gap-2.5 min-w-0">
-                                        <img src="${wrapCoverWithWsrv(cov) || buildCleanInitialCard(name)}" class="w-9 h-12 object-cover rounded-lg shrink-0">
-                                        <div class="min-w-0">
-                                            <p class="font-bold text-white truncate">${name}</p>
-                                            <p class="text-[10px] text-zinc-400">${already ? '✓ Già nella tua libreria' : `Fino a Cap. ${latest || '?'}`}</p>
-                                        </div>
-                                    </div>
-                                    <button onclick="importSingleSharedRow(${idx})" class="px-2.5 py-1 rounded-lg ${already ? 'bg-zinc-800 text-zinc-400' : 'bg-violet-600 text-white'} font-extrabold text-[10px] shrink-0">
-                                        ${already ? 'Apri' : '+ Aggiungi'}
-                                    </button>
-                                </div>
-                            `;
-                        }).join('');
-                        document.getElementById('sharedImportModal').classList.remove('hidden');
-                    }, 300);
-                }
-            } catch (_) {}
-        }
-
-        function importSingleSharedRow(idx) {
-            if (!pendingSharedPayload?.m?.[idx]) return;
-            const [name, slug, cov, latest] = pendingSharedPayload.m[idx];
-            const key = makeMangaKey(name);
-            if (!state.library[key]) {
-                state.library[key] = normalizeBentoEntry({ name, urlName: slug, coverUrl: cov, latestChapter: String(latest || 1), status: 'plan' });
-                saveState();
-                renderLibrary();
-            }
-            document.getElementById('sharedImportModal').classList.add('hidden');
-            openMangaByKey(key);
-        }
-
-        function importAllSharedItemsToPlan() {
-            if (!pendingSharedPayload?.m) return;
-            let added = 0;
-            pendingSharedPayload.m.forEach(row => {
-                const [name, slug, cov, latest] = row;
-                const key = makeMangaKey(name);
-                if (!state.library[key]) {
-                    state.library[key] = normalizeBentoEntry({ name, urlName: slug, coverUrl: cov, latestChapter: String(latest || 1), status: 'plan' });
-                    added++;
-                }
-            });
-            saveState();
-            renderLibrary();
-            document.getElementById('sharedImportModal').classList.add('hidden');
-            showToast('Lista Importata! 🎉', `${added} nuove serie aggiunte in "Da Leggere" (i tuoi salvataggi esistenti non sono stati toccati).`);
-        }
-
-        // --- 12.5 Codice Cloud Rapido (JSONBlob CORS Relay) & Serverless WebRTC P2P ---
-        async function createQuickCloudSyncCode() {
-            const p = ensureUserProfileObj();
-            const payload = buildCompactSyncPayload();
-            payload.prof = { n: p.nickname, a: p.avatar, b: p.bio, g: p.monthlyGoal, c: p.monthlyCount };
-            showToast('Creazione Codice Cloud ☁️', 'Sincronizzazione istantanea in corso...');
-            try {
-                const existingId = (p.cloudSyncId || '').replace(/^KF-/i, '').trim();
-                let blobId = existingId;
-                if (existingId) {
-                    const putRes = await timedFetch(`https://jsonblob.com/api/jsonBlob/${existingId}`, {
-                        method: 'PUT',
-                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                        body: JSON.stringify(payload)
-                    }, 7000);
-                    if (!putRes.ok) blobId = '';
-                }
-                if (!blobId) {
-                    const postRes = await timedFetch('https://jsonblob.com/api/jsonBlob', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                        body: JSON.stringify(payload)
-                    }, 7000);
-                    const loc = postRes.headers.get('Location') || postRes.headers.get('location') || postRes.headers.get('X-jsonblob') || '';
-                    blobId = loc.split('/').pop().trim();
-                }
-                if (!blobId) throw new Error('no id');
-                p.cloudSyncId = blobId;
-                saveState();
-                const code = `KF-${blobId}`;
-                document.getElementById('cloudRelayCodeInput').value = code;
-                try { await navigator.clipboard.writeText(code); } catch (_) {}
-                showToast('Codice Cloud Pronto & Copiato! ☁️', `Usa il codice ${code} sull'altro dispositivo.`);
-            } catch (_) {
-                // Fallback universale: genera direttamente il token offline auto-contenuto!
-                const fallbackToken = 'KFLOCAL-' + encodeSyncString(payload);
-                document.getElementById('cloudRelayCodeInput').value = fallbackToken;
-                try { await navigator.clipboard.writeText(fallbackToken); } catch (__) {}
-                showToast('Token Diretto Copiato! ⚡', 'Incollalo nel campo Codice sull’altro dispositivo.');
-            }
-        }
-
-        async function pullFromQuickCloudSyncCode() {
-            const raw = (document.getElementById('cloudRelayCodeInput')?.value || '').trim();
-            if (!raw) {
-                showToast('Codice Mancante', 'Incolla un codice KF-... per sincronizzare.');
-                return;
-            }
-            try {
-                let data = null;
-                if (raw.startsWith('KFLOCAL-')) {
-                    data = decodeSyncString(raw.slice('KFLOCAL-'.length));
-                } else {
-                    const id = raw.replace(/^KF-/i, '').trim();
-                    const r = await timedFetch(`https://jsonblob.com/api/jsonBlob/${encodeURIComponent(id)}`, { headers: { 'Accept': 'application/json' } }, 7000);
-                    if (!r.ok) throw new Error('not found');
-                    data = await r.json();
-                    ensureUserProfileObj().cloudSyncId = id;
-                }
-                applyIncomingCompactSyncData(data);
-            } catch (_) {
-                showToast('Codice Non Trovato', 'Controlla il codice Cloud inserito.');
-            }
-        }
-
-        function applyIncomingCompactSyncData(data) {
-            if (!data || !Array.isArray(data.l)) return;
-            let cnt = 0;
-            const statusMap = { r: 'reading', c: 'completed', p: 'plan' };
-            data.l.forEach(row => {
-                const [name, chapNum, pageNum, stCode, optSlug] = row;
-                if (!name) return;
-                const key = makeMangaKey(name);
-                const ex = state.library[key] || normalizeBentoEntry({ name, urlName: optSlug || '', source: 'MangaWorld' });
-                ex.lastReadNum = Math.max(ex.lastReadNum || 0, Number(chapNum) || 0);
-                ex.lastPage = Number(pageNum) || 1;
-                ex.lastPageChap = ex.lastReadNum;
-                ex.status = statusMap[stCode] || ex.status || 'reading';
-                ex.isReading = ex.status === 'reading';
-                state.library[key] = ex;
-                cnt++;
-            });
-            if (data.prof) {
-                const p = ensureUserProfileObj();
-                if (data.prof.n) p.nickname = data.prof.n;
-                if (data.prof.a) p.avatar = data.prof.a;
-                if (data.prof.b) p.bio = data.prof.b;
-            }
-            saveState();
-            renderLibrary();
-            refreshProfileChallengeUi();
-            showToast('Sincronizzazione Riuscita! 🎉', `${cnt} serie aggiornate istantaneamente.`);
-        }
-
-        // WebRTC P2P Diretto Serverless tra due browser
-        let rtcPeer = null;
-        let rtcChannel = null;
-
-        function toggleWebRtcP2pBox() {
-            document.getElementById('webrtcP2pBox')?.classList.toggle('hidden');
-        }
-
-        function waitIceComplete(pc) {
-            return new Promise(resolve => {
-                if (pc.iceGatheringState === 'complete') return resolve();
-                const check = () => {
-                    if (pc.iceGatheringState === 'complete') {
-                        pc.removeEventListener('icegatheringstatechange', check);
-                        resolve();
-                    }
-                };
-                pc.addEventListener('icegatheringstatechange', check);
-                setTimeout(resolve, 2600);
-            });
-        }
-
-        async function startWebRtcHostOffer() {
-            const stEl = document.getElementById('webrtcStatusText');
-            const area = document.getElementById('webrtcSignalTextarea');
-            try {
-                rtcPeer = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
-                rtcChannel = rtcPeer.createDataChannel('komaflow_sync');
-                rtcChannel.onopen = () => {
-                    stEl.textContent = 'Stato P2P: Connesso! Invio libreria completa...';
-                    rtcChannel.send(JSON.stringify({ fullLibrary: state.library, epicMoments: state.epicMoments, userProfile: state.userProfile }));
-                    showToast('⚡ P2P Completato!', 'Libreria inviata direttamente all’altro dispositivo!');
-                };
-                const offer = await rtcPeer.createOffer();
-                await rtcPeer.setLocalDescription(offer);
-                stEl.textContent = 'Raccolta candidati rete locale...';
-                await waitIceComplete(rtcPeer);
-                const token = btoa(JSON.stringify(rtcPeer.localDescription));
-                area.value = token;
-                try { await navigator.clipboard.writeText(token); } catch (_) {}
-                stEl.textContent = 'Offerta copiata! Incollala sul Dispositivo 2 e premi "2. Ricevi Offerta".';
-            } catch (_) {
-                stEl.textContent = 'Errore avvio WebRTC su questo browser.';
-            }
-        }
-
-        async function acceptWebRtcOfferAndCreateAnswer() {
-            const stEl = document.getElementById('webrtcStatusText');
-            const area = document.getElementById('webrtcSignalTextarea');
-            try {
-                const rawOffer = JSON.parse(atob((area.value || '').trim()));
-                rtcPeer = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
-                rtcPeer.ondatachannel = (ev) => {
-                    ev.channel.onmessage = (msg) => {
-                        const incoming = JSON.parse(msg.data);
-                        if (incoming.fullLibrary) {
-                            Object.assign(state.library, incoming.fullLibrary);
-                            if (Array.isArray(incoming.epicMoments)) state.epicMoments = incoming.epicMoments;
-                            if (incoming.userProfile) state.userProfile = incoming.userProfile;
-                            saveState();
-                            renderLibrary();
-                            stEl.textContent = '✓ Libreria P2P ricevuta e salvata!';
-                            showToast('⚡ Sync P2P Ricevuto!', 'Tutti i manga, appunti e momenti sono sincronizzati!');
-                        }
-                    };
-                };
-                await rtcPeer.setRemoteDescription(rawOffer);
-                const answer = await rtcPeer.createAnswer();
-                await rtcPeer.setLocalDescription(answer);
-                await waitIceComplete(rtcPeer);
-                const ansToken = btoa(JSON.stringify(rtcPeer.localDescription));
-                area.value = ansToken;
-                try { await navigator.clipboard.writeText(ansToken); } catch (_) {}
-                stEl.textContent = 'Risposta copiata! Incollala sul Dispositivo 1 e premi "3. Conferma Risposta".';
-            } catch (_) {
-                stEl.textContent = 'Token Offerta non valido. Incolla prima l’Offerta del Dispositivo 1.';
-            }
-        }
-
-        async function completeWebRtcHostConnection() {
-            const stEl = document.getElementById('webrtcStatusText');
-            const area = document.getElementById('webrtcSignalTextarea');
-            try {
-                const rawAns = JSON.parse(atob((area.value || '').trim()));
-                await rtcPeer.setRemoteDescription(rawAns);
-                stEl.textContent = 'Connessione P2P stabilita! Trasferimento dati...';
-            } catch (_) {
-                stEl.textContent = 'Token Risposta non valido.';
-            }
-        }
-
-        // --- 12.6 Fumetto Parlato & Doppiaggio Vignette Multi-Voce (`🎭 Voce` TTS AI-Lite) ---
-        let multiVoiceSpeaking = false;
-
-        function speakDialogueLinesMultiVoice(linesArray) {
-            if (!('speechSynthesis' in window)) {
-                showToast('Sintesi Vocale Assente', 'Il browser non supporta Web Speech TTS.');
-                return;
-            }
-            window.speechSynthesis.cancel();
-            if (!linesArray || !linesArray.length) return;
-
-            const voices = window.speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().startsWith('it'));
-            multiVoiceSpeaking = true;
-            document.getElementById('readerMultiVoiceBtn')?.classList.add('bg-amber-500', 'text-zinc-950');
-
-            // Alterna pitch & cadenza per simulare Protagonista, Co-protagonista e Narratore/Voce profonda!
-            const castProfiles = [
-                { pitch: 1.14, rate: 1.05 }, // Voce energica protagonista
-                { pitch: 0.80, rate: 0.96 }, // Voce profonda antagonista/senpai
-                { pitch: 1.00, rate: 1.02 }  // Voce neutra narratore
-            ];
-
-            linesArray.forEach((line, idx) => {
-                const clean = String(line || '').trim();
-                if (!clean) return;
-                const utt = new SpeechSynthesisUtterance(clean);
-                utt.lang = 'it-IT';
-                if (voices.length > 0) utt.voice = voices[idx % voices.length];
-                const prof = clean.endsWith('!') ? castProfiles[0] : castProfiles[idx % castProfiles.length];
-                utt.pitch = prof.pitch;
-                utt.rate = prof.rate;
-                if (idx === linesArray.length - 1) {
-                    utt.onend = () => {
-                        multiVoiceSpeaking = false;
-                        document.getElementById('readerMultiVoiceBtn')?.classList.remove('bg-amber-500', 'text-zinc-950');
-                    };
-                }
-                window.speechSynthesis.speak(utt);
-            });
-        }
-
-        function speakLastTranslatedBalloon() {
-            const txt = (document.getElementById('ocrTranslatedText')?.textContent || '').trim();
-            if (!txt || txt.startsWith('🔍')) return;
-            const sentences = txt.split(/(?<=[.!?])\s+/).filter(Boolean);
-            speakDialogueLinesMultiVoice(sentences.length ? sentences : [txt]);
-        }
-
-        async function speakCurrentPageMultiVoice(ev) {
-            if (ev) ev.stopPropagation();
-            if (multiVoiceSpeaking && 'speechSynthesis' in window) {
-                window.speechSynthesis.cancel();
-                multiVoiceSpeaking = false;
-                document.getElementById('readerMultiVoiceBtn')?.classList.remove('bg-amber-500', 'text-zinc-950');
-                showToast('Doppiaggio Fermato ⏹', 'Audio interrotto.');
-                return;
-            }
-            // Se la pagina ha già i balloon tradotti dall'Auto-Page ITA, leggili subito in sequenza multi-voce!
-            const pg = readerState.currentPage || 1;
-            const container = state.readerMode === 'webtoon'
-                ? document.querySelector(`.kf-page-scan-wrap[data-wrap-pg="${pg}"]`)
-                : document.getElementById('readerSingleWrap');
-            let existingBoxes = container ? [...container.querySelectorAll('.kf-auto-balloon-box')] : [];
-            if (!existingBoxes.length) {
-                showToast('🎭 Scansione Dialoghi Pagina...', 'Rilevamento e traduzione balloon per il doppiaggio multi-voce...');
-                await autoTranslateCurrentFullPage(null, true);
-                existingBoxes = container ? [...container.querySelectorAll('.kf-auto-balloon-box')] : [];
-            }
-            if (existingBoxes.length > 0) {
-                const lines = existingBoxes.map(b => b.textContent.trim()).filter(Boolean);
-                showToast('🎭 Doppiaggio Multi-Voce Avviato', `Lettura di ${lines.length} balloon in ordine manga!`);
-                speakDialogueLinesMultiVoice(lines);
-            } else {
-                showToast('Nessun Balloon Rilevato', 'Usa "🈶 Balloon" trascinando sul singolo fumetto per ascoltarlo.');
-            }
-        }
-
-        // --- 12.7 Traduzione Automatica dell'Intera Tavola con Overlay sui Balloon (`🌐 Pagina ITA`) ---
-        async function autoTranslateCurrentFullPage(ev, silentForTts = false) {
-            if (ev) ev.stopPropagation();
-            if (!readerState.pages.length) return;
-            const pg = readerState.currentPage || 1;
-            const wrapEl = state.readerMode === 'webtoon'
-                ? document.querySelector(`.kf-page-scan-wrap[data-wrap-pg="${pg}"]`)
-                : document.getElementById('readerSingleWrap');
-            const imgEl = state.readerMode === 'webtoon'
-                ? wrapEl?.querySelector('img')
-                : document.getElementById('readerSingleImg');
-            if (!wrapEl || !imgEl) return;
-
-            // Toggle OFF se i riquadri tradotti erano già presenti su questa tavola!
-            const currentOverlays = wrapEl.querySelectorAll('.kf-auto-balloon-box');
-            if (currentOverlays.length > 0 && !silentForTts) {
-                currentOverlays.forEach(el => el.remove());
-                showToast('Overlay Traduzione Nascosto', 'Ripristinata la tavola originale pulita.');
-                return;
-            }
-
-            if (!silentForTts) showToast('🌐 Traduzione Pagina Intera...', `Scansione balloon Pagina ${pg} e traduzione in Italiano...`);
-
-            try {
-                // Prepara immagine scalata ~1000px su canvas per OCR veloce con coordinate esatte
-                let cleanImg = imgEl;
-                try {
-                    const tc = document.createElement('canvas'); tc.width = 2; tc.height = 2;
-                    tc.getContext('2d').drawImage(imgEl, 0, 0, 2, 2);
-                    tc.getContext('2d').getImageData(0, 0, 1, 1);
-                } catch (_) {
-                    const rawSrc = imgEl.getAttribute('data-raw') || imgEl.src;
-                    cleanImg = await new Promise((res, rej) => {
-                        const im = new Image(); im.crossOrigin = 'anonymous';
-                        im.onload = () => res(im); im.onerror = rej;
-                        im.src = rawSrc.startsWith('blob:') ? rawSrc : `https://wsrv.nl/?url=${encodeURIComponent(rawSrc)}&output=png&n=-1`;
-                    });
-                }
-
-                const maxW = 1050;
-                const scale = Math.min(1, maxW / Math.max(1, cleanImg.naturalWidth));
-                const cw = Math.max(200, Math.round(cleanImg.naturalWidth * scale));
-                const ch = Math.max(200, Math.round(cleanImg.naturalHeight * scale));
-                const cv = document.createElement('canvas');
-                cv.width = cw; cv.height = ch;
-                const ctx = cv.getContext('2d');
-                ctx.fillStyle = '#ffffff';
-                ctx.fillRect(0, 0, cw, ch);
-                ctx.drawImage(cleanImg, 0, 0, cw, ch);
-                const b64 = cv.toDataURL('image/jpeg', 0.84);
-
-                const fd = new FormData();
-                fd.append('apikey', 'helloworld');
-                fd.append('base64Image', b64);
-                fd.append('language', 'eng');
-                fd.append('isOverlayRequired', 'true');
-                fd.append('OCREngine', '2');
-
-                const r = await timedFetch('https://api.ocr.space/parse/image', { method: 'POST', body: fd }, 9500);
-                const j = await r.json();
-                const lines = j?.ParsedResults?.[0]?.TextOverlay?.Lines || [];
-                if (!lines.length) {
-                    if (!silentForTts) showToast('Nessun Testo Rilevato', 'Questa tavola sembra priva di dialoghi (o usa font speciali: prova 🈶 Balloon).');
-                    return;
-                }
-
-                // Raggruppa le righe vicine verticalmente/orizzontalmente in singoli Balloon!
-                const rawBoxes = lines.map(ln => {
-                    const words = ln.Words || [];
-                    const left = Math.min(...words.map(w => w.Left));
-                    const top = Math.min(...words.map(w => w.Top));
-                    const right = Math.max(...words.map(w => w.Left + w.Width));
-                    const bottom = Math.max(...words.map(w => w.Top + w.Height));
-                    return { text: ln.LineText || '', left, top, right, bottom };
-                }).filter(b => b.text.replace(/[^a-zA-Z]/g, '').length >= 2);
-
-                const clusters = [];
-                rawBoxes.forEach(box => {
-                    const match = clusters.find(cl => {
-                        const horizOverlap = Math.min(cl.right, box.right) - Math.max(cl.left, box.left) > -28;
-                        const vertClose = Math.abs(box.top - cl.bottom) < 36 || Math.abs(cl.top - box.bottom) < 36;
-                        return horizOverlap && vertClose;
-                    });
-                    if (match) {
-                        match.text += ' ' + box.text;
-                        match.left = Math.min(match.left, box.left);
-                        match.top = Math.min(match.top, box.top);
-                        match.right = Math.max(match.right, box.right);
-                        match.bottom = Math.max(match.bottom, box.bottom);
-                    } else {
-                        clusters.push({ ...box });
-                    }
-                });
-
-                // Ordina i balloon in ordine di lettura manga (dall'alto in basso, destra -> sinistra)!
-                clusters.sort((a, b) => (Math.abs(a.top - b.top) > 60 ? a.top - b.top : b.left - a.left));
-                const limitedClusters = clusters.slice(0, 14);
-                if (!limitedClusters.length) return;
-
-                // Traduci tutti i balloon insieme con separatore ` ||| ` in 1 sola chiamata velocissima!
-                const joinedQuery = limitedClusters.map(c => {
-                    const t = c.text.trim();
-                    return t === t.toUpperCase() ? t.toLowerCase() : t;
-                }).join(' 
- ');
-
-                const gUrl = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=it&dt=t&q=${encodeURIComponent(joinedQuery)}`;
-                const gRes = await timedFetch(gUrl, {}, 6000);
-                const gJson = await gRes.json();
-                const fullTranslated = Array.isArray(gJson?.[0]) ? gJson[0].map(s => s[0]).join('') : joinedQuery;
-                const splitIta = fullTranslated.split(/
-/).map(s => s.trim());
-
-                limitedClusters.forEach((cl, idx) => {
-                    const itaTxt = splitIta[idx] || cl.text;
-                    const div = document.createElement('div');
-                    div.className = 'kf-auto-balloon-box';
-                    const padX = 0.6, padY = 0.4;
-                    div.style.left = `${Math.max(0, (cl.left / cw) * 100 - padX)}%`;
-                    div.style.top = `${Math.max(0, (cl.top / ch) * 100 - padY)}%`;
-                    div.style.width = `${Math.min(96, ((cl.right - cl.left) / cw) * 100 + padX * 2)}%`;
-                    div.style.minHeight = `${Math.min(45, ((cl.bottom - cl.top) / ch) * 100 + padY * 2)}%`;
-                    div.textContent = itaTxt;
-                    div.title = `Originale: ${cl.text} (Tocca per rimuovere)`;
-                    div.onclick = (e) => { e.stopPropagation(); div.remove(); };
-                    wrapEl.appendChild(div);
-                });
-
-                if (!silentForTts) {
-                    showToast('✓ Pagina Tradotta in Italiano!', `${limitedClusters.length} balloon sovrapposti (ripremi 🌐 Pagina ITA per nasconderli).`);
-                }
-            } catch (_) {
-                if (!silentForTts) showToast('Errore Auto-Page OCR', 'Prova a tradurre il singolo fumetto con 🈶 Balloon.');
-            }
-        }
-
-        // --- 12.8 Modalità "Binge / Maratona Infinita" (`♾️ Binge` Infinite Chapter Scroll) ---
-        let bingeAppendingLock = false;
-        let lastAppendedBingeChap = null;
-
-        function toggleInfiniteBingeMode() {
-            state.infiniteBinge = !state.infiniteBinge;
-            if (state.infiniteBinge && state.readerMode !== 'webtoon') {
-                setReaderMode('webtoon');
-            }
-            saveState();
-            applyOledComfortClass();
-            showToast(
-                state.infiniteBinge ? '♾️ Modalità Binge ATTIVA!' : '♾️ Modalità Binge Disattivata',
-                state.infiniteBinge ? 'A fine capitolo il successivo si aggancerà direttamente sotto senza interruzioni!' : 'Ripristinato avanzamento manuale a fine capitolo.'
-            );
-        }
-
-        async function maybeAppendNextBingeChapter() {
-            if (!state.infiniteBinge || bingeAppendingLock || !readerState.manga) return;
-            const stream = document.getElementById('readerWebtoonStream');
-            if (!stream || stream.classList.contains('hidden')) return;
-
-            // Trova l'ultimo capitolo attualmente montato nello stream
-            const allWraps = stream.querySelectorAll('.kf-page-scan-wrap[data-chap]');
-            const tailChap = allWraps.length
-                ? parseFloat(allWraps[allWraps.length - 1].getAttribute('data-chap'))
-                : readerState.chapNum;
-
-            if (lastAppendedBingeChap === tailChap) return;
-            const nextObj = getNextAvailableChapterObj(tailChap);
-            if (!nextObj) return; // Fine dei capitoli reali: non agganciare nulla, il bottone "Capitoli Terminati — Esci" è già in fondo!
-
-            bingeAppendingLock = true;
-            lastAppendedBingeChap = tailChap;
-
-            try {
-                const nextNum = nextObj.chapNum;
-                const wantedLang = getPreferredTargetLang();
-                let vars = sortVariantsByPreference(nextObj.variants || []);
-                if (!vars.some(v => v.lang === wantedLang)) {
-                    vars = await discoverOnDemandVariantsForChapter(readerState.manga, nextNum, () => {});
-                }
-                const won = await raceExtractPagesFromVariants(vars, () => {}, true);
-                if (!won || !won.pages.length) return;
-
-                // Rimuovi il vecchio footer di fine capitolo e inserisci il divisore continuo + le nuove tavole + il nuovo footer!
-                const oldFooter = stream.lastElementChild;
-                if (oldFooter && oldFooter.tagName === 'DIV' && !oldFooter.classList.contains('kf-page-scan-wrap')) {
-                    oldFooter.remove();
-                }
-
-                const divider = document.createElement('div');
-                divider.className = 'w-full py-5 px-4 bg-gradient-to-r from-violet-950/80 via-zinc-900 to-emerald-950/80 border-y border-violet-500/40 text-center';
-                divider.innerHTML = `<span class="text-xs font-extrabold uppercase tracking-widest text-emerald-300">♾️ Capitolo ${nextNum} • ${won.winningVariant.engineLabel} (${won.pages.length} tavole)</span>`;
-                stream.appendChild(divider);
-
-                const baseOffset = readerState.pages.length;
-                won.pages.forEach((p, idx) => {
-                    readerState.pages.push(p);
-                    const wrap = document.createElement('div');
-                    wrap.className = 'kf-page-scan-wrap';
-                    wrap.setAttribute('data-wrap-pg', String(baseOffset + idx + 1));
-                    wrap.setAttribute('data-chap', String(nextNum));
-                    wrap.innerHTML = `
-                        <img
-                            src="${p.displayUrl}"
-                            data-raw="${p.rawUrl}"
-                            data-fullhd="${p.fullHd || p.rawUrl}"
-                            data-stage="0"
-                            data-pg="${baseOffset + idx + 1}"
-                            data-chap="${nextNum}"
-                            referrerpolicy="no-referrer"
-                            decoding="async"
-                            loading="lazy"
-                            crossorigin="anonymous"
-                            onload="window.onScanImgLoaded(this)"
-                            onerror="window.handleScanPageError(this)"
-                            alt="Cap ${nextNum} Pag ${idx + 1}"
-                            class="webtoon-scan-img"
-                        >
-                    `;
-                    stream.appendChild(wrap);
-                });
-
-                const afterNext = getNextAvailableChapterObj(nextNum);
-                const newFooter = document.createElement('div');
-                newFooter.className = 'w-full py-12 px-4 bg-zinc-950 border-t border-zinc-800 text-center space-y-3';
-                newFooter.innerHTML = `
-                    <p class="text-xs font-bold text-emerald-400">✓ Capitolo ${nextNum} Completato</p>
-                    ${afterNext
-                        ? `<button onclick="stepChapter(1, event)" class="px-7 py-3.5 rounded-2xl bg-gradient-to-r from-violet-600 to-emerald-500 text-white font-extrabold text-xs sm:text-sm shadow-xl">Prossimo: Capitolo ${afterNext.chapNum} ➔</button>`
-                        : `<button onclick="finishAndExitReader(event)" class="px-7 py-3.5 rounded-2xl bg-emerald-500 text-zinc-950 font-extrabold text-xs sm:text-sm shadow-xl">✓ Capitoli Terminati (Sei in Pari!) — Esci dal Lettore ✕</button>`
-                    }
-                `;
-                stream.appendChild(newFooter);
-                document.getElementById('readerPageSlider').max = readerState.pages.length;
-                lastAppendedBingeChap = null;
-            } catch (_) {
-            } finally {
-                bingeAppendingLock = false;
-            }
-        }
-
-        // --- 12.9 Comparatore Qualità Scan Side-by-Side (`⚖️ Confronta Fonti`) ---
-        async function openSourceComparatorModal(ev) {
-            if (ev) ev.stopPropagation();
-            if (!readerState.manga) return;
-            const modal = document.getElementById('sourceComparatorModal');
-            const grid = document.getElementById('compCardsGrid');
-            const cNum = readerState.chapNum || 1;
-            const pgIdx = Math.max(0, (readerState.currentPage || 1) - 1);
-
-            document.getElementById('compModalTitle').textContent = `⚖️ Confronto Qualità Fonti — ${readerState.manga.name} Cap. ${cNum} (Pag. ${pgIdx + 1})`;
-            modal.classList.remove('hidden');
-            grid.innerHTML = `<div class="col-span-full py-10 text-center text-xs text-zinc-300">Estrazione parallela da tutti i motori disponibili per confrontare risoluzione reale (px) e nitidezza...</div>`;
-
-            let vars = readerState.availableVariants || [];
-            if (vars.length < 2) {
-                vars = await discoverOnDemandVariantsForChapter(readerState.manga, cNum, () => {});
-                readerState.availableVariants = vars;
-            }
-
-            const probeResults = [];
-            await Promise.allSettled(vars.slice(0, 6).map(async (v) => {
-                try {
-                    const pgs = await extractPagesFromSourceVariant(v, () => {});
-                    if (pgs && pgs.length > 0) {
-                        const sample = pgs[Math.min(pgIdx, pgs.length - 1)];
-                        probeResults.push({ variant: v, sample, totalPages: pgs.length });
-                    }
-                } catch (_) {}
-            }));
-
-            if (!probeResults.length) {
-                grid.innerHTML = `<div class="col-span-full py-8 text-center text-xs text-zinc-400">Una sola fonte disponibile per questo capitolo.</div>`;
-                return;
-            }
-
-            grid.innerHTML = probeResults.map((pr, idx) => {
-                const isCurrent = pr.variant.uid === readerState.activeVariantUid;
-                return `
-                    <div class="bg-oled border ${isCurrent ? 'border-emerald-400' : 'border-zinc-800'} rounded-2xl p-3 flex flex-col justify-between space-y-2.5">
-                        <div class="space-y-1">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="font-extrabold text-xs text-white truncate">${pr.variant.engineLabel}</span>
-                                <span id="compResBadge-${idx}" class="px-2 py-0.5 rounded bg-violet-500/20 text-violet-300 font-mono text-[10px] font-bold">Misura px...</span>
-                            </div>
-                            <p class="text-[10px] text-zinc-400">${pr.totalPages} tavole totali</p>
-                        </div>
-                        <div class="aspect-[3/4] bg-zinc-950 rounded-xl overflow-hidden border border-zinc-800 flex items-center justify-center">
-                            <img
-                                src="${pr.sample.displayUrl}"
-                                referrerpolicy="no-referrer"
-                                onload="document.getElementById('compResBadge-${idx}').textContent = this.naturalWidth + '×' + this.naturalHeight + ' px'"
-                                class="max-w-full max-h-full object-contain"
-                            >
-                        </div>
-                        <button onclick="document.getElementById('sourceComparatorModal').classList.add('hidden'); openUniversalReaderForChapter(${cNum}, '${pr.variant.uid}')" class="w-full py-2 rounded-xl ${isCurrent ? 'bg-emerald-500 text-zinc-950' : 'bg-violet-600 hover:bg-violet-500 text-white'} font-extrabold text-xs transition">
-                            ${isCurrent ? '✓ Fonte Attuale' : '⚡ Passa a Questa Fonte'}
-                        </button>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        // --- 12.10 Mappa Saghe / Story Arc Tracker (`🗺️`) & Ricerca Capitolo da Scena (`🔎`) ---
-        const STORY_ARCS_DATABASE = {
-            "one piece": [
-                ["Mare Orientale (East Blue)", 1, 100], ["Alabasta", 101, 217], ["Isola nel Cielo (Skypiea)", 218, 302],
-                ["Water Seven & Enies Lobby", 303, 441], ["Thriller Bark", 442, 489], ["Sabaody, Impel Down & Marineford", 490, 597],
-                ["Isola degli Uomini-Pesce", 598, 653], ["Punk Hazard & Dressrosa", 654, 801], ["Zou & Whole Cake Island", 802, 908],
-                ["Paese di Wano (Atto 1-3)", 909, 1057], ["Isola di Egghead", 1058, 1125], ["Elbaph (Saga Finale)", 1126, 1300]
-            ],
-            "jujutsu kaisen": [
-                ["Introduzione & Uttero Maledetto", 1, 18], ["Vs Mahito & Scambio Kyoto", 19, 64], ["Inventario Nascosto (Gojo Past)", 65, 79],
-                ["Incidente di Shibuya", 80, 136], ["Sterminio & Preparazione", 137, 159], ["Culling Game (Gioco di Sterminio)", 160, 221],
-                ["Battaglia di Shinjuku (Gojo/Sukuna)", 222, 272]
-            ],
-            "chainsaw man": [
-                ["Batdevil & Eternity", 1, 21], ["Katana Man", 22, 39], ["Bomb Girl (Reze)", 40, 52],
-                ["Assassini Internazionali", 53, 70], ["Gun Devil & Control Devil (Fine Parte 1)", 71, 97],
-                ["Parte 2: Accademia & War Devil (Asa/Yoru)", 98, 155], ["Chainsaw Man Church & Aging Devil", 156, 260]
-            ],
-            "naruto": [
-                ["Paese delle Onde & Esami Chunin", 1, 114], ["Attacco a Konoha & Ricerca di Tsunade", 115, 171],
-                ["Recupero di Sasuke", 172, 244], ["Salvataggio del Kazekage & Sai", 245, 310], ["Hidan, Kakuzu & Caccia a Itachi", 311, 402],
-                ["Assalto di Pain", 403, 453], ["Summit dei 5 Kage", 454, 514], ["Quarta Grande Guerra Ninja & Kaguya", 515, 700]
-            ],
-            "bleach": [
-                ["Sostituto Shinigami", 1, 70], ["Soul Society (Salvataggio Rukia)", 71, 183], ["Arrancar & Hueco Mundo", 184, 315],
-                ["Fake Karakura & Sconfitta di Aizen", 316, 423], ["Agente Perduto (Fullbring)", 424, 479], ["Guerra Millenaria (TYBW)", 480, 686.5]
-            ],
-            "dragon ball super": [
-                ["Battle of Gods & Universo 6", 1, 13], ["Goku Black & Zamasu", 14, 26], ["Torneo del Potere", 27, 42],
-                ["Prigioniero della Pattuglia Galattica (Moro)", 43, 67], ["Sopravvissuto Granolah", 68, 87], ["Super Hero (Gohan Beast)", 88, 104]
-            ],
-            "berserk": [
-                ["Guerriero Nero", 1, 8], ["Età dell'Oro & Eclissi", 9, 94], ["Condanna (Lost Children & Torre)", 95, 176],
-                ["Falco del Millennio", 177, 307], ["Fantasia & Elfhelm", 308, 400]
-            ],
-            "shingeki no kyojin": [
-                ["Caduta di Shiganshina & Trost", 1, 34], ["Gigante Femmina & Scontro dei Giganti", 35, 50],
-                ["Insurrezione Reale", 51, 70], ["Ritorno a Shiganshina", 71, 90], ["Marley", 91, 106], ["Guerra per Paradis & Rumbling", 107, 139.5]
-            ],
-            "solo leveling": [
-                ["Risveglio & Dungeon Doppio", 1, 27], ["Cambio Classe (Necromante)", 28, 45], ["Portale Rosso & Castello Demoniaco", 46, 89],
-                ["Isola di Jeju (Formiche)", 90, 110], [" ritorno al Tempio & Guerra dei Monarchi", 111, 179], ["Storie Secondarie / Epilogo", 180, 200]
-            ]
-        };
-
-        function toggleStoryArcMapPanel() {
-            document.getElementById('detStoryArcsStrip')?.classList.toggle('hidden');
-        }
-
-        function renderStoryArcTracker(mangaObj) {
-            const strip = document.getElementById('detStoryArcsStrip');
-            const badge = document.getElementById('detCurrentArcBadge');
-            if (!strip || !mangaObj) return;
-
-            const low = mangaObj.name.toLowerCase().replace(/卍/g, ' ').trim();
-            let arcs = STORY_ARCS_DATABASE[low];
-
-            // Se non è nel DB saghe classiche, genera automaticamente Blocchi Volume (ogni ~25 capitoli) così ogni serie ha una timeline navigabile!
-            const maxC = Math.max(mangaObj.latestNum || 0, mangaObj.lastReadNum || 0);
-            if (!arcs) {
-                if (maxC >= 30) {
-                    arcs = [];
-                    const step = maxC > 300 ? 50 : 25;
-                    for (let s = 1, v = 1; s <= maxC; s += step, v++) {
-                        arcs.push([`Blocco / Parte ${v}`, s, Math.min(maxC, s + step - 1)]);
-                    }
-                } else {
-                    if (badge) badge.textContent = 'Serie Breve';
-                    strip.innerHTML = `<span class="text-xs text-zinc-400">Serie compatta (${maxC || '?'} cap.) — Tutti i capitoli sono elencati qui sotto.</span>`;
-                    return;
-                }
-            }
-
-            const curRead = mangaObj.lastReadNum || 0;
-            let activeArcName = arcs[0][0];
-
-            strip.innerHTML = arcs.map(([arcTitle, cStart, cEnd]) => {
-                const isCurrent = curRead >= cStart && curRead <= cEnd;
-                const isDone = curRead > cEnd;
-                if (isCurrent) activeArcName = arcTitle;
-                const arcLen = Math.max(1, cEnd - cStart + 1);
-                const arcPct = isDone ? 100 : (isCurrent ? Math.round(((curRead - cStart + 1) / arcLen) * 100) : 0);
-
-                return `
-                    <div onclick="openUniversalReaderForChapter(${cStart})" class="min-w-[175px] max-w-[195px] p-2.5 rounded-xl border cursor-pointer shrink-0 transition ${isCurrent ? 'bg-emerald-950/50 border-emerald-400 shadow' : (isDone ? 'bg-oled/60 border-zinc-800 opacity-75' : 'bg-oled border-zinc-800 hover:border-violet-500')}">
-                        <div class="flex items-center justify-between text-[10px] font-extrabold">
-                            <span class="${isCurrent ? 'text-emerald-300' : (isDone ? 'text-zinc-400' : 'text-violet-300')}">${isCurrent ? '📍 SEI QUI' : (isDone ? '✓ LETTA' : 'SAGA')}</span>
-                            <span class="font-mono text-zinc-400">Cap. ${cStart}–${cEnd}</span>
-                        </div>
-                        <p class="text-xs font-bold text-white truncate mt-1" title="${arcTitle}">${arcTitle}</p>
-                        <div class="w-full h-1 bg-zinc-800 rounded-full overflow-hidden mt-2">
-                            <div class="h-full ${isCurrent ? 'bg-emerald-400' : 'bg-violet-500'}" style="width:${arcPct}%"></div>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-
-            if (badge) badge.textContent = curRead > 0 ? `Saga: ${activeArcName}` : `${arcs.length} Saghe`;
-        }
-
-        // Ricerca Capitolo dal Ricordo di una Scena o Citazione (`🔎`)
-        async function searchChapterBySceneMemory() {
-            if (!activeDetailManga) return;
-            const q = (document.getElementById('detSceneQueryInput')?.value || '').trim();
-            const resBox = document.getElementById('detSceneResultsList');
-            if (!q || !resBox) return;
-
-            resBox.innerHTML = `<div class="text-xs text-zinc-400 py-2">🔎 Ricerca scena "${q}" nei titoli capitoli e nelle Wiki di ${activeDetailManga.name}...</div>`;
-            const hits = [];
-            const seenNums = new Set();
-            const qLow = q.toLowerCase();
-
-            // 1. Cerca nei titoli capitoli già caricati (es. MangaDex ha spesso i titoli completi tipo "Capitolo 1044 — Guerriero della Liberazione")
-            unifiedChaptersList.forEach(ch => {
-                if (ch.title.toLowerCase().includes(qLow) && !seenNums.has(ch.chapNum)) {
-                    seenNums.add(ch.chapNum);
-                    hits.push({ chapNum: ch.chapNum, reason: ch.title });
-                }
-            });
-
-            // 2. Interroga in parallelo Wikipedia / Fandom MediaWiki API & DuckDuckGo HTML per trovare "Chapter X" associato alla scena!
-            const wikiDomains = {
-                "one piece": "onepiece.fandom.com",
-                "jujutsu kaisen": "jujutsu-kaisen.fandom.com",
-                "naruto": "naruto.fandom.com",
-                "bleach": "bleach.fandom.com",
-                "chainsaw man": "chainsaw-man.fandom.com",
-                "dragon ball super": "dragonball.fandom.com",
-                "boku no hero academia": "myheroacademia.fandom.com",
-                "shingeki no kyojin": "attackontitan.fandom.com",
-                "berserk": "berserk.fandom.com",
-                "solo leveling": "solo-leveling.fandom.com"
-            };
-            const mLow = activeDetailManga.name.toLowerCase().replace(/卍/g, ' ').trim();
-            const fandomHost = wikiDomains[mLow];
-
-            await Promise.allSettled([
-                (async () => {
-                    if (!fandomHost) return;
-                    const apiUrl = `https://${fandomHost}/api.php?action=query&list=search&srsearch=${encodeURIComponent(q + ' Chapter')}&format=json&origin=*`;
-                    const j = await fetchJsonUniversal(apiUrl, 5500);
-                    (j?.query?.search || []).forEach(s => {
-                        const combined = `${s.title} ${(s.snippet || '').replace(/<[^>]+>/g, ' ')}`;
-                        const m = combined.match(/Chapter\s*(\d+(?:\.\d+)?)/i);
-                        if (m) {
-                            const num = parseFloat(m[1]);
-                            if (!isNaN(num) && !seenNums.has(num)) {
-                                seenNums.add(num);
-                                hits.push({ chapNum: num, reason: `${s.title}: ${combined.slice(0, 95)}...` });
-                            }
-                        }
-                    });
-                })(),
-                (async () => {
-                    const searchQ = `${activeDetailManga.name} manga chapter "${q}"`;
-                    const raw = await scrapePageRace(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(searchQ)}`, false);
-                    const rx = /(?:Chapter|Capitolo|Ch\.?)\s*(\d{1,4}(?:\.\d)?)([^
-
-<]{0,90})/gi;
-                    let m;
-                    while ((m = rx.exec(raw)) !== null && hits.length < 8) {
-                        const num = parseFloat(m[1]);
-                        if (num > 0 && num <= (activeDetailManga.latestNum || 2000) + 20 && !seenNums.has(num)) {
-                            seenNums.add(num);
-                            hits.push({ chapNum: num, reason: `Trovato riferimento: Cap. ${num} ${m[2].trim()}` });
-                        }
-                    }
-                })()
-            ]);
-
-            if (!hits.length) {
-                resBox.innerHTML = `<div class="text-xs text-amber-300 py-2">Nessun capitolo esatto trovato per "${q}". Prova con parole chiave in inglese (es. "Gear 5", "Eclipse", "Shibuya").</div>`;
-                return;
-            }
-
-            resBox.innerHTML = hits.slice(0, 6).map(h => `
-                <div onclick="openUniversalReaderForChapter(${h.chapNum})" class="flex items-center justify-between gap-2 bg-oled border border-zinc-800 hover:border-sky-400 rounded-xl px-3 py-2 cursor-pointer transition">
-                    <div class="min-w-0">
-                        <span class="text-xs font-extrabold text-sky-300">Capitolo ${h.chapNum}</span>
-                        <p class="text-[11px] text-zinc-300 truncate">${h.reason}</p>
-                    </div>
-                    <span class="px-2.5 py-1 rounded-lg bg-sky-500 text-zinc-950 text-[10px] font-extrabold shrink-0">Apri ▶</span>
-                </div>
-            `).join('');
         }
 
         function switchTab(tab) {
