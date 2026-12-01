@@ -16,7 +16,7 @@
                 darkMode: 'class',
                 theme: {
                     extend: {
-                        fontFamily: { sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', '"Segoe UI"', 'Roboto', 'sans-serif'], display: ['Outfit', 'system-ui', '-apple-system', 'Roboto', 'sans-serif'] },
+                        fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'], display: ['Outfit', 'sans-serif'] },
                         colors: { oled: '#08080c', surface: '#12121a', surfaceLight: '#1a1a26', brand: '#7c3aed', emeraldAccent: '#10b981' }
                     }
                 }
@@ -40,175 +40,38 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Lucide Icons con defer (Zero blocco First-Paint; JSZip caricato solo on-demand per .CBZ) -->
-    <script defer src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+    <script defer src="https://unpkg.com/lucide@latest"></script>
 
 
 
-    <style>
-        body { font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
-        header button { flex-shrink: 0; white-space: nowrap; }
-        i[data-lucide] { display: inline-block; min-width: 1.25rem; min-height: 1.25rem; }
-        html, body {
-            background-color: #08080c;
-            color: #f4f4f5;
-            -webkit-tap-highlight-color: transparent;
-            overscroll-behavior-y: none;
-        }
-        .no-scrollbar::-webkit-scrollbar { display: none; }
-        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        <link rel="manifest" href="./manifest.json">
+    <link rel="stylesheet" href="./css/styles.css?v=12.2">
+    <!-- Auto-Guarigione Cache Bloccate v12.2 (Sblocca automaticamente vecchi Service Worker sul telefono preservando al 100% i tuoi manga!) -->
+    <script>
+        (function() {
+            try {
+                var BOOT_VER = 'kf_mod_v12_2';
+                var urlParams = new URLSearchParams(location.search);
+                if (urlParams.has('reset') || localStorage.getItem('kf_shell_ver') !== BOOT_VER) {
+                    localStorage.setItem('kf_shell_ver', BOOT_VER);
+                    if ('caches' in window) {
+                        caches.keys().then(function(keys) {
+                            keys.forEach(function(k) {
+                                if (k.indexOf('komaflow-shell') === 0) caches.delete(k);
+                            });
+                        });
+                    }
+                    if (urlParams.has('reset') && 'serviceWorker' in navigator) {
+                        navigator.serviceWorker.getRegistrations().then(function(regs) {
+                            regs.forEach(function(r) { r.unregister(); });
+                            location.replace(location.pathname);
+                        });
+                    }
+                }
+            } catch (_) {}
+        })();
+    </script>
 
-        /* Tavole manga continue zero-gap stile Webtoon */
-        .webtoon-scan-img {
-            display: block;
-            width: 100%;
-            height: auto;
-            margin: 0;
-            padding: 0;
-            border: 0;
-            background-color: #0d0d14;
-            min-height: 160px;
-            user-select: none;
-            -webkit-user-drag: none;
-            transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        /* Fallback CSS Offline Completo (garantisce layout perfetto a 0ms anche senza rete o prima del caricamento CDN) */
-        *, ::before, ::after { box-sizing: border-box; border-width: 0; border-style: solid; border-color: #27272a; }
-        .hidden { display: none !important; }
-        .flex { display: flex; } .inline-flex { display: inline-flex; } .grid { display: grid; } .block { display: block; } .inline-block { display: inline-block; }
-        .flex-col { flex-direction: column; } .flex-wrap { flex-wrap: wrap; } .flex-1 { flex: 1 1 0%; } .shrink-0 { flex-shrink: 0; } .min-w-0 { min-width: 0; }
-        .items-center { align-items: center; } .items-start { align-items: flex-start; } .justify-between { justify-content: space-between; } .justify-center { justify-content: center; }
-        .gap-1 { gap: 0.25rem; } .gap-1\.5 { gap: 0.375rem; } .gap-2 { gap: 0.5rem; } .gap-2\.5 { gap: 0.625rem; } .gap-3 { gap: 0.75rem; } .gap-3\.5 { gap: 0.875rem; } .gap-4 { gap: 1rem; }
-        .p-2 { padding: 0.5rem; } .p-2\.5 { padding: 0.625rem; } .p-3 { padding: 0.75rem; } .p-3\.5 { padding: 0.875rem; } .p-4 { padding: 1rem; } .p-5 { padding: 1.25rem; }
-        .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; } .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; } .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; } .px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; } .px-4 { padding-left: 1rem; padding-right: 1rem; }
-        .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; } .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; } .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; } .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; } .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
-        .w-full { width: 100%; } .min-h-screen { min-height: 100vh; } .max-w-7xl { max-width: 80rem; } .max-w-4xl { max-width: 56rem; } .max-w-xl { max-width: 36rem; } .mx-auto { margin-left: auto; margin-right: auto; }
-        .fixed { position: fixed; } .sticky { position: sticky; } .relative { position: relative; } .absolute { position: absolute; } .inset-0 { top: 0; right: 0; bottom: 0; left: 0; } .top-0 { top: 0; } .bottom-0 { bottom: 0; } .left-0 { left: 0; } .right-0 { right: 0; }
-        .z-20 { z-index: 20; } .z-30 { z-index: 30; } .z-40 { z-index: 40; } .z-50 { z-index: 50; }
-        .bg-oled { background-color: #08080c; } .bg-surface { background-color: #12121a; } .bg-black { background-color: #000; } .bg-violet-600 { background-color: #7c3aed; } .bg-emerald-500 { background-color: #10b981; } .bg-zinc-900 { background-color: #18181b; } .bg-zinc-800 { background-color: #27272a; }
-        .text-white { color: #fff; } .text-zinc-100 { color: #f4f4f5; } .text-zinc-300 { color: #d4d4d8; } .text-zinc-400 { color: #a1a1aa; } .text-zinc-950 { color: #09090b; } .text-emerald-300 { color: #6ee7b7; } .text-emerald-400 { color: #34d399; } .text-violet-300 { color: #c4b5fd; } .text-violet-400 { color: #a78bfa; }
-        .rounded-lg { border-radius: 0.5rem; } .rounded-xl { border-radius: 0.75rem; } .rounded-2xl { border-radius: 1rem; } .rounded-3xl { border-radius: 1.5rem; } .rounded-full { border-radius: 9999px; }
-        .border { border-width: 1px; } .border-b { border-bottom-width: 1px; } .border-t { border-top-width: 1px; }
-        .text-xs { font-size: 0.75rem; line-height: 1rem; } .text-sm { font-size: 0.875rem; line-height: 1.25rem; } .font-bold { font-weight: 700; } .font-extrabold { font-weight: 800; }
-        .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .overflow-y-auto { overflow-y: auto; } .overflow-x-auto { overflow-x: auto; } .object-cover { object-fit: cover; } .object-contain { object-fit: contain; }
-        .grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); } .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
-        @media (min-width: 768px) { .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-        @media (min-width: 1280px) { .xl\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-        button, select, label { cursor: pointer; } input, textarea, select, button { font: inherit; color: inherit; background: transparent; }
-
-        /* Filtro OLED Comfort Notturno & Filtro Nitidezza Hardware SVG (HD Sharpen) */
-        .oled-comfort-filter img {
-            filter: brightness(0.88) contrast(1.09) saturate(0.98);
-        }
-        .hd-sharpen-filter img {
-            filter: url(#kf-sharpen-matrix) contrast(1.05);
-        }
-        .oled-comfort-filter.hd-sharpen-filter img {
-            filter: url(#kf-sharpen-matrix) brightness(0.88) contrast(1.12);
-        }
-        /* Filtro Carta Manga Giapponese Tankōbon (riposa la vista con tono caldo autentico e mantiene chine nere profonde) */
-        .sepia-paper-filter img {
-            filter: sepia(0.26) brightness(0.95) contrast(1.08) saturate(0.92);
-        }
-        .sepia-paper-filter.hd-sharpen-filter img {
-            filter: url(#kf-sharpen-matrix) sepia(0.26) brightness(0.95) contrast(1.11);
-        }
-        .oled-comfort-filter.sepia-paper-filter img {
-            filter: sepia(0.28) brightness(0.85) contrast(1.12);
-        }
-        .double-tap-zoomed {
-            transform: scale(2.15);
-            z-index: 25;
-            position: relative;
-        }
-        .ocr-select-active {
-            cursor: crosshair !important;
-            touch-action: none !important;
-        }
-
-        @keyframes toastSlideIn {
-            0% { transform: translate(-50%, -130%); opacity: 0; }
-            100% { transform: translate(-50%, 0); opacity: 1; }
-        }
-        .toast-anim {
-            animation: toastSlideIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-
-        input[type="range"] {
-            accent-color: #7c3aed;
-        }
-
-        .pb-safe {
-            padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
-        }
-        .nav-safe {
-            padding-bottom: env(safe-area-inset-bottom, 0px);
-        }
-        .pt-safe-header {
-            padding-top: max(0.5rem, env(safe-area-inset-top, 0px));
-        }
-        /* Virtualizzazione nativa CSS: renderizza subito solo le card nello schermo */
-        .lib-card-fast {
-            content-visibility: auto;
-            contain-intrinsic-size: 0 138px;
-        }
-
-        /* Temi Accento Dinamici v12 (Smeraldo, Cremisi, Oro) */
-        body.kf-theme-emerald .bg-violet-600 { background-color: #059669 !important; }
-        body.kf-theme-emerald .text-violet-400, body.kf-theme-emerald .text-violet-300 { color: #34d399 !important; }
-        body.kf-theme-crimson .bg-violet-600 { background-color: #e11d48 !important; }
-        body.kf-theme-crimson .text-violet-400, body.kf-theme-crimson .text-violet-300 { color: #fb7185 !important; }
-        body.kf-theme-gold .bg-violet-600 { background-color: #d97706 !important; }
-        body.kf-theme-gold .text-violet-400, body.kf-theme-gold .text-violet-300 { color: #fbbf24 !important; }
-
-        /* Modalità E-Ink Alto Contrasto (Boox, Kindle Scribe, Kobo & Sole Diretto) */
-        body.kf-eink-mode, body.kf-eink-mode .bg-oled, body.kf-eink-mode #detailModal, body.kf-eink-mode header, body.kf-eink-mode nav {
-            background-color: #f6f5f0 !important;
-            color: #09090b !important;
-            backdrop-filter: none !important;
-        }
-        body.kf-eink-mode .bg-surface, body.kf-eink-mode .bg-zinc-900 {
-            background-color: #ffffff !important;
-            border-color: #18181b !important;
-            color: #09090b !important;
-        }
-        body.kf-eink-mode .text-white, body.kf-eink-mode .text-zinc-100, body.kf-eink-mode .text-zinc-200, body.kf-eink-mode .text-zinc-300 {
-            color: #09090b !important;
-        }
-        body.kf-eink-mode .text-zinc-400 { color: #3f3f46 !important; }
-        body.kf-eink-mode #readerViewport img {
-            filter: grayscale(1) contrast(1.32) brightness(1.03) !important;
-        }
-        body.kf-eink-mode * {
-            transition: none !important;
-            animation: none !important;
-        }
-
-        /* Overlay Balloon Auto-Tradotti sull'intera tavola */
-        .kf-page-scan-wrap {
-            position: relative;
-            width: 100%;
-            display: block;
-        }
-        .kf-auto-balloon-box {
-            position: absolute;
-            background: rgba(255, 255, 255, 0.96);
-            color: #09090b;
-            border: 1.5px solid #09090b;
-            border-radius: 10px;
-            padding: 3px 6px;
-            font-weight: 800;
-            font-size: clamp(10px, 1.9vw, 14px);
-            line-height: 1.22;
-            text-align: center;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 3px 10px rgba(0,0,0,0.45);
-            z-index: 18;
-            overflow: hidden;
-            word-break: break-word;
-        }
-    </style>
 </head>
 <body class="min-h-screen bg-oled text-zinc-100 font-sans antialiased selection:bg-violet-600 selection:text-white">
     <!-- Filtro Nitidezza Hardware SVG (Waifu-Lite Convolution Kernel per Testi & Tratti Manga su OLED/QHD) -->
@@ -241,7 +104,7 @@
 
         <!-- HEADER PRODUZIONE PULITO (ZERO PULSANTI DEMO) -->
         <header class="sticky top-0 z-30 bg-oled/95 backdrop-blur-xl border-b border-zinc-800/80 px-3 sm:px-5 py-2.5">
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div class="flex items-center justify-between gap-2">
                 <!-- Brand -->
                 <div onclick="switchTab('library')" class="flex items-center gap-2.5 cursor-pointer group min-w-0">
                     <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-violet-600 via-indigo-500 to-emerald-400 p-[1.5px] shadow-lg shadow-violet-600/25 shrink-0">
@@ -252,7 +115,7 @@
                     <div class="min-w-0">
                         <div class="flex items-center gap-1.5">
                             <h1 class="font-display font-extrabold text-base sm:text-lg tracking-tight text-white group-hover:text-violet-300 transition truncate">KomaFlow</h1>
-                            <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">v12</span>
+                            <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">v12.2</span>
                         </div>
                         <p class="text-[10px] sm:text-[11px] text-zinc-400 flex items-center gap-1.5 truncate">
                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block animate-pulse shrink-0"></span>
@@ -262,7 +125,7 @@
                 </div>
 
                 <!-- Controlli Produzione -->
-                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full pb-0.5 -mx-1 px-1" style="-webkit-overflow-scrolling:touch">
+                <div class="flex items-center gap-1.5 shrink-0">
                     <!-- Pulsante Rapido Auto-Dominio MangaWorld 🌐 .me ⚡ -->
                     <button onclick="toggleHeaderDomainMenu(event)" id="headerDomainBtn" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 hover:border-emerald-400 text-[11px] font-extrabold text-emerald-300 transition flex items-center gap-1 shrink-0" title="Auto-Sync o cambia mirror MangaWorld">
                         <span id="headerDomainShortBadge">🌐 .me ⚡</span>
@@ -1225,4 +1088,338 @@
                 <button onclick="toggleOcrBalloonMode(event)" id="readerOcrTranslateBtn" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-sky-400 text-[11px] font-extrabold text-sky-300 shrink-0" title="Traduci Balloon singolo in Italiano">
                     🈶 Balloon
                 </button>
-                <button onclick="autoTranslateCurrentFullPage(event)" id="readerFullPageTransBtn" class="px-2.5 py-1 rounded-xl bg-zinc-900 border bor
+                <button onclick="autoTranslateCurrentFullPage(event)" id="readerFullPageTransBtn" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-sky-400 text-[11px] font-extrabold text-sky-200 shrink-0" title="Traduzione Automatica dell'Intera Tavola con Overlay sui Balloon">
+                    🌐 Pagina ITA
+                </button>
+                <button onclick="speakCurrentPageMultiVoice(event)" id="readerMultiVoiceBtn" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-amber-400 text-[11px] font-extrabold text-amber-200 shrink-0" title="Doppiaggio Vignette Multi-Voce (Narratore TTS AI-Lite)">
+                    🎭 Voce
+                </button>
+                <button onclick="toggleInfiniteBingeMode()" id="readerBingeBtn" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-emerald-400 text-[11px] font-extrabold text-emerald-300 shrink-0" title="Modalità Binge Maratona: attacca automaticamente il capitolo successivo sotto senza interruzioni">
+                    ♾️ Binge
+                </button>
+                <button onclick="openSourceComparatorModal(event)" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-violet-400 text-[11px] font-extrabold text-violet-200 shrink-0" title="Confronta Risoluzione e Nitidezza Tavole Side-by-Side tra più siti">
+                    ⚖️ Confronta
+                </button>
+                <button onclick="toggleGuidedPanelMode(event)" id="readerGuidedPanelBtn" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-violet-400 text-[11px] font-extrabold text-violet-300 shrink-0" title="Lettura Guidata Vignetta-per-Vignetta (Smart Panel Zoom)">
+                    🎬 Vignette
+                </button>
+                <button onclick="captureCurrentMomentBookmark(event)" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-amber-400 text-[11px] font-extrabold text-amber-300 shrink-0" title="Salva Vignetta Epica nella Galleria & Scarica Wallpaper">
+                    📸 Momento
+                </button>
+                <button onclick="toggleAutoStitchSpreads()" id="readerStitchBtn" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] font-bold text-zinc-300 shrink-0" title="Unificatore Automatico Doppia-Pagina Spezzata">
+                    🧩 Stitch
+                </button>
+                <button onclick="toggleSmartAutoCrop()" id="readerAutoCropBtn" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] font-bold text-zinc-300 shrink-0" title="Auto-Crop Bordi Bianchi">
+                    ✂️ Crop
+                </button>
+                <button onclick="toggleSepiaPaper()" id="readerPaperBtn" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] font-bold text-zinc-300 shrink-0" title="Filtro Carta Manga Giapponese Tankōbon">
+                    📜 Carta
+                </button>
+                <button onclick="toggleHdSharpen()" id="readerSharpenBtn" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] font-extrabold text-zinc-300 shrink-0" title="Nitidezza Hardware HD">
+                    ✨ HD
+                </button>
+                <button onclick="toggleOledComfort()" id="readerOledDimBtn" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] font-bold text-zinc-300 shrink-0" title="Filtro Comfort Notturno OLED">
+                    🌙 OLED
+                </button>
+                <button onclick="toggleUltraDataSaver()" id="readerDataSaverBtn" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] font-bold text-zinc-300 shrink-0" title="Risparmio Dati 70% + Anti-Burn-in OLED">
+                    🔋 Saver
+                </button>
+                <button onclick="exportOrSaveCurrentOpenChapter()" id="readerQuickSaveBtn" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-emerald-400 text-[11px] font-bold text-emerald-300 shrink-0" title="Salva Offline + Scarica .CBZ">
+                    📥 .CBZ
+                </button>
+            </div>
+
+            <!-- Menu Popover Rapido per Cambiare Fonte / Lingua del Capitolo Corrente -->
+            <div id="readerSourcePopover" class="hidden mx-2.5 mb-2 p-2.5 rounded-2xl bg-surface border border-violet-500/50 shadow-2xl space-y-2" onclick="event.stopPropagation()">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-violet-300">⚡ Cambia Fonte Scan per questo Capitolo</span>
+                    <button onclick="document.getElementById('readerSourcePopover').classList.add('hidden')" class="text-[10px] text-zinc-400 hover:text-white">Chiudi</button>
+                </div>
+                <div id="readerSourceOptions" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <!-- Riga 2: Dropdown Capitolo + Auto-Scroll Mani Libere + Modalità Lettura (Webtoon / RTL / LTR / 2P) -->
+            <div class="flex items-center gap-1.5 px-2.5 pb-2">
+                <select id="readerChapterDropdown" onchange="onReaderDropdownChange(this.value)" onclick="event.stopPropagation()" class="flex-1 min-w-0 bg-zinc-900 border border-zinc-700 rounded-xl px-2 py-1.5 text-xs font-bold text-white outline-none truncate"></select>
+
+                <button id="readerAutoScrollBtn" onclick="cycleAutoScrollSpeed(event)" class="px-2.5 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] font-extrabold text-zinc-300 hover:text-white shrink-0 transition" title="Auto-Scroll Mani Libere per Webtoon">
+                    ▶ Scroll
+                </button>
+                <button id="readerTiltScrollBtn" onclick="toggleGyroTiltScroll(event)" class="px-2 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] font-extrabold text-zinc-300 hover:text-white shrink-0 transition" title="Controllo Inclinazione Giroscopio (inclina il telefono per scorrere)">
+                    📐 Tilt
+                </button>
+
+                <div class="flex items-center bg-zinc-900 border border-zinc-700 p-0.5 rounded-xl text-[11px] font-bold shrink-0">
+                    <button id="rMode-webtoon" onclick="setReaderMode('webtoon')" class="px-2 py-1 rounded-lg bg-violet-600 text-white transition">Webtoon</button>
+                    <button id="rMode-rtl" onclick="setReaderMode('rtl')" class="px-2 py-1 rounded-lg text-zinc-400 hover:text-white transition">RTL</button>
+                    <button id="rMode-ltr" onclick="setReaderMode('ltr')" class="px-2 py-1 rounded-lg text-zinc-400 hover:text-white transition">LTR</button>
+                    <button id="rMode-2p" onclick="setReaderMode('2p')" class="px-2 py-1 rounded-lg text-zinc-400 hover:text-white transition" title="Doppia Pagina Affiancata (Tablet/PC)">2P</button>
+                </div>
+            </div>
+
+            <div class="w-full h-0.5 bg-zinc-900 overflow-hidden">
+                <div id="readerLoadedBar" class="h-full bg-emerald-400 transition-all duration-300" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <!-- VIEWPORT CENTRALE DI LETTURA -->
+        <div id="readerViewport" class="flex-1 overflow-y-auto no-scrollbar bg-black" onclick="onReaderViewportClick(event)">
+
+            <!-- Stato Risoluzione Universale Live -->
+            <div id="readerLoadingBox" class="hidden py-16 px-5 text-center space-y-4 max-w-md mx-auto">
+                <div class="w-11 h-11 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin mx-auto"></div>
+                <div class="space-y-1">
+                    <p id="readerLoadingTitle" class="text-sm font-extrabold text-white">Ricerca tavole HD sui 5 motori...</p>
+                    <p class="text-xs text-emerald-400">MangaDex ➔ MangaWorld.me (?style=list) ➔ WeebCentral HD / Nato ➔ Katana / ComicK</p>
+                </div>
+                <div id="readerStepLog" class="bg-zinc-950 border border-zinc-800 rounded-2xl p-3 text-left text-[11px] font-mono text-zinc-300 space-y-1"></div>
+            </div>
+
+            <!-- Pannello Emergenza (Solo se un capitolo inedito non è su nessuno dei 5 motori) -->
+            <div id="readerFallbackPanel" class="hidden py-8 px-4 max-w-lg mx-auto space-y-4" onclick="event.stopPropagation()">
+                <div class="bg-surface border border-violet-500/40 rounded-3xl p-5 space-y-4 shadow-2xl">
+                    <div class="space-y-1.5">
+                        <span class="px-2.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 text-[10px] font-extrabold uppercase">✓ Segnalibro Aggiornato Automaticamente</span>
+                        <h4 id="fallbackHeading" class="font-display font-extrabold text-base sm:text-lg text-white">Capitolo Protetto / Simulpub Esterno</h4>
+                        <p class="text-xs text-zinc-300 leading-relaxed">
+                            I 5 estrattori hanno verificato il capitolo. Se hai il link diretto del capitolo (es. <code>mangaworld.me/.../read/...#p2</code> o <code>weebcentral.com/chapters/...</code>), incollalo qui sotto per aprirlo subito nel lettore e far memorizzare il dominio all'app:
+                        </p>
+                    </div>
+
+                    <!-- Box Incolla Link Diretto nel Pannello di Emergenza -->
+                    <div class="bg-oled border border-emerald-500/40 rounded-2xl p-2.5 flex flex-col sm:flex-row gap-2">
+                        <input id="fallbackDirectLinkInput" type="text" placeholder="Incolla qui il link del capitolo (/read/<hash> o WeebCentral)..." onkeydown="if(event.key==='Enter') openDirectChapterUrlFromInput('fallbackDirectLinkInput')" class="flex-1 bg-transparent px-2 py-1.5 text-xs text-white placeholder-zinc-500 outline-none">
+                        <button onclick="openDirectChapterUrlFromInput('fallbackDirectLinkInput')" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs shrink-0">
+                            Apri Subito ⚡
+                        </button>
+                    </div>
+
+                    <div id="fallbackMirrorButtons" class="grid grid-cols-1 gap-2"></div>
+                    <div class="pt-2 border-t border-zinc-800 flex gap-2">
+                        <button onclick="retryForceAllEnginesCurrentChapter()" class="py-2.5 px-3.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-emerald-300">
+                            ↻ Riprova Estrattori
+                        </button>
+                        <button onclick="stepChapter(1, event)" class="flex-1 py-2.5 px-4 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-extrabold text-xs">
+                            Segna Letto & Prossimo Capitolo ➔
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STREAM TAVOLE REALI WEBTOON CONTINUO -->
+            <div id="readerWebtoonStream" class="mx-auto flex flex-col items-center transition-all duration-150" style="width: 100%; max-width: 840px;"></div>
+
+            <!-- MODALITÀ PAGINA SINGOLA RTL / LTR & DOPPIA PAGINA 2P -->
+            <div id="readerPagedStream" class="hidden w-full min-h-[78vh] flex items-center justify-center gap-1 px-1 py-2">
+                <div id="readerSingleWrap" class="relative inline-flex items-center justify-center">
+                    <img id="readerSingleImg" src="" alt="Tavola Scan" crossorigin="anonymous" referrerpolicy="no-referrer" class="max-h-[85vh] max-w-full object-contain transition-transform duration-200">
+                </div>
+                <img id="readerSecondImg" src="" alt="Tavola Scan 2" crossorigin="anonymous" referrerpolicy="no-referrer" class="hidden max-h-[85vh] max-w-[49.5%] object-contain transition-transform duration-200">
+            </div>
+        </div>
+
+        <!-- OVERLAY SELEZIONE BALLOON OCR & CARD TRADUZIONE LIVE IN ITALIANO (v10) -->
+        <div id="ocrSelectionHintBar" class="hidden fixed top-24 left-1/2 -translate-x-1/2 z-[170] bg-sky-500 text-zinc-950 px-4 py-1.5 rounded-full text-xs font-extrabold shadow-xl pointer-events-none">
+            🈶 Trascina un rettangolo sul Balloon da tradurre in Italiano
+        </div>
+        <div id="ocrLassoRect" class="hidden fixed z-[175] border-2 border-sky-400 bg-sky-400/20 rounded-lg pointer-events-none shadow-lg"></div>
+
+        <div id="ocrResultCard" class="hidden fixed bottom-16 left-1/2 -translate-x-1/2 z-[180] w-[94%] max-w-md bg-zinc-950/95 backdrop-blur-xl border border-sky-500/50 rounded-2xl p-4 shadow-2xl space-y-2.5" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between gap-2">
+                <span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[10px] font-extrabold uppercase">🈶 Traduttore Balloon OCR ➔ Italiano</span>
+                <div class="flex items-center gap-1.5">
+                    <button onclick="speakLastTranslatedBalloon()" class="px-2 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-zinc-950 text-[10px] font-extrabold transition">🎭 Ascolta</button>
+                    <button onclick="toggleOcrBalloonMode()" class="px-2 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-[10px] font-bold text-sky-300">Nuova Area</button>
+                    <button onclick="document.getElementById('ocrResultCard').classList.add('hidden')" class="px-2 py-0.5 rounded bg-zinc-800 text-zinc-400 hover:text-white text-xs">✕</button>
+                </div>
+            </div>
+            <p id="ocrTranslatedText" class="text-sm font-bold text-white leading-relaxed">Lettura balloon in corso...</p>
+            <details class="text-[11px] text-zinc-400">
+                <summary class="cursor-pointer hover:text-zinc-200 font-semibold">Mostra testo originale rilevato</summary>
+                <p id="ocrOriginalText" class="mt-1 font-mono text-zinc-300 bg-oled p-2 rounded-lg"></p>
+            </details>
+        </div>
+
+        <!-- BOTTOM BAR DEL LETTORE -->
+        <div id="readerBottomHud" class="z-30 bg-zinc-950/95 backdrop-blur-md border-t border-zinc-800/90 px-3.5 py-2.5 nav-safe shrink-0">
+            <div class="max-w-xl mx-auto flex items-center gap-3">
+                <button onclick="stepChapter(-1, event)" class="p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-200 hover:text-white shrink-0" title="Capitolo precedente">
+                    <i data-lucide="skip-back" class="w-4 h-4"></i>
+                </button>
+                <input id="readerPageSlider" type="range" min="1" max="1" value="1" oninput="onReaderPageSlide(this.value)" onclick="event.stopPropagation()" class="flex-1 h-1.5 cursor-pointer">
+                <span id="readerPageCounter" class="text-xs font-mono font-bold text-zinc-200 min-w-[58px] text-right shrink-0">1 / 1</span>
+                <button onclick="stepChapter(1, event)" class="p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-200 hover:text-white shrink-0" title="Capitolo successivo">
+                    <i data-lucide="skip-forward" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE PASSAPORTO PROFILO CONDIVISIBILE, TEMI, SFIDE & P2P SYNC (v12) ==================== -->
+    <div id="profilePassportModal" class="fixed inset-0 z-[190] hidden bg-black/85 backdrop-blur-xl overflow-y-auto p-3 sm:p-6" onclick="if(event.target===this) closeProfilePassportModal()">
+        <div class="max-w-2xl mx-auto bg-surface border border-violet-500/40 rounded-3xl p-4 sm:p-6 space-y-5 shadow-2xl my-4">
+            <div class="flex items-center justify-between gap-2 border-b border-zinc-800 pb-3">
+                <div class="flex items-center gap-2.5">
+                    <span class="text-2xl" id="profModalBigAvatar">🥷</span>
+                    <div>
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">Account Locale & Social Card • Zero Server</span>
+                        <h3 class="font-display font-extrabold text-lg text-white">Passaporto Lettore KomaFlow v12</h3>
+                    </div>
+                </div>
+                <button onclick="closeProfilePassportModal()" class="w-8 h-8 rounded-xl bg-oled border border-zinc-700 text-zinc-300 hover:text-white">✕</button>
+            </div>
+
+            <!-- Identità Base: @Nickname, Avatar & Bio -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-oled/90 border border-zinc-800 rounded-2xl p-3.5">
+                <div>
+                    <label class="text-[10px] font-bold uppercase text-zinc-400">Nickname (@)</label>
+                    <input id="profNickInput" type="text" maxlength="24" oninput="saveUserProfileFields()" placeholder="@TuoNome" class="mt-1 w-full bg-surface border border-zinc-700 focus:border-violet-500 rounded-xl px-3 py-1.5 text-xs font-bold text-white outline-none">
+                </div>
+                <div>
+                    <label class="text-[10px] font-bold uppercase text-zinc-400">Avatar Rapido</label>
+                    <div class="mt-1 flex items-center gap-1 overflow-x-auto no-scrollbar">
+                        <button onclick="setProfileAvatar('🥷')" class="px-2 py-1 rounded-lg bg-surface border border-zinc-700 text-sm">🥷</button>
+                        <button onclick="setProfileAvatar('🏴‍☠️')" class="px-2 py-1 rounded-lg bg-surface border border-zinc-700 text-sm">🏴‍☠️</button>
+                        <button onclick="setProfileAvatar('⚔️')" class="px-2 py-1 rounded-lg bg-surface border border-zinc-700 text-sm">⚔️</button>
+                        <button onclick="setProfileAvatar('🐉')" class="px-2 py-1 rounded-lg bg-surface border border-zinc-700 text-sm">🐉</button>
+                        <button onclick="setProfileAvatar('👁️')" class="px-2 py-1 rounded-lg bg-surface border border-zinc-700 text-sm">👁️</button>
+                        <button onclick="setProfileAvatar('👑')" class="px-2 py-1 rounded-lg bg-surface border border-zinc-700 text-sm">👑</button>
+                    </div>
+                </div>
+                <div>
+                    <label class="text-[10px] font-bold uppercase text-zinc-400">Motto / Bio Breve</label>
+                    <input id="profBioInput" type="text" maxlength="60" oninput="saveUserProfileFields()" placeholder="Collezionista Shonen & Manhwa" class="mt-1 w-full bg-surface border border-zinc-700 focus:border-violet-500 rounded-xl px-3 py-1.5 text-xs text-white outline-none">
+                </div>
+            </div>
+
+            <!-- Sfida di Lettura Mensile & Medaglie Sbloccate -->
+            <div class="bg-gradient-to-r from-violet-950/50 via-oled to-emerald-950/40 border border-violet-500/35 rounded-2xl p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <span class="text-[10px] font-extrabold uppercase text-amber-300">🏆 Sfida di Lettura del Mese</span>
+                        <p id="profChallengeLabel" class="text-xs font-bold text-white mt-0.5">0 / 30 capitoli letti questo mese</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 text-xs">
+                        <span class="text-zinc-400 text-[11px]">Obiettivo:</span>
+                        <select id="profMonthlyGoalSelect" onchange="updateMonthlyGoalTarget(this.value)" class="bg-surface border border-zinc-700 rounded-lg px-2 py-1 text-xs font-bold text-emerald-300 outline-none">
+                            <option value="15">15 cap</option>
+                            <option value="30">30 cap</option>
+                            <option value="50">50 cap</option>
+                            <option value="100">100 cap</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="w-full h-2 bg-zinc-800 rounded-full overflow-hidden">
+                    <div id="profChallengeBar" class="h-full bg-gradient-to-r from-amber-400 via-violet-500 to-emerald-400 transition-all duration-300" style="width: 10%"></div>
+                </div>
+                <div id="profUnlockedBadgesRow" class="flex flex-wrap gap-1.5 pt-1"></div>
+            </div>
+
+            <!-- Temi Cromatici & Modalità E-Ink (Kindle / Boox / Sole Diretto) -->
+            <div class="bg-oled border border-zinc-800 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div class="space-y-0.5">
+                    <p class="text-xs font-extrabold text-white">🎨 Tema Accento & Modalità E-Ink</p>
+                    <p class="text-[11px] text-zinc-400">Personalizza i colori o attiva l'alto contrasto E-Ink per eReader/sole</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button onclick="setAppThemeAccent('violet')" class="px-2.5 py-1 rounded-xl bg-violet-600 text-white text-[11px] font-extrabold">💜 Viola</button>
+                    <button onclick="setAppThemeAccent('emerald')" class="px-2.5 py-1 rounded-xl bg-emerald-600 text-white text-[11px] font-extrabold">💚 Smeraldo</button>
+                    <button onclick="setAppThemeAccent('crimson')" class="px-2.5 py-1 rounded-xl bg-rose-600 text-white text-[11px] font-extrabold">❤️ Cremisi</button>
+                    <button onclick="setAppThemeAccent('gold')" class="px-2.5 py-1 rounded-xl bg-amber-600 text-zinc-950 text-[11px] font-extrabold">💛 Oro</button>
+                    <button onclick="toggleEinkHighContrastMode()" id="btnToggleEink" class="px-2.5 py-1 rounded-xl bg-surface border border-zinc-700 text-zinc-200 text-[11px] font-extrabold">📰 E-Ink OFF</button>
+                </div>
+            </div>
+
+            <!-- Azioni Social: Scarica Card PNG Instagram/Telegram & Condividi Link Profilo -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button onclick="exportReaderPassportCardPng()" class="py-3 px-4 rounded-2xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-lg">
+                    <span>🖼️ Scarica Card Profilo PNG (Social)</span>
+                </button>
+                <button onclick="shareProfilePassportLink()" class="py-3 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs flex items-center justify-center gap-2 shadow-lg">
+                    <span>📤 Copia Link Profilo & Top Serie</span>
+                </button>
+            </div>
+
+            <!-- Cloud Relay Code (1-Tap) & Sync P2P Diretto Wi-Fi WebRTC -->
+            <div class="border-t border-zinc-800 pt-4 space-y-3">
+                <div class="flex items-center justify-between flex-wrap gap-2">
+                    <h4 class="text-xs font-extrabold uppercase tracking-wider text-sky-300">📡 Codice Cloud Rapido & P2P Diretto (PC ⇄ Telefono)</h4>
+                    <button onclick="toggleWebRtcP2pBox()" class="text-[11px] font-bold text-violet-300 hover:underline">⚡ Apri P2P WebRTC Serverless</button>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <button onclick="createQuickCloudSyncCode()" class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 font-extrabold text-xs shrink-0">
+                        ☁️ Genera Codice Cloud
+                    </button>
+                    <input id="cloudRelayCodeInput" type="text" placeholder="Codice Cloud (es. KF-...) per collegare un altro dispositivo" class="flex-1 bg-oled border border-zinc-800 focus:border-sky-400 rounded-xl px-3 py-2 text-xs font-mono text-sky-300 outline-none">
+                    <button onclick="pullFromQuickCloudSyncCode()" class="px-3.5 py-2 rounded-xl bg-surface border border-sky-500/40 hover:bg-sky-500/20 text-sky-300 font-extrabold text-xs shrink-0">
+                        📥 Carica Codice
+                    </button>
+                </div>
+
+                <!-- Box WebRTC P2P Serverless Diretto -->
+                <div id="webrtcP2pBox" class="hidden bg-oled border border-violet-500/35 rounded-2xl p-3 space-y-2.5 text-xs">
+                    <p class="text-[11px] text-zinc-300 leading-relaxed">
+                        <strong>Sync P2P Diretto (Zero Server):</strong> Premi <em>1. Crea Offerta</em> sul Dispositivo A, incolla il pacchetto sul Dispositivo B (che genera la Risposta), e incolla la Risposta su A per trasferire direttamente libreria, note e momenti via rete locale!
+                    </p>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="startWebRtcHostOffer()" class="px-3 py-1.5 rounded-xl bg-violet-600 text-white font-bold text-[11px]">1. Crea Offerta (Host)</button>
+                        <button onclick="acceptWebRtcOfferAndCreateAnswer()" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-zinc-950 font-extrabold text-[11px]">2. Ricevi Offerta & Rispondi</button>
+                        <button onclick="completeWebRtcHostConnection()" class="px-3 py-1.5 rounded-xl bg-amber-500 text-zinc-950 font-extrabold text-[11px]">3. Conferma Risposta</button>
+                    </div>
+                    <textarea id="webrtcSignalTextarea" rows="2" placeholder="Incolla o copia qui il token di connessione P2P..." class="w-full bg-surface border border-zinc-800 rounded-xl p-2 text-[10px] font-mono text-emerald-300 outline-none"></textarea>
+                    <p id="webrtcStatusText" class="text-[10px] font-mono text-zinc-400">Stato P2P: In attesa</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE IMPORTAZIONE LISTA / PROFILO CONDIVISO DA UN AMICO (#kfshare=) ==================== -->
+    <div id="sharedImportModal" class="fixed inset-0 z-[200] hidden bg-black/85 backdrop-blur-xl overflow-y-auto p-3 sm:p-6" onclick="if(event.target===this) document.getElementById('sharedImportModal').classList.add('hidden')">
+        <div class="max-w-lg mx-auto bg-surface border border-emerald-500/50 rounded-3xl p-5 space-y-4 shadow-2xl my-8">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <span id="sharedSenderAvatar" class="text-2xl">🥷</span>
+                    <div>
+                        <span class="text-[10px] font-extrabold uppercase text-emerald-400">Lista Condivisa KomaFlow</span>
+                        <h3 id="sharedSenderHeading" class="font-display font-extrabold text-base sm:text-lg text-white">Consigliati da @Amico</h3>
+                    </div>
+                </div>
+                <button onclick="document.getElementById('sharedImportModal').classList.add('hidden')" class="w-8 h-8 rounded-xl bg-oled border border-zinc-700 text-zinc-400 hover:text-white">✕</button>
+            </div>
+            <p id="sharedSenderBio" class="text-xs text-zinc-300 italic"></p>
+            <div id="sharedItemsListContainer" class="max-h-64 overflow-y-auto space-y-2 pr-1"></div>
+            <div class="flex gap-2 pt-2 border-t border-zinc-800">
+                <button onclick="importAllSharedItemsToPlan()" class="flex-1 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs shadow">
+                    📥 Aggiungi Tutti a "Da Leggere" (Senza Sovrascrivere i Tuoi)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE COMPARATORE QUALITÀ SCAN SIDE-BY-SIDE (v12) ==================== -->
+    <div id="sourceComparatorModal" class="fixed inset-0 z-[195] hidden bg-black/92 backdrop-blur-xl overflow-y-auto p-3 sm:p-5" onclick="if(event.target===this) document.getElementById('sourceComparatorModal').classList.add('hidden')">
+        <div class="max-w-5xl mx-auto bg-surface border border-violet-500/40 rounded-3xl p-4 sm:p-5 space-y-4 shadow-2xl my-4">
+            <div class="flex items-center justify-between gap-2 border-b border-zinc-800 pb-3">
+                <div>
+                    <span class="text-[10px] font-extrabold uppercase text-violet-300">⚖️ Confronto Risoluzione & Nitidezza Reale</span>
+                    <h3 id="compModalTitle" class="font-display font-extrabold text-base sm:text-lg text-white">Comparatore Fonti Scan</h3>
+                </div>
+                <button onclick="document.getElementById('sourceComparatorModal').classList.add('hidden')" class="w-8 h-8 rounded-xl bg-oled border border-zinc-700 text-zinc-300 hover:text-white">✕</button>
+            </div>
+            <div id="compCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+        </div>
+    </div>
+
+    <!-- STATO INCORPORATO PER APP STANDALONE / PWA -->
+    <script id="bakedAppState" type="application/json">null</script>
+
+    <!-- ==================== MOTORE UNIVERSALE KOMAFLOW v6.0 ==================== -->
+        <!-- MODULI KOMAFLOW v12.2 (Caricamento Parallelo Deferito Ordinato & Crash-Proof) -->
+    <script defer src="./js/data.js?v=12.2"></script>
+    <script defer src="./js/core.js?v=12.2"></script>
+    <script defer src="./js/engines.js?v=12.2"></script>
+    <script defer src="./js/reader.js?v=12.2"></script>
+    <script defer src="./js/pro-features.js?v=12.2"></script>
+</body>
+</html>
