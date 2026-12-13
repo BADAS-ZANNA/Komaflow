@@ -1,10 +1,10 @@
-// KomaFlow v12.9 Turbo — Service Worker: network-first con timeout (aggiornamenti immediati da GitHub, avvio rapido anche con rete lenta)
-const VERSION = '12.9';
+// KomaFlow v13.0 Endgame — Service Worker: Zero-Touch Auto-Update + Network-First con timeout rapido
+const VERSION = '13.0';
 const SHELL_CACHE = 'komaflow-modular-v' + VERSION.replace(/\./g, '-');
 const MEDIA_CACHE = 'komaflow-covers-v1';
-const NETWORK_TIMEOUT_MS = 3500;
+const NETWORK_TIMEOUT_MS = 3200;
 const CORE_ASSETS = [
-  './', './index.html', './manifest.json',
+  './', './index.html', './manifest.json', './version.json',
   './css/styles.css', './css/tailwind.css',
   './js/data.js', './js/core.js', './js/engines.js', './js/reader.js', './js/pro-features.js',
   './vendor/lucide.min.js',
@@ -14,8 +14,7 @@ const CORE_ASSETS = [
 self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(caches.open(SHELL_CACHE).then((cache) =>
-    // un file mancante non deve far fallire l'intera installazione
-    Promise.all(CORE_ASSETS.map((u) => cache.add(u).catch(() => null)))
+    Promise.all(CORE_ASSETS.map((u) => cache.add(new Request(u, { cache: 'reload' })).catch(() => null)))
   ));
 });
 
@@ -27,6 +26,12 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+self.addEventListener('message', (event) => {
+  if (event.data === 'SKIP_WAITING' || (event.data && event.data.type === 'SKIP_WAITING')) {
+    self.skipWaiting();
+  }
+});
+
 function networkFirst(req) {
   return new Promise((resolve) => {
     let settled = false;
@@ -35,7 +40,7 @@ function networkFirst(req) {
       if (settled) return;
       fallback().then((hit) => { if (hit && !settled) { settled = true; resolve(hit); } });
     }, NETWORK_TIMEOUT_MS);
-    fetch(req).then((res) => {
+    fetch(req, { cache: 'no-cache' }).then((res) => {
       if (res && res.status === 200) {
         const copy = res.clone();
         caches.open(SHELL_CACHE).then((c) => c.put(req, copy));
@@ -54,12 +59,17 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
+  // Bypass assoluto della cache per il sensore Zero-Touch Auto-Update!
+  if (url.origin === self.location.origin && (url.pathname.endsWith('/version.json') || url.searchParams.has('_kf_nosc'))) {
+    event.respondWith(fetch(req, { cache: 'no-store' }).catch(() => caches.match(req, { ignoreSearch: true })));
+    return;
+  }
+
   if (url.origin === self.location.origin) {
     event.respondWith(networkFirst(req));
     return;
   }
 
-  // Font: stale-while-revalidate
   if (url.hostname.includes('fonts.g')) {
     event.respondWith(caches.open(SHELL_CACHE).then(async (cache) => {
       const cached = await cache.match(req);
@@ -69,7 +79,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Copertine: cache-first
   if (req.destination === 'image' && (url.hostname.includes('anilist.co') || url.hostname.includes('wsrv.nl') || url.hostname.includes('mangadex.org'))) {
     event.respondWith(caches.open(MEDIA_CACHE).then(async (cache) => {
       const hit = await cache.match(req);

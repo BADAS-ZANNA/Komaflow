@@ -648,9 +648,23 @@ async function speakCurrentPageMultiVoice(ev) {
         : document.getElementById('readerSingleWrap');
     let existingBoxes = container ? [...container.querySelectorAll('.kf-auto-balloon-box')] : [];
     if (!existingBoxes.length) {
-        showToast('🎭 Scansione Dialoghi Pagina...', 'Rilevamento e traduzione balloon per il doppiaggio multi-voce...');
-        await autoTranslateCurrentFullPage(null, true);
-        existingBoxes = container ? [...container.querySelectorAll('.kf-auto-balloon-box')] : [];
+        const cachedBoxes = await kfOcrCacheGet(kfTrKey(readerState.chapNum, pg));
+        if (cachedBoxes && cachedBoxes.length && container) {
+            cachedBoxes.forEach(d => {
+                const div = document.createElement('div');
+                div.className = 'kf-auto-balloon-box';
+                div.style.left = d.l + '%'; div.style.top = d.t + '%';
+                div.style.width = d.w + '%'; div.style.minHeight = d.mh + '%';
+                div.textContent = d.txt;
+                div.onclick = (e) => { e.stopPropagation(); div.remove(); };
+                container.appendChild(div);
+            });
+            existingBoxes = [...container.querySelectorAll('.kf-auto-balloon-box')];
+        } else {
+            showToast('🎭 Scansione Dialoghi Pagina...', 'Rilevamento e traduzione balloon per il doppiaggio multi-voce...');
+            await autoTranslateCurrentFullPage(null, true);
+            existingBoxes = container ? [...container.querySelectorAll('.kf-auto-balloon-box')] : [];
+        }
     }
     if (existingBoxes.length > 0) {
         const lines = existingBoxes.map(b => b.textContent.trim()).filter(Boolean);
@@ -1151,6 +1165,104 @@ async function searchChapterBySceneMemory() {
 // con overlay applicati man mano e ricordati finché resti nel capitolo. Passa da solo al capitolo successivo.
 // =========================================================================
 const kfTrCache = new Map();   // "mangaKey#cap|pagina" -> [{l,t,w,mh,txt,orig}] in percentuali
+// Database IndexedDB Persistente per i Balloon Tradotti (v13.0): conserva tutte le traduzioni anche se chiudi l'app (0ms al ritorno e zero consumo quota API!)
+const KF_OCR_IDB_NAME = 'komaflow_ocr_cache_v1';
+const KF_OCR_IDB_STORE = 'pages';
+let kfOcrDbPromise = null;
+
+function openOcrCacheIdb() {
+    if (kfOcrDbPromise) return kfOcrDbPromise;
+    kfOcrDbPromise = new Promise((resolve, reject) => {
+        if (!window.indexedDB) return reject(new Error('no idb'));
+        const req = indexedDB.open(KF_OCR_IDB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(KF_OCR_IDB_STORE)) {
+                db.createObjectStore(KF_OCR_IDB_STORE, { keyPath: 'k' });
+            }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => { kfOcrDbPromise = null; reject(req.error); };
+    });
+    return kfOcrDbPromise;
+}
+
+async function kfOcrCacheGet(key) {
+    if (kfTrCache.has(key)) return kfTrCache.get(key);
+    try {
+        const db = await openOcrCacheIdb();
+        const rec = await new Promise((res) => {
+            const tx = db.transaction(KF_OCR_IDB_STORE, 'readonly');
+            const rq = tx.objectStore(KF_OCR_IDB_STORE).get(key);
+            rq.onsuccess = () => res(rq.result);
+            rq.onerror = () => res(null);
+        });
+        if (rec && Array.isArray(rec.boxes)) {
+            kfTrCache.set(key, rec.boxes);
+            return rec.boxes;
+        }
+    } catch (_) {}
+    return null;
+}
+
+async function kfOcrCacheSave(key, boxes) {
+    kfTrCache.set(key, boxes);
+    try {
+        const db = await openOcrCacheIdb();
+        await new Promise((res) => {
+            const tx = db.transaction(KF_OCR_IDB_STORE, 'readwrite');
+            tx.objectStore(KF_OCR_IDB_STORE).put({ k: key, boxes, ts: Date.now() });
+            tx.oncomplete = () => res();
+            tx.onerror = () => res();
+        });
+    } catch (_) {}
+}
+
+async function kfOcrPreloadChapterFromIdb(chap, totalPages) {
+    let restored = 0;
+    try {
+        const db = await openOcrCacheIdb();
+        await new Promise((res) => {
+            const tx = db.transaction(KF_OCR_IDB_STORE, 'readonly');
+            const st = tx.objectStore(KF_OCR_IDB_STORE);
+            let pending = totalPages;
+            if (pending <= 0) return res();
+            for (let p = 1; p <= totalPages; p++) {
+                const k = kfTrKey(chap, p);
+                if (kfTrCache.has(k)) {
+                    restored++;
+                    if (--pending === 0) res();
+                    continue;
+                }
+                const rq = st.get(k);
+                rq.onsuccess = () => {
+                    if (rq.result && Array.isArray(rq.result.boxes)) {
+                        kfTrCache.set(k, rq.result.boxes);
+                        restored++;
+                    }
+                    if (--pending === 0) res();
+                };
+                rq.onerror = () => { if (--pending === 0) res(); };
+            }
+        });
+    } catch (_) {}
+    return restored;
+}
+
+async function clearPersistentOcrCache() {
+    kfTrCache.clear();
+    try {
+        const db = await openOcrCacheIdb();
+        await new Promise((res) => {
+            const tx = db.transaction(KF_OCR_IDB_STORE, 'readwrite');
+            tx.objectStore(KF_OCR_IDB_STORE).clear();
+            tx.oncomplete = () => res();
+            tx.onerror = () => res();
+        });
+    } catch (_) {}
+    showToast('Cache Traduzioni Svuotata', 'Tutte le traduzioni OCR salvate sono state rimosse.');
+}
+
 let kfTrActive = false;
 let kfTrRunId = 0;
 let kfTrRunKey = '';
@@ -1338,13 +1450,17 @@ async function kfTrRunChapter() {
             if (pg === undefined) return;
             const key = kfTrKey(chap, pg);
             if (!kfTrCache.has(key)) {
-                try {
-                    kfTrCache.set(key, await kfTrTranslatePage(pages[pg - 1]));
-                } catch (e) {
-                    kfLog('translate-p' + pg, e);
-                    if (e && e.limit) { limitHit = true; return; }
-                    failed++;
-                    kfTrCache.set(key, []);
+                const fromDisk = await kfOcrCacheGet(key);
+                if (!fromDisk) {
+                    try {
+                        const boxes = await kfTrTranslatePage(pages[pg - 1]);
+                        await kfOcrCacheSave(key, boxes);
+                    } catch (e) {
+                        kfLog('translate-p' + pg, e);
+                        if (e && e.limit) { limitHit = true; return; }
+                        failed++;
+                        kfTrCache.set(key, []);
+                    }
                 }
             }
             done++;
@@ -1352,7 +1468,12 @@ async function kfTrRunChapter() {
             await kfTrSleep(350);
         }
     };
-    kfTrSetBtn(`🌐 0/${n}`, true);
+    // Pre-carica a 0ms tutte le tavole di questo capitolo già tradotte in precedenza da IndexedDB!
+    const cachedHits = await kfOcrPreloadChapterFromIdb(chap, n);
+    if (cachedHits > 0 && stillValid()) {
+        kfTrApplyVisible();
+    }
+    kfTrSetBtn(`🌐 ${cachedHits}/${n}`, true);
     await Promise.all([worker(), worker()]);
     kfTrRunning = false;
     if (!stillValid()) return;

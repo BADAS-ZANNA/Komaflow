@@ -1,4 +1,4 @@
-# KomaFlow v12.9 Turbo — Universal Manga & Webtoon Reader (Edizione Modulare GitHub Pages)
+# KomaFlow v13.0 Endgame — Universal Manga & Webtoon Reader (Edizione Modulare GitHub Pages)
 
 Lettore Manga, Manhwa & Webtoon OLED Multi-Motore, Offline-First e Zero-Server per **GitHub Pages** e **Chrome WebAPK / PWABuilder**.
 
@@ -58,3 +58,12 @@ Lettore Manga, Manhwa & Webtoon OLED Multi-Motore, Offline-First e Zero-Server p
   - Nuovo estrattore capitoli e tavole compatibile col restyling di fine 2026 (`/read/<hash>/1`, `page-image`, hydration JSON `"pages":[...]`, qualsiasi CDN `/chapters/`) e fix URL `cdn.mangaworldadult.*`.
   - Il codice generato per il **Cloudflare Worker v12.9** invia automaticamente i cookie di verifica età + `Referer: https://www.mangaworldadult.org/` e serve direttamente anche le tavole CDN protette.
 - **🌐 Traduzione Capitolo con Coda Dinamica**: se scorri avanti mentre la traduzione è in corso, la pagina attualmente visibile salta automaticamente in cima alla coda OCR.
+
+
+## Novità v13.0 Endgame (Tutti e 5 gli Upgrade + Radar Domini Futuri)
+1. **Auto-Update "Zero-Touch" (`version.json` + `updateViaCache: 'none'`)**: non serve più aprire `?reset=1` dopo un commit su GitHub. All'avvio e al ritorno nell'app, KomaFlow interroga `version.json` fuori-cache; se trova una versione nuova pulisce la vecchia shell preservando manga, offline e copertine (e se stai leggendo un capitolo aspetta che tu lo chiuda prima di ricaricare).
+2. **Cloud Sync Gist "Anti-Conflitto" (Smart Merge per singolo manga)**: sia *Salva su Cloud* sia *Ripristina da Cloud* uniscono i progressi manga per manga tra PC e Smartphone (mantiene sempre il capitolo/pagina più avanzato, unisce tag, note, momenti epici e statistiche senza mai sovrascrivere i capitoli letti sull'altro dispositivo).
+3. **Scudo RAM GPU per Webtoon & Maratone Binge**: oltre le 30 tavole, congela automaticamente la memoria grafica delle immagini lontane dalla schermata mantenendo l'altezza al pixel (zero salti di scroll) e le riattiva istantaneamente se torni indietro.
+4. **Bundle Icone Lucide Tree-Shaken (-344 KB)**: `vendor/lucide.min.js` ridotto da 356 KB a ~11 KB con le sole icone utilizzate dall'app e scansione DOM mirata per contenitore (`root`).
+5. **Cache Persistente Traduzioni OCR in IndexedDB (`komaflow_ocr_cache_v1`)**: i balloon tradotti da `🌐 Capitolo ITA` e `🎭 Voce` vengono salvati su disco nel browser; riaprendo il capitolo anche giorni dopo compaiono a 0ms senza consumare quota `ocr.space`.
+6. **Auto-Regolazione Domini Futuri (MangaWorld + MangaWorldAdult)**: apprende automaticamente i nuovi suffissi TLD dai redirect HTTP (`x-kf-final-url`), dagli header canonical/Jina, dai link incollati e — in caso di oscuramento improvviso — interroga in autonomia gli indici pubblici GitHub della community (Keiyoushi/Mangayomi) e scansiona i nuovi TLD candidati.

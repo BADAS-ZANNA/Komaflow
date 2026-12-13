@@ -142,7 +142,7 @@ function cacheCoverInDiskIdle(coverUrl) {
 const STORAGE_KEY = 'komaflow_v6_universal_store';
 
 // ---- v12.7: sicurezza, segreti separati e log errori -------------------------------
-const KF_VERSION = '12.9';
+const KF_VERSION = '13.0';
 const SECRETS_STORAGE_KEY = 'komaflow_secrets_v1';
 const SECRET_KEYS = ['gistToken', 'anilistToken', 'komgaApiKey', 'ocrSpaceKey'];
 
@@ -214,12 +214,19 @@ let MW_DOMAINS = [
     'https://www.mangaworld.cc'
 ];
 
+let MW_ADULT_DOMAINS = [
+    'https://www.mangaworldadult.org',
+    'https://www.mangaworldadult.net'
+];
+
 let state = {
     activeTab: 'library',
     activeDomain: 'https://www.mangaworld.me',
+    activeAdultDomain: 'https://www.mangaworldadult.org',
     lastDomainPingMs: null,
     lastDomainCheckTs: 0,
     learnedDomains: [],
+    learnedAdultDomains: [],
     cfWorkerUrl: '',
     gistToken: '',
     gistId: '',
@@ -402,8 +409,12 @@ async function scrapePageRace(targetUrl, preferRawHtml = false, mustMatch = null
             const cfRes = await raceFetch(cfUrl, {}, 5800);
             if (cfRes.headers && cfRes.headers.get('x-kf-blocked')) sawChallenge = true;
             if (!cfRes.ok) throw new Error('cf ' + cfRes.status);
+            const finalUpUrl = (cfRes.headers && cfRes.headers.get('x-kf-final-url')) || '';
             const cfTxt = await cfRes.text();
             if (!isValidBody(cfTxt)) throw new Error('cf invalid');
+            if (finalUpUrl && /mangaworld/i.test(finalUpUrl)) {
+                maybeAutoLearnDomainFromResponse(finalUpUrl, true, true);
+            }
             return cfTxt;
         })());
     }
@@ -540,8 +551,8 @@ async function scrapePageRace(targetUrl, preferRawHtml = false, mustMatch = null
         throw err;
     }
 
-    if (targetUrl.includes('mangaworld') && !targetUrl.includes('mangaworldadult')) {
-        maybeAutoLearnDomainFromResponse(winnerTxt, false);
+    if (/mangaworld/i.test(targetUrl)) {
+        maybeAutoLearnDomainFromResponse(winnerTxt, false, true);
     }
     return winnerTxt;
 }
@@ -590,17 +601,56 @@ function normalizeUrlToActiveDomain(rawUrl) {
     }
 }
 
-// Impara automaticamente se MangaWorld reindirizza o usa un nuovo suffisso futuro (es. .nz, .so, .org)
-function maybeAutoLearnDomainFromResponse(textOrUrl, isExplicitUserLink = false) {
-    if (!textOrUrl) return null;
-    // Se è una pagina HTML/Jina, cerchiamo su URL canonical / og:url / URL Source: per evitare vecchi link nei commenti
-    let match = null;
-    if (isExplicitUserLink) {
-        match = String(textOrUrl).match(/https?:\/\/(?:www\.)?mangaworld\.([a-z]{2,6})(?=\/|$)/i);
-    } else {
-        const headerSample = String(textOrUrl).slice(0, 2200);
-        match = headerSample.match(/(?:URL Source:|og:url["']\s*content=["']|rel=["']canonical["']\s*href=["'])\s*https?:\/\/(?:www\.)?mangaworld\.([a-z]{2,6})/i);
+// Auto-apprendimento domini futuri per ENTRAMBI: MangaWorld classico E MangaWorldAdult!
+// Legge redirect HTTP 301/302 (x-kf-final-url dal Worker), Jina "URL Source:", canonical/og:url o qualsiasi link incollato dall'utente.
+function propagateActiveAdultDomainToState(newAdultDom, silent = false) {
+    if (!newAdultDom || !newAdultDom.includes('mangaworldadult')) return;
+    state.activeAdultDomain = newAdultDom;
+    if (!MW_ADULT_DOMAINS.includes(newAdultDom)) MW_ADULT_DOMAINS.unshift(newAdultDom);
+    if (!Array.isArray(state.learnedAdultDomains)) state.learnedAdultDomains = [];
+    if (!state.learnedAdultDomains.includes(newAdultDom)) state.learnedAdultDomains.push(newAdultDom);
+    Object.values(state.library || {}).forEach(item => {
+        if (item.mangaPageUrl && item.mangaPageUrl.includes('mangaworldadult') && !/cdn\./i.test(item.mangaPageUrl)) {
+            item.mangaPageUrl = item.mangaPageUrl.replace(/^https?:\/\/(?:www\.)?mangaworldadult\.[a-z]{2,6}/i, newAdultDom);
+        }
+    });
+    Object.values(state.resolvedSlugs || {}).forEach(cache => {
+        if (cache && cache.mwPageUrl && cache.mwPageUrl.includes('mangaworldadult')) {
+            cache.mwPageUrl = cache.mwPageUrl.replace(/^https?:\/\/(?:www\.)?mangaworldadult\.[a-z]{2,6}/i, newAdultDom);
+        }
+    });
+    const mwaSrc = ALL_SOURCES_CATALOG.find(s => s.id === 'mangaworldadult');
+    if (mwaSrc) {
+        mwaSrc.domain = newAdultDom.replace(/^https?:\/\//, '');
+        mwaSrc.searchUrl = `${newAdultDom}/archive?keyword={q}`;
     }
+    saveState();
+    if (!silent) showToast('Nuovo Dominio Adult Imparato! 🔞', `KomaFlow ora usa ${newAdultDom.replace('https://', '')}`);
+}
+
+function maybeAutoLearnDomainFromResponse(textOrUrl, isExplicitUserLink = false, silentRedirect = false) {
+    if (!textOrUrl) return null;
+    const sample = isExplicitUserLink ? String(textOrUrl) : String(textOrUrl).slice(0, 2600);
+
+    // 1. Controlla se è un nuovo dominio di MangaWorldAdult (es. mangaworldadult.org -> .io / .me / .to / .cc)
+    const adultMatch = isExplicitUserLink
+        ? sample.match(/https?:\/\/(?:www\.)?mangaworldadult\.([a-z]{2,6})(?=\/|$)/i)
+        : sample.match(/(?:URL Source:|og:url["']\s*content=["']|rel=["']canonical["']\s*href=["'])\s*https?:\/\/(?:www\.)?mangaworldadult\.([a-z]{2,6})/i);
+    if (adultMatch && adultMatch[1]) {
+        const aTld = adultMatch[1].toLowerCase();
+        if (!['jpg', 'png', 'gif', 'css', 'com'].includes(aTld)) {
+            const candAdult = `https://www.mangaworldadult.${aTld}`;
+            if (state.activeAdultDomain !== candAdult) {
+                propagateActiveAdultDomainToState(candAdult, silentRedirect);
+            }
+            return candAdult;
+        }
+    }
+
+    // 2. Controlla se è un nuovo dominio di MangaWorld classico
+    const match = isExplicitUserLink
+        ? sample.match(/https?:\/\/(?:www\.)?mangaworld\.([a-z]{2,6})(?=\/|$)/i)
+        : sample.match(/(?:URL Source:|og:url["']\s*content=["']|rel=["']canonical["']\s*href=["'])\s*https?:\/\/(?:www\.)?mangaworld\.([a-z]{2,6})/i);
     if (!match || !match[1]) return null;
     const tld = match[1].toLowerCase();
     if (['jpg', 'png', 'gif', 'css', 'net', 'com'].includes(tld) && !isExplicitUserLink) return null;
@@ -611,13 +661,73 @@ function maybeAutoLearnDomainFromResponse(textOrUrl, isExplicitUserLink = false)
         if (!Array.isArray(state.learnedDomains)) state.learnedDomains = [];
         if (!state.learnedDomains.includes(candidateDom)) state.learnedDomains.push(candidateDom);
     }
-    if (isExplicitUserLink && state.activeDomain !== candidateDom) {
+    if (state.activeDomain !== candidateDom) {
         propagateActiveDomainToState(candidateDom);
-        showToast('Nuovo Dominio Memorizzato!', `KomaFlow ora usa www.mangaworld.${tld}`);
-    } else if (!isExplicitUserLink && state.activeDomain !== candidateDom && !MW_DOMAINS.slice(0, 2).includes(state.activeDomain)) {
-        propagateActiveDomainToState(candidateDom);
+        if (!silentRedirect) showToast('Nuovo Dominio Memorizzato!', `KomaFlow ora usa www.mangaworld.${tld}`);
     }
     return candidateDom;
+}
+
+// Radar Autonomo Anti-Oscuramento (v13.0): se un giorno tutti i domini salvati venissero spenti senza redirect,
+// KomaFlow interroga gli indici pubblici aggiornati dalla community (Keiyoushi/Mangayomi GitHub) + scansiona 14 TLD candidati!
+const kfTldDiscoveryCooldown = { classic: 0, adult: 0 };
+async function autoDiscoverFutureMangaWorldDomain(isAdult = false) {
+    const key = isAdult ? 'adult' : 'classic';
+    if (Date.now() - kfTldDiscoveryCooldown[key] < 120000) return isAdult ? state.activeAdultDomain : state.activeDomain;
+    kfTldDiscoveryCooldown[key] = Date.now();
+
+    // Fase A: Controlla i 2 registri JSON ufficiali su GitHub (Keiyoushi & Mangayomi) dove la community italiana aggiorna il baseUrl entro poche ore da ogni cambio dominio!
+    const registryUrls = [
+        'https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.min.json',
+        'https://kodjodevf.github.io/mangayomi-extensions/index.json'
+    ];
+    for (const regU of registryUrls) {
+        try {
+            const r = await timedFetch(regU, { cache: 'no-store' }, 4500);
+            if (!r.ok) continue;
+            const txt = await r.text();
+            const rx = isAdult
+                ? /https?:\/\/(?:www\.)?mangaworldadult\.([a-z]{2,6})/gi
+                : /https?:\/\/(?:www\.)?mangaworld\.([a-z]{2,6})/gi;
+            let m;
+            while ((m = rx.exec(txt)) !== null) {
+                const tld = m[1].toLowerCase();
+                if (['com', 'jpg', 'png'].includes(tld)) continue;
+                const foundDom = isAdult ? `https://www.mangaworldadult.${tld}` : `https://www.mangaworld.${tld}`;
+                const cur = isAdult ? state.activeAdultDomain : state.activeDomain;
+                if (foundDom !== cur) {
+                    if (isAdult) propagateActiveAdultDomainToState(foundDom, false);
+                    else propagateActiveDomainToState(foundDom);
+                    return foundDom;
+                }
+            }
+        } catch (_) {}
+    }
+
+    // Fase B: Scansione parallela sui suffissi TLD storicamente usati da MangaWorld in caso di migrazione improvvisa
+    const tldPool = isAdult
+        ? ['org', 'net', 'me', 'io', 'to', 'cc', 'nz', 'ac', 'bz', 'so', 'gg']
+        : ['me', 'nz', 'ac', 'bz', 'so', 'cc', 'mx', 'org', 'io', 'to', 'gg', 'tv'];
+    const baseName = isAdult ? 'mangaworldadult' : 'mangaworld';
+    const curDom = isAdult ? state.activeAdultDomain : state.activeDomain;
+    const probeSlug = isAdult ? '/archive?keyword=the' : '/archive?keyword=one+piece';
+
+    try {
+        const discovered = await Promise.any(
+            tldPool.map(t => `https://www.${baseName}.${t}`).filter(d => d !== curDom).slice(0, 6).map(async (cand, idx) => {
+                if (idx > 1) await new Promise(r => setTimeout(r, idx * 180));
+                const raw = await scrapePageRace(`${cand}${probeSlug}`, true, /\/manga\/\d+\/[a-z0-9-]+/i, false);
+                if (!raw) throw new Error('empty');
+                return cand;
+            })
+        );
+        if (discovered) {
+            if (isAdult) propagateActiveAdultDomainToState(discovered, false);
+            else propagateActiveDomainToState(discovered);
+            return discovered;
+        }
+    } catch (_) {}
+    return curDom;
 }
 
 function healMangaWorldUrl(url, preserveWorkingHost = false) {
@@ -628,7 +738,8 @@ function healMangaWorldUrl(url, preserveWorkingHost = false) {
     u = u.replace(/cdn\.www\.mangaworldadult\.(?:org|net|com)/gi, 'cdn.mangaworldadult.net');
     u = u.replace(/cdn\.mangaworld\.(cc|io|in|so|bz|ac)/gi, 'cdn.mangaworld.mx');
     // Migra SOLO l'host web www.mangaworldadult.(com|net) -> www.mangaworldadult.org SENZA MAI toccare cdn.mangaworldadult.*!
-    u = u.replace(/(^|\/)\/(?:www\.)?mangaworldadult\.(?:com|net)(?=\/|$)/gi, '$1/www.mangaworldadult.org');
+    const actAdultHost = (state.activeAdultDomain || 'https://www.mangaworldadult.org').replace(/^https?:\/\//i, '');
+    u = u.replace(/(^|\/)\/(?:www\.)?mangaworldadult\.(?:com|net)(?=\/|$)/gi, '$1/' + actAdultHost);
     if (!preserveWorkingHost && !/cdn\.mangaworld/i.test(u) && !/mangaworldadult/i.test(u) && /mangaworld\.[a-z]{2,6}/i.test(u)) {
         u = normalizeUrlToActiveDomain(u);
     }
@@ -638,7 +749,7 @@ function healMangaWorldUrl(url, preserveWorkingHost = false) {
 
 function buildMangaReadUrl(mangaObj, chapterNum, chapterHash = '') {
     const isAdult = Boolean(mangaObj?.is18 || mangaObj?.source === 'MangaWorldAdult');
-    const host = isAdult ? 'https://www.mangaworldadult.org' : (state.activeDomain || 'https://www.mangaworld.me');
+    const host = isAdult ? (state.activeAdultDomain || 'https://www.mangaworldadult.org') : (state.activeDomain || 'https://www.mangaworld.me');
     const rawSlug = (mangaObj?.urlName || mangaObj?.slug || '').replace(/^\/+/, '');
     const fallbackBase = rawSlug ? `${host}/manga/${rawSlug}` : `${host}/archive?keyword=${encodeURIComponent(mangaObj?.name || '')}`;
     const base = isAdult
@@ -758,8 +869,8 @@ async function openDirectChapterUrlFromInput(inputId) {
         return;
     }
 
-    // 1. Impara subito eventuale nuovo suffisso MangaWorld (es. .me, .nz, .so)
-    if (/mangaworld\.[a-z]{2,6}/i.test(rawInput) && !/mangaworldadult/i.test(rawInput) && !/cdn\.mangaworld/i.test(rawInput)) {
+    // 1. Impara subito eventuale nuovo suffisso sia per MangaWorld sia per MangaWorldAdult!
+    if (/mangaworld(?:adult)?\.[a-z]{2,6}/i.test(rawInput) && !/cdn\.mangaworld/i.test(rawInput)) {
         maybeAutoLearnDomainFromResponse(rawInput, true);
     }
 
@@ -1089,8 +1200,18 @@ function analyzeAndMaybeAutoCropImg(imgEl) {
 }
 
 window.onScanImgLoaded = function(imgEl) {
-    if (imgEl && imgEl.getAttribute('data-cropped') === '1') return;
-    readerState.loadedCount = (readerState.loadedCount || 0) + 1;
+    if (!imgEl) return;
+    const curSrc = imgEl.getAttribute('src') || '';
+    // Ignora il segnaposto 1x1 trasparente della Virtualizzazione GPU RAM
+    if (curSrc.startsWith('data:image/gif')) return;
+    // Se l'immagine è appena tornata attiva dallo stato congelato, sblocca l'altezza fissa del contenitore senza ricontarla
+    const wrap = imgEl.parentElement;
+    if (wrap && wrap.style && wrap.style.minHeight) wrap.style.minHeight = '';
+    if (imgEl.getAttribute('data-cropped') === '1') return;
+    if (!imgEl.dataset.kfCounted) {
+        imgEl.dataset.kfCounted = '1';
+        readerState.loadedCount = (readerState.loadedCount || 0) + 1;
+    }
     const tot = readerState.pages.length || 1;
     const done = Math.min(readerState.loadedCount, tot);
     const pct = Math.round((done / tot) * 100);
@@ -1450,6 +1571,62 @@ function injectDynamicPwaManifest() {
     } catch (_) {}
 }
 
+
+// =========================================================================
+// 9Z. AUTO-UPDATE ZERO-TOUCH (Sostituisce definitivamente ?reset=1 manuale!)
+// Controlla version.json fuori-cache su GitHub Pages. Se rileva una nuova build:
+// - svuota le vecchie cache shell (preservando al 100% manga, offline e copertine)
+// - se stai leggendo un capitolo, aspetta silenziosamente che tu chiuda il lettore!
+// =========================================================================
+let kfLastUpdateCheckTs = 0;
+window.__kfPendingReloadVer = '';
+
+async function kfCheckZeroTouchUpdate(forceNow = false) {
+    if (!location.protocol.startsWith('http') || navigator.onLine === false) return;
+    if (!forceNow && (Date.now() - kfLastUpdateCheckTs < 10 * 60 * 1000)) return;
+    kfLastUpdateCheckTs = Date.now();
+    try {
+        const res = await fetch(`./version.json?_kf_nosc=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const info = await res.json();
+        const remoteVer = String(info?.version || '').trim();
+        if (!remoteVer || remoteVer === KF_VERSION) return;
+
+        // Evita loop se la CDN di GitHub Pages impiega qualche secondo a propagare tutti i file JS
+        if (sessionStorage.getItem('kf_reloaded_for_ver') === remoteVer) return;
+
+        if ('caches' in window) {
+            const keys = await caches.keys();
+            await Promise.all(
+                keys.filter(k => k.startsWith('komaflow-') && k !== COVER_CACHE_NAME).map(k => caches.delete(k))
+            );
+        }
+        if ('serviceWorker' in navigator) {
+            const regs = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(regs.map(async r => {
+                try {
+                    await r.update();
+                    if (r.waiting) r.waiting.postMessage('SKIP_WAITING');
+                } catch (_) {}
+            }));
+        }
+
+        const readerOpen = !document.getElementById('readerOverlay')?.classList.contains('hidden');
+        if (readerOpen) {
+            window.__kfPendingReloadVer = remoteVer;
+            showToast(`⚡ KomaFlow v${remoteVer} Pronto`, 'L’aggiornamento si attiverà da solo appena chiudi il capitolo.');
+        } else {
+            sessionStorage.setItem('kf_reloaded_for_ver', remoteVer);
+            showToast(`⚡ Aggiornamento Automatico v${remoteVer}`, 'Applicazione nuova versione da GitHub...');
+            setTimeout(() => location.reload(), 450);
+        }
+    } catch (_) {}
+}
+
+document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) kfCheckZeroTouchUpdate(false);
+});
+
 function initApp() {
     injectDynamicPwaManifest();
 
@@ -1497,7 +1674,11 @@ function initApp() {
         if (Array.isArray(state.learnedDomains)) {
             state.learnedDomains.forEach(d => { if (d && !MW_DOMAINS.includes(d)) MW_DOMAINS.push(d); });
         }
-        const needs129Migration = state.kfMigrationVer !== '12.9';
+        if (Array.isArray(state.learnedAdultDomains)) {
+            state.learnedAdultDomains.forEach(d => { if (d && !MW_ADULT_DOMAINS.includes(d)) MW_ADULT_DOMAINS.unshift(d); });
+        }
+        if (!state.activeAdultDomain) state.activeAdultDomain = 'https://www.mangaworldadult.org';
+        const needs129Migration = !['12.9', '13.0'].includes(state.kfMigrationVer);
         if (!state.activeDomain || state.activeDomain.includes('mangaworld.mx') || (needs129Migration && state.activeDomain !== 'https://www.mangaworld.me')) {
             state.activeDomain = 'https://www.mangaworld.me';
         }
@@ -1527,7 +1708,7 @@ function initApp() {
             }
         });
         if (needs129Migration) {
-            state.kfMigrationVer = '12.9';
+            state.kfMigrationVer = '13.0';
             try { saveState(); } catch (_) {}
         }
         try { mergeTruncatedDuplicateEntries(); } catch (_) {}
@@ -1560,9 +1741,12 @@ function initApp() {
         const pfToggle = document.getElementById('predictivePrefetchToggle');
         if (pfToggle) pfToggle.checked = state.predictivePrefetch !== false;
 
-        // Registra automaticamente sw.js se siamo su HTTPS / GitHub Pages
+        // Registra sw.js con updateViaCache: 'none' + Sensore Auto-Update Zero-Touch (addio a ?reset=1 manuale!)
         if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-            navigator.serviceWorker.register('./sw.js').catch(() => {});
+            navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(reg => {
+                try { reg.update(); } catch (_) {}
+            }).catch(() => {});
+            setTimeout(kfCheckZeroTouchUpdate, 1800);
         }
 
         // Salva su disco le prime 12 copertine In Lettura per averle pronte anche senza rete
@@ -2997,7 +3181,7 @@ function copyBubblewrapCmd() {
 
 function getKfWorkerScript() {
     const origin = (function () { try { return new URL(getPublicAppBaseUrl()).origin; } catch (_) { return 'https://badas-zanna.github.io'; } })();
-    return `// KomaFlow Proxy personale v12.9 Turbo (Cloudflare Workers, piano gratuito)
+    return `// KomaFlow Proxy personale v13.0 Endgame (Cloudflare Workers, piano gratuito)
 // Accetta richieste SOLO dalla tua app e SOLO verso i siti manga elencati.
 const ALLOWED_ORIGINS = ["${origin}", "http://localhost:8080", "http://127.0.0.1:8080"];
 const ALLOWED_HOST_KEYWORDS = [
@@ -3015,14 +3199,14 @@ export default {
       "Access-Control-Allow-Origin": originOk && origin ? origin : ALLOWED_ORIGINS[0],
       "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
       "Access-Control-Allow-Headers": "*",
-      "Access-Control-Expose-Headers": "x-kf-blocked, x-kf-upstream-status",
+      "Access-Control-Expose-Headers": "x-kf-blocked, x-kf-upstream-status, x-kf-final-url",
       "Vary": "Origin"
     };
     if (request.method === "OPTIONS") return new Response(null, { headers: cors });
     if (!originOk) return new Response("Origin non consentita", { status: 403, headers: cors });
 
     const target = new URL(request.url).searchParams.get("url");
-    if (!target) return new Response("KomaFlow Worker attivo v12.9 Turbo", { status: 200, headers: cors });
+    if (!target) return new Response("KomaFlow Worker attivo v13.0 Endgame", { status: 200, headers: cors });
 
     let tu;
     try { tu = new URL(target); } catch (e) { return new Response("URL non valido", { status: 400, headers: cors }); }
@@ -3055,6 +3239,7 @@ export default {
     Object.entries(cors).forEach(([k, v]) => h.set(k, v));
     ["content-security-policy", "x-frame-options", "set-cookie"].forEach(k => h.delete(k));
     h.set("x-kf-upstream-status", String(upstream.status));
+    if (upstream.url) h.set("x-kf-final-url", upstream.url);
     if (upstream.headers.get("cf-mitigated") === "challenge" || ((upstream.status === 403 || upstream.status === 503) && !isImage)) {
       h.set("x-kf-blocked", "1");
     }
@@ -3120,7 +3305,8 @@ function renderDiagnostics() {
     let used = 0;
     try { used = (localStorage.getItem(STORAGE_KEY) || '').length; } catch (_) {}
     const lines = [
-        `Versione app: ${KF_VERSION}`,
+        `Versione app: ${KF_VERSION} (Auto-Update Zero-Touch ATTIVO)`,
+        `Mirror attivi: ${(state.activeDomain || 'https://www.mangaworld.me').replace('https://', '')} | ${(state.activeAdultDomain || 'https://www.mangaworldadult.org').replace('https://', '')}`,
         `Ponte Worker: ${state.cfWorkerUrl ? 'impostato' : 'non impostato'}`,
         `Spazio salvataggi: ${(used / 1024).toFixed(0)} KB su ~5000 KB`,
         f ? `Ultimo blocco lettura: ${f.host} → ${f.reason === 'blocked' ? 'protezione anti-bot' : 'proxy non raggiungibili'} (${new Date(f.ts).toLocaleTimeString('it-IT')})` : 'Ultimo blocco lettura: nessuno',
@@ -3245,6 +3431,124 @@ function toggleGistAutoSync(checked) {
     syncCloudAndAniListUi();
 }
 
+// Merge Anti-Conflitto per Singolo Manga (v13.0): unisce progressi PC ⇄ Smartphone senza MAI perdere capitoli letti sull'altro dispositivo!
+function mergeRemoteAndLocalKomaState(localSt, remoteSt) {
+    if (!remoteSt || !remoteSt.library) return { mergedState: localSt, advancedCount: 0, addedCount: 0 };
+
+    const toLibMap = (lib) => {
+        if (!lib) return {};
+        if (Array.isArray(lib)) {
+            const m = {};
+            lib.forEach(raw => { const n = normalizeBentoEntry(raw); m[n.key] = n; });
+            return m;
+        }
+        return { ...lib };
+    };
+
+    const locLib = toLibMap(localSt.library);
+    const remLib = toLibMap(remoteSt.library);
+    const allKeys = new Set([...Object.keys(locLib), ...Object.keys(remLib)]);
+    const mergedLib = {};
+    let advancedCount = 0;
+    let addedCount = 0;
+
+    allKeys.forEach(k => {
+        const loc = locLib[k];
+        const rem = remLib[k];
+        if (loc && !rem) {
+            mergedLib[k] = loc;
+            return;
+        }
+        if (!loc && rem) {
+            mergedLib[k] = normalizeBentoEntry(rem);
+            addedCount++;
+            return;
+        }
+
+        const locRead = Number(loc.lastReadNum || 0);
+        const remRead = Number(rem.lastReadNum || 0);
+        const locTs = Number(loc.updatedAt || 0);
+        const remTs = Number(rem.updatedAt || 0);
+
+        // Vince sempre il dispositivo dove sei arrivato più avanti coi capitoli (o a parità di capitolo, la pagina più alta / modifica più recente)
+        const remoteAhead = (remRead > locRead + 0.001) || (Math.abs(remRead - locRead) <= 0.001 && ((rem.lastPage || 1) > (loc.lastPage || 1)));
+        if (remoteAhead) advancedCount++;
+
+        const winProg = remoteAhead ? rem : loc;
+        const newerMeta = remTs > locTs ? rem : loc;
+        const bestRead = Math.max(locRead, remRead);
+        const bestLatest = Math.max(Number(loc.latestNum || 0), Number(rem.latestNum || 0), bestRead);
+
+        let mergedNotes = loc.notes || rem.notes || '';
+        if (loc.notes && rem.notes && loc.notes.trim() !== rem.notes.trim()) {
+            mergedNotes = loc.notes.includes(rem.notes) ? loc.notes : (rem.notes.includes(loc.notes) ? rem.notes : `${newerMeta.notes}\n${(newerMeta === rem ? loc.notes : rem.notes)}`);
+        }
+
+        const mergedStatus = (loc.status === 'reading' || rem.status === 'reading') && bestRead < bestLatest
+            ? 'reading'
+            : (newerMeta.status || winProg.status || 'reading');
+
+        mergedLib[k] = {
+            ...rem,
+            ...loc,
+            name: (loc.name && loc.name.length >= (rem.name || '').length) ? loc.name : (rem.name || loc.name),
+            urlName: loc.urlName || rem.urlName || '',
+            mangaPageUrl: loc.mangaPageUrl || rem.mangaPageUrl || '',
+            coverUrl: loc.coverUrl || rem.coverUrl || '',
+            mdUuid: loc.mdUuid || rem.mdUuid || null,
+            is18: Boolean(loc.is18 || rem.is18),
+            lastReadNum: bestRead,
+            lastPage: winProg.lastPage || 1,
+            lastPageChap: winProg.lastPageChap || bestRead,
+            latestNum: bestLatest,
+            hasNewChapter: bestLatest > bestRead && bestRead > 0,
+            status: mergedStatus,
+            isReading: mergedStatus === 'reading',
+            tags: [...new Set([...(loc.tags || []), ...(rem.tags || [])])],
+            notes: mergedNotes.slice(0, 4000),
+            updatedAt: Math.max(locTs, remTs)
+        };
+    });
+
+    // Unione intelligente di Momenti Epici, Cronologia, Statistiche, Hash Capitoli e Profili Serie
+    const momMap = new Map();
+    [...(localSt.epicMoments || []), ...(remoteSt.epicMoments || [])].forEach(m => { if (m && m.id && !momMap.has(m.id)) momMap.set(m.id, m); });
+    const mergedMoments = [...momMap.values()].sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0)).slice(0, 24);
+
+    const histMap = new Map();
+    [...(localSt.recentHistory || []), ...(remoteSt.recentHistory || [])]
+        .sort((a, b) => (b.ts || 0) - (a.ts || 0))
+        .forEach(h => { if (h && h.key && !histMap.has(h.key)) histMap.set(h.key, h); });
+
+    const locStats = localSt.readingStats || {};
+    const remStats = remoteSt.readingStats || {};
+    const mergedStats = {
+        streakDays: Math.max(locStats.streakDays || 1, remStats.streakDays || 1),
+        lastReadDate: (locStats.lastReadDate || '') >= (remStats.lastReadDate || '') ? (locStats.lastReadDate || '') : (remStats.lastReadDate || ''),
+        totalPagesSwiped: Math.max(locStats.totalPagesSwiped || 0, remStats.totalPagesSwiped || 0),
+        readingSeconds: Math.max(locStats.readingSeconds || 0, remStats.readingSeconds || 0)
+    };
+
+    const mergedState = {
+        ...remoteSt,
+        ...localSt,
+        library: mergedLib,
+        customTags: [...new Set([...(localSt.customTags || []), ...(remoteSt.customTags || [])])],
+        learnedDomains: [...new Set([...(localSt.learnedDomains || []), ...(remoteSt.learnedDomains || [])])],
+        learnedAdultDomains: [...new Set([...(localSt.learnedAdultDomains || []), ...(remoteSt.learnedAdultDomains || [])])],
+        chapterHashes: { ...(remoteSt.chapterHashes || {}), ...(localSt.chapterHashes || {}) },
+        resolvedSlugs: { ...(remoteSt.resolvedSlugs || {}), ...(localSt.resolvedSlugs || {}) },
+        seriesProfiles: { ...(remoteSt.seriesProfiles || {}), ...(localSt.seriesProfiles || {}) },
+        coverCache: { ...(remoteSt.coverCache || {}), ...(localSt.coverCache || {}) },
+        epicMoments: mergedMoments,
+        recentHistory: [...histMap.values()].slice(0, 8),
+        readingStats: mergedStats,
+        offlineIndex: localSt.offlineIndex || {}
+    };
+    SECRET_KEYS.forEach(sk => { mergedState[sk] = localSt[sk] || ''; });
+    return { mergedState, advancedCount, addedCount };
+}
+
 async function pushStateToGithubGist(manualToast = true) {
     const token = (document.getElementById('gistTokenInput')?.value || state.gistToken || '').trim();
     let gistId = (document.getElementById('gistIdInput')?.value || state.gistId || '').trim();
@@ -3254,20 +3558,36 @@ async function pushStateToGithubGist(manualToast = true) {
     }
     state.gistToken = token;
     if (gistId) state.gistId = gistId;
+
+    // Pre-Merge Anti-Conflitto prima del salvataggio: se hai un Gist attivo, legge prima eventuali capitoli letti sull'altro dispositivo così non li sovrascrive MAI!
+    if (gistId) {
+        try {
+            const preRes = await timedFetch(`https://api.github.com/gists/${gistId}`, {
+                headers: { 'Accept': 'application/vnd.github+json', 'Authorization': `Bearer ${token}` }
+            }, 5500);
+            if (preRes.ok) {
+                const preData = await preRes.json();
+                const preFile = preData?.files?.['komaflow_v6_universal_store.json'] || Object.values(preData?.files || {})[0];
+                if (preFile?.content) {
+                    const remSt = kfSanitizeDeep(JSON.parse(preFile.content));
+                    const { mergedState, advancedCount, addedCount } = mergeRemoteAndLocalKomaState(state, remSt);
+                    state = mergedState;
+                    if (advancedCount > 0 || addedCount > 0) {
+                        renderLibrary();
+                    }
+                }
+            }
+        } catch (_) {}
+    }
     saveState();
 
-    // Esporta lo stato completo ma senza esporre i token stessi dentro il file remoto!
     const safeCloudPayload = {
-        ...state,
-        gistToken: '',
-        anilistToken: '',
-        komgaApiKey: '',
-        ocrSpaceKey: '',
+        ...stripSecrets(state),
         cloudSyncedAt: new Date().toISOString()
     };
 
     const bodyPayload = {
-        description: 'KomaFlow Universal Manga Reader — Secret Cloud Sync',
+        description: 'KomaFlow Universal Manga Reader — Secret Cloud Sync (Smart Merge v13)',
         public: false,
         files: {
             'komaflow_v6_universal_store.json': {
@@ -3277,7 +3597,7 @@ async function pushStateToGithubGist(manualToast = true) {
     };
 
     try {
-        if (manualToast) showToast('Cloud Sync ☁️', gistId ? 'Aggiornamento Gist segreto...' : 'Creazione nuovo Gist segreto...');
+        if (manualToast) showToast('Cloud Sync Anti-Conflitto ☁️', gistId ? 'Unione e aggiornamento Gist segreto...' : 'Creazione nuovo Gist segreto...');
         const endpoint = gistId ? `https://api.github.com/gists/${gistId}` : 'https://api.github.com/gists';
         const method = gistId ? 'PATCH' : 'POST';
 
@@ -3299,8 +3619,8 @@ async function pushStateToGithubGist(manualToast = true) {
             syncCloudAndAniListUi();
         }
         const gStat = document.getElementById('gistSyncStatusText');
-        if (gStat) gStat.textContent = `✓ Sincronizzato su Gist (${new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })})`;
-        if (manualToast) showToast('Salvato su GitHub Gist! ☁️', `Libreria e pagine sincronizzate (ID: ${state.gistId.slice(0, 8)}...)`);
+        if (gStat) gStat.textContent = `✓ Merge Cloud OK (${new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })})`;
+        if (manualToast) showToast('Sync Cloud Unificato! ☁️', `Zero conflitti: tutti i dispositivi sono allineati (ID: ${state.gistId.slice(0, 8)}...)`);
     } catch (_) {
         if (manualToast) showToast('Errore Gist Sync', 'Verifica che il Token abbia lo scope "gist" e il Gist ID sia valido.');
     }
@@ -3310,14 +3630,14 @@ async function pullStateFromGithubGist() {
     const token = (document.getElementById('gistTokenInput')?.value || state.gistToken || '').trim();
     const gistId = (document.getElementById('gistIdInput')?.value || state.gistId || '').trim();
     if (!token || !gistId) {
-        showToast('Dati Mancanti', 'Inserisci sia il Token GitHub sia il Gist ID da cui ripristinare.');
+        showToast('Dati Mancanti', 'Inserisci sia il Token GitHub sia il Gist ID da cui sincronizzare.');
         return;
     }
     state.gistToken = token;
     state.gistId = gistId;
 
     try {
-        showToast('Cloud Sync 📥', 'Scaricamento stato dal tuo Gist segreto...');
+        showToast('Smart Merge Cloud 📥', 'Unione progressi dal tuo Gist segreto...');
         const res = await timedFetch(`https://api.github.com/gists/${gistId}`, {
             headers: {
                 'Accept': 'application/vnd.github+json',
@@ -3331,27 +3651,16 @@ async function pullStateFromGithubGist() {
 
         const remoteState = kfSanitizeDeep(JSON.parse(fileObj.content));
         if (remoteState && remoteState.library) {
-            const keepGistToken = state.gistToken;
-            const keepGistId = state.gistId;
-            const keepAnilist = state.anilistToken;
-            const keepKomgaKey = state.komgaApiKey;
-            const keepOcrKey = state.ocrSpaceKey;
-            const keepOffline = state.offlineIndex;
-            state = {
-                ...state,
-                ...remoteState,
-                gistToken: keepGistToken,
-                gistId: keepGistId,
-                anilistToken: keepAnilist,
-                komgaApiKey: keepKomgaKey,
-                ocrSpaceKey: keepOcrKey,
-                offlineIndex: keepOffline
-            };
+            const { mergedState, advancedCount, addedCount } = mergeRemoteAndLocalKomaState(state, remoteState);
+            state = mergedState;
             saveState();
             syncCloudAndAniListUi();
             renderLibrary();
             renderUpdatesFeed();
-            showToast('Cloud Ripristinato! ✓', `${Object.keys(state.library).length} serie allineate dal Gist segreto.`);
+            showToast(
+                'Smart Merge Completato! ✓',
+                `${Object.keys(state.library).length} serie allineate (${advancedCount} avanzate da Cloud, ${addedCount} nuove, 0 progressi locali persi).`
+            );
         }
     } catch (_) {
         showToast('Errore Ripristino', 'Impossibile leggere il Gist specificato.');

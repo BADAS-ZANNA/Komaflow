@@ -19,7 +19,7 @@
                     colors: { oled: '#08080c', surface: '#12121a', surfaceLight: '#1a1a26', brand: '#7c3aed', emeraldAccent: '#10b981' } } } } };
                 var s = document.createElement('script'); s.src = 'https://cdn.tailwindcss.com'; s.async = true; document.head.appendChild(s);
             } else {
-                var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = './css/tailwind.css?v=12.9'; document.head.appendChild(l);
+                var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = './css/tailwind.css?v=13.0'; document.head.appendChild(l);
             }
         })();
     </script>
@@ -35,26 +35,26 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Lucide Icons con defer (Zero blocco First-Paint; JSZip caricato solo on-demand per .CBZ) -->
-    <script defer src="./vendor/lucide.min.js?v=0.460.0"></script>
+    <script defer src="./vendor/lucide.min.js?v=13.0-slim"></script>
 
 
 
         <link rel="manifest" href="./manifest.json">
     <link rel="icon" type="image/png" href="./icons/icon-192.png">
     <link rel="apple-touch-icon" href="./icons/icon-192.png">
-    <link rel="stylesheet" href="./css/styles.css?v=12.9">
+    <link rel="stylesheet" href="./css/styles.css?v=13.0">
     <!-- Auto-Guarigione Cache Bloccate v12.8 (Sblocca automaticamente vecchi Service Worker sul telefono preservando al 100% i tuoi manga!) -->
     <script>
         (function() {
             try {
-                var BOOT_VER = 'kf_mod_v12_9';
+                var BOOT_VER = 'kf_mod_v13_0';
                 var urlParams = new URLSearchParams(location.search);
                 if (urlParams.has('reset') || localStorage.getItem('kf_shell_ver') !== BOOT_VER) {
                     localStorage.setItem('kf_shell_ver', BOOT_VER);
                     if ('caches' in window) {
                         caches.keys().then(function(keys) {
                             keys.forEach(function(k) {
-                                if (k.indexOf('komaflow-shell') === 0 || (k.indexOf('komaflow-modular-') === 0 && k !== 'komaflow-modular-v12-9')) caches.delete(k);
+                                if (k.indexOf('komaflow-shell') === 0 || (k.indexOf('komaflow-modular-') === 0 && k !== 'komaflow-modular-v13-0')) caches.delete(k);
                             });
                         });
                     }
@@ -112,7 +112,7 @@
                     <div class="min-w-0">
                         <div class="flex items-center gap-1.5">
                             <h1 class="font-display font-extrabold text-base sm:text-lg tracking-tight text-white group-hover:text-violet-300 transition truncate">KomaFlow</h1>
-                            <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">v12.9 ⚡</span>
+                            <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">v13.0 🚀</span>
                         </div>
                         <p class="text-[10px] sm:text-[11px] text-zinc-400 flex items-center gap-1.5 truncate">
                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block animate-pulse shrink-0"></span>
@@ -642,6 +642,7 @@
                 <div class="flex gap-2">
                     <input id="ocrKeyInput" type="text" autocomplete="off" placeholder="la tua chiave OCR.space" class="flex-1 bg-oled border border-zinc-800 focus:border-sky-400 rounded-xl px-3.5 py-2.5 text-xs text-white font-mono outline-none">
                     <button onclick="saveOcrKey()" class="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 font-extrabold text-xs">Salva</button>
+                    <button onclick="clearPersistentOcrCache()" class="px-3 py-2.5 rounded-xl bg-oled border border-zinc-800 hover:border-rose-500/60 text-zinc-400 hover:text-rose-300 font-bold text-xs" title="Svuota traduzioni OCR salvate in IndexedDB">Pulisci Cache</button>
                 </div>
             </div>
 
@@ -650,6 +651,7 @@
                 <div class="flex items-center justify-between gap-2 flex-wrap">
                     <h3 class="font-display font-bold text-sm text-white">🩺 Diagnostica</h3>
                     <div class="flex gap-2">
+                        <button onclick="kfCheckZeroTouchUpdate(true)" class="px-3 py-1.5 rounded-lg bg-emerald-500 text-zinc-950 text-xs font-extrabold" title="Controlla subito se c'è un nuovo commit su GitHub">⚡ Check Update</button>
                         <button onclick="kfProbeNodes()" class="px-3 py-1.5 rounded-lg bg-violet-600 text-white text-xs font-bold">🧪 Testa fonti</button>
                         <button onclick="renderDiagnostics()" class="px-3 py-1.5 rounded-lg bg-oled border border-zinc-800 text-zinc-300 text-xs font-bold">Aggiorna</button>
                         <button onclick="copyDiagnostics()" class="px-3 py-1.5 rounded-lg bg-oled border border-zinc-800 text-emerald-300 text-xs font-bold">Copia</button>
@@ -1290,7 +1292,7 @@
                     <span class="text-2xl" id="profModalBigAvatar">🥷</span>
                     <div>
                         <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">Account Locale & Social Card • Zero Server</span>
-                        <h3 class="font-display font-extrabold text-lg text-white">Passaporto Lettore KomaFlow v12</h3>
+                        <h3 class="font-display font-extrabold text-lg text-white">Passaporto Lettore KomaFlow v13</h3>
                     </div>
                 </div>
                 <button onclick="closeProfilePassportModal()" class="w-8 h-8 rounded-xl bg-oled border border-zinc-700 text-zinc-300 hover:text-white">✕</button>
@@ -1460,10 +1462,10 @@
 
     <!-- ==================== MOTORE UNIVERSALE KOMAFLOW v6.0 ==================== -->
         <!-- MODULI KOMAFLOW v12.8 (Caricamento Parallelo Deferito Ordinato & Crash-Proof) -->
-    <script defer src="./js/data.js?v=12.9"></script>
-    <script defer src="./js/core.js?v=12.9"></script>
-    <script defer src="./js/engines.js?v=12.9"></script>
-    <script defer src="./js/reader.js?v=12.9"></script>
-    <script defer src="./js/pro-features.js?v=12.9"></script>
+    <script defer src="./js/data.js?v=13.0"></script>
+    <script defer src="./js/core.js?v=13.0"></script>
+    <script defer src="./js/engines.js?v=13.0"></script>
+    <script defer src="./js/reader.js?v=13.0"></script>
+    <script defer src="./js/pro-features.js?v=13.0"></script>
 </body>
 </html>

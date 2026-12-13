@@ -2198,37 +2198,94 @@ function onReaderPageSlide(val) {
     }
 }
 
+// Scudo RAM GPU (v13.0): Virtualizzazione DOM senza salti di scroll per Webtoon lunghi e Maratone Binge (200-500+ tavole a RAM piatta!)
+const KF_GPU_TINY_GIF = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+let kfVirtRafPending = false;
+
+function kfVirtualizeWebtoonGpuMemory(centerDomIdx, wrapsNodeList) {
+    const total = wrapsNodeList.length;
+    // Attiva lo scudo RAM solo oltre le 30 tavole (capitoli lunghi Webtoon o Binge multi-capitolo)
+    if (total <= 30) return;
+
+    const keepMin = Math.max(0, centerDomIdx - 16);
+    const keepMax = Math.min(total - 1, centerDomIdx + 18);
+    const freezeMin = Math.max(0, centerDomIdx - 20);
+    const freezeMax = Math.min(total - 1, centerDomIdx + 22);
+
+    for (let i = 0; i < total; i++) {
+        const wrap = wrapsNodeList[i];
+        const im = wrap.querySelector('img.webtoon-scan-img');
+        if (!im) continue;
+
+        if (i >= keepMin && i <= keepMax) {
+            // Riattiva istantaneamente le tavole che rientrano nella finestra visibile ±18
+            if (im.dataset.kfFrozen === '1' && im.dataset.kfFrozenSrc) {
+                const restoreSrc = im.dataset.kfFrozenSrc;
+                delete im.dataset.kfFrozen;
+                im.src = restoreSrc;
+            }
+        } else if (i < freezeMin || i > freezeMax) {
+            // Congela la texture GPU delle tavole lontane mantenendo al pixel l'altezza esatta del box (zero salti di scroll!)
+            if (im.dataset.kfFrozen !== '1' && im.complete && im.naturalHeight > 0 && !im.getAttribute('src')?.startsWith('data:image/gif')) {
+                const h = wrap.getBoundingClientRect().height;
+                if (h > 48) {
+                    wrap.style.minHeight = `${Math.round(h)}px`;
+                    im.dataset.kfFrozenSrc = im.getAttribute('src');
+                    im.dataset.kfFrozen = '1';
+                    im.src = KF_GPU_TINY_GIF;
+                }
+            }
+        }
+    }
+}
+
 document.getElementById('readerViewport').addEventListener('scroll', () => {
     if (state.readerMode !== 'webtoon' || !readerState.pages.length) return;
-    const vp = document.getElementById('readerViewport');
-    const imgs = document.querySelectorAll('#readerWebtoonStream img.webtoon-scan-img');
-    const mid = window.innerHeight * 0.45;
-    let curr = readerState.currentPage;
-    let visibleChap = readerState.chapNum;
-    imgs.forEach(im => {
-        const r = im.getBoundingClientRect();
-        if (r.top <= mid && r.bottom >= mid) {
-            curr = parseInt(im.getAttribute('data-pg'), 10);
-            const cAttr = parseFloat(im.getAttribute('data-chap') || String(readerState.chapNum));
-            if (!isNaN(cAttr)) visibleChap = cAttr;
+    if (kfVirtRafPending) return;
+    kfVirtRafPending = true;
+    requestAnimationFrame(() => {
+        kfVirtRafPending = false;
+        const vp = document.getElementById('readerViewport');
+        if (!vp || state.readerMode !== 'webtoon') return;
+        const wraps = document.querySelectorAll('#readerWebtoonStream .kf-page-scan-wrap[data-wrap-pg]');
+        const mid = window.innerHeight * 0.45;
+        let curr = readerState.currentPage;
+        let visibleChap = readerState.chapNum;
+        let activeDomIdx = Math.max(0, curr - 1);
+
+        for (let i = 0; i < wraps.length; i++) {
+            const w = wraps[i];
+            const r = w.getBoundingClientRect();
+            if (r.top <= mid && r.bottom >= mid) {
+                activeDomIdx = i;
+                curr = parseInt(w.getAttribute('data-wrap-pg'), 10) || (i + 1);
+                const cAttr = parseFloat(w.getAttribute('data-chap') || String(readerState.chapNum));
+                if (!isNaN(cAttr)) visibleChap = cAttr;
+                break;
+            }
+        }
+
+        if (visibleChap !== readerState.chapNum) {
+            readerState.chapNum = visibleChap;
+            document.getElementById('readerProviderBadge').textContent = `♾️ Cap. ${visibleChap}`;
+            populateReaderChapterDropdown(visibleChap);
+        }
+        if (curr !== readerState.currentPage) {
+            readerState.currentPage = curr;
+            updateReaderCounter();
+            maybePreloadNextChapter();
+            if (readerState.manga) recordRealProgress(readerState.manga, readerState.chapNum, curr);
+        }
+
+        // Applica Scudo RAM GPU per mantenere 60/120fps fissi anche dopo 10 capitoli in Binge!
+        kfVirtualizeWebtoonGpuMemory(activeDomIdx, wraps);
+
+        // Modalità Binge Infinita: quando sei a meno di 950px dal fondo, aggancia sotto il prossimo capitolo senza interruzioni!
+        if (state.infiniteBinge && (vp.scrollHeight - (vp.scrollTop + vp.clientHeight) < 950)) {
+            maybeAppendNextBingeChapter();
         }
     });
-    if (visibleChap !== readerState.chapNum) {
-        readerState.chapNum = visibleChap;
-        document.getElementById('readerProviderBadge').textContent = `♾️ Cap. ${visibleChap}`;
-        populateReaderChapterDropdown(visibleChap);
-    }
-    if (curr !== readerState.currentPage) {
-        readerState.currentPage = curr;
-        updateReaderCounter();
-        maybePreloadNextChapter();
-        if (readerState.manga) recordRealProgress(readerState.manga, readerState.chapNum, curr);
-    }
-    // Modalità Binge Infinita: quando sei a meno di 950px dal fondo, aggancia sotto il prossimo capitolo senza interruzioni!
-    if (state.infiniteBinge && (vp.scrollHeight - (vp.scrollTop + vp.clientHeight) < 950)) {
-        maybeAppendNextBingeChapter();
-    }
-});
+}, { passive: true });
 
 function updateReaderCounter() {
     const tot = readerState.pages.length || 1;
@@ -3217,6 +3274,13 @@ function closeReader() {
         document.body.style.overflow = '';
     }
     renderLibrary();
+    // Se durante la lettura è stato preparato un aggiornamento Zero-Touch da GitHub, attivalo ora che hai chiuso il capitolo!
+    if (window.__kfPendingReloadVer) {
+        const nextV = window.__kfPendingReloadVer;
+        window.__kfPendingReloadVer = '';
+        try { sessionStorage.setItem('kf_reloaded_for_ver', nextV); } catch (_) {}
+        setTimeout(() => location.reload(), 180);
+    }
 }
 
 function changeDetailLibStatus(val) {

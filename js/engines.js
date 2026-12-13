@@ -158,12 +158,12 @@ async function resolveMangaWorldPageUrl(mangaObj, forceLiveSearch = false) {
     if (verifiedAdultSlug) {
         mangaObj.is18 = true;
         mangaObj.urlName = verifiedAdultSlug;
-        cache.mwPageUrl = `https://www.mangaworldadult.org/manga/${verifiedAdultSlug}`;
+        cache.mwPageUrl = `${state.activeAdultDomain || 'https://www.mangaworldadult.org'}/manga/${verifiedAdultSlug}`;
         return cache.mwPageUrl;
     }
 
     const isAdult = Boolean(mangaObj.is18 || mangaObj.source === 'MangaWorldAdult' || (mangaObj.mangaPageUrl && mangaObj.mangaPageUrl.includes('mangaworldadult')));
-    const defaultHost = isAdult ? 'https://www.mangaworldadult.org' : (state.activeDomain || 'https://www.mangaworld.me');
+    const defaultHost = isAdult ? (state.activeAdultDomain || 'https://www.mangaworldadult.org') : (state.activeDomain || 'https://www.mangaworld.me');
 
     if (!forceLiveSearch) {
         if (cache.mwPageUrl) {
@@ -201,9 +201,11 @@ async function resolveMangaWorldPageUrl(mangaObj, forceLiveSearch = false) {
     const topQueries = mwQueries.slice(0, 2);
 
     // Gara parallela istantanea (ZERO cicli for sequenziali!)
+    const actClassic = state.activeDomain || 'https://www.mangaworld.me';
+    const actAdult = state.activeAdultDomain || 'https://www.mangaworldadult.org';
     const tryHosts = isAdult
-        ? ['https://www.mangaworldadult.org', 'https://www.mangaworld.me']
-        : ['https://www.mangaworld.me', 'https://www.mangaworldadult.org'];
+        ? [...new Set([actAdult, 'https://www.mangaworldadult.org', actClassic])]
+        : [...new Set([actClassic, 'https://www.mangaworld.me', actAdult])];
 
     const searchCombos = [];
     for (const h of tryHosts) {
@@ -249,7 +251,7 @@ async function runEngineBMangaWorld(mangaObj) {
         const isAdult = Boolean(mangaObj.is18 || mangaObj.source === 'MangaWorldAdult' || pageUrl.includes('mangaworldadult'));
 
         const hosts = isAdult
-            ? ['https://www.mangaworldadult.org', 'https://www.mangaworldadult.net']
+            ? [...new Set([state.activeAdultDomain || 'https://www.mangaworldadult.org', ...MW_ADULT_DOMAINS])]
             : [...new Set([state.activeDomain || 'https://www.mangaworld.me', 'https://www.mangaworld.me', 'https://www.mangaworld.nz'])];
 
         try {
@@ -271,6 +273,16 @@ async function runEngineBMangaWorld(mangaObj) {
         getCachedSlugObj(mangaObj).mwPageUrl = '';
         pageUrl = await resolveMangaWorldPageUrl(mangaObj, true);
         hit = await fetchSeriesRaw(pageUrl);
+    }
+    // Se tutti i domini noti falliscono (es. futuro cambio TLD improvviso!), lancia il Radar Auto-Scoperta Domini!
+    if (!hit && typeof autoDiscoverFutureMangaWorldDomain === 'function') {
+        const isAd = Boolean(mangaObj.is18 || mangaObj.source === 'MangaWorldAdult' || (pageUrl && pageUrl.includes('mangaworldadult')));
+        const prevDom = isAd ? state.activeAdultDomain : state.activeDomain;
+        const newDom = await autoDiscoverFutureMangaWorldDomain(isAd);
+        if (newDom && newDom !== prevDom && pageUrl) {
+            const retryUrl = pageUrl.replace(/^https?:\/\/[^/]+/i, newDom);
+            hit = await fetchSeriesRaw(retryUrl);
+        }
     }
     if (!hit || !hit.raw) return [];
 
@@ -939,7 +951,7 @@ async function extractPagesFromSourceVariant(variant, logFn) {
             readerState.manga?.is18 ||
             readerState.manga?.source === 'MangaWorldAdult'
         );
-        const defaultOrigin = isAdultChap ? 'https://www.mangaworldadult.org' : (state.activeDomain || 'https://www.mangaworld.me');
+        const defaultOrigin = isAdultChap ? (state.activeAdultDomain || 'https://www.mangaworldadult.org') : (state.activeDomain || 'https://www.mangaworld.me');
         const originHost = (variant.readUrl.match(/^https?:\/\/[^/]+/i)?.[0]) || defaultOrigin;
         let targetUrl = cleanMwChapterReadUrl(variant.readUrl, originHost);
 
