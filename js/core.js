@@ -335,7 +335,7 @@ function buildWsrvScanUrl(rawImgUrl, defaultQ = 92) {
 }
 
 // Gara parallela a 7 Nodi Anti-CORS (Cloudflare Worker + Jina HTML/MD + CodeTabs + AllOrigins Raw/JSON + CorsProxy + cors.eu.org)
-async function scrapePageRace(targetUrl, preferRawHtml = false) {
+async function scrapePageRace(targetUrl, preferRawHtml = false, mustMatch = null) {
     let sawChallenge = false;
     const isValidBodyRaw = (txt) => {
         if (!txt || txt.length < 45) return false;
@@ -345,28 +345,30 @@ async function scrapePageRace(targetUrl, preferRawHtml = false) {
 
     const isValidBody = (txt) => {
         const ok = isValidBodyRaw(txt);
-        if (!ok && txt && txt.length >= 45) sawChallenge = true;
+        if (!ok && txt && txt.length >= 45) { sawChallenge = true; return false; }
+        // contenuto utile richiesto (es. link /read/ dei capitoli): scarta pagine d'età, cookie wall e pagine vuote
+        if (ok && mustMatch && !mustMatch.test(txt)) return false;
         return ok;
     };
 
+    const tasks = [];
+
+    // Ponte personale: gareggia IN PARALLELO con gli altri nodi (non blocca più gli altri se è lento o riceve una pagina inutile)
     const cfUrl = buildCfWorkerProxyUrl(targetUrl);
     if (cfUrl) {
-        try {
-            const cfRes = await timedFetch(cfUrl, {}, 6500);
+        tasks.push((async () => {
+            const cfRes = await timedFetch(cfUrl, {}, 8000);
             if (cfRes.headers && cfRes.headers.get('x-kf-blocked')) sawChallenge = true;
-            if (cfRes.ok) {
-                const cfTxt = await cfRes.text();
-                if (isValidBody(cfTxt)) {
-                    if (targetUrl.includes('mangaworld') && !targetUrl.includes('mangaworldadult')) {
-                        maybeAutoLearnDomainFromResponse(cfTxt, false);
-                    }
-                    return cfTxt;
-                }
+            if (!cfRes.ok) throw new Error('cf ' + cfRes.status);
+            const cfTxt = await cfRes.text();
+            if (!isValidBody(cfTxt)) throw new Error('cf invalid');
+            if (targetUrl.includes('mangaworld') && !targetUrl.includes('mangaworldadult')) {
+                maybeAutoLearnDomainFromResponse(cfTxt, false);
             }
-        } catch (_) {}
+            return cfTxt;
+        })());
     }
 
-    const tasks = [];
 
     // Nodo 1: Jina Reader (supporta anche X-Return-Format: html oppure Markdown velocissimo!)
     tasks.push((async () => {

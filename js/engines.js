@@ -206,11 +206,11 @@ async function runEngineBMangaWorld(mangaObj) {
 
     let raw = '';
     try {
-        raw = await scrapePageRace(pageUrl, false);
+        raw = await scrapePageRace(pageUrl, false, /\/read\/[a-zA-Z0-9]{8,}/);
     } catch (_) {
         if (!isAdult) {
             const altHost = host.includes('.me') ? 'https://www.mangaworld.mx' : 'https://www.mangaworld.me';
-            raw = await scrapePageRace(pageUrl.replace(/https?:\/\/(?:www\.)?mangaworld\.[a-z]{2,6}/i, altHost), false);
+            raw = await scrapePageRace(pageUrl.replace(/https?:\/\/(?:www\.)?mangaworld\.[a-z]{2,6}/i, altHost), false, /\/read\/[a-zA-Z0-9]{8,}/);
         } else {
             return [];
         }
@@ -866,7 +866,7 @@ async function extractPagesFromSourceVariant(variant, logFn) {
         if (!/\/read\/[a-zA-Z0-9]{10,36}/i.test(targetUrl)) {
             logFn(`Verifica esatta Cap. ${variant.chapNum} su ${getDomainShortSuffix(state.activeDomain)}...`);
             try {
-                const probe = await scrapePageRace(targetUrl, false);
+                const probe = await scrapePageRace(targetUrl, false, /\/read\/[a-zA-Z0-9]{8,}/);
                 const chEsc = String(variant.chapNum || '').replace('.', '\\.');
                 // MATCH RIGOROSO SOLO SUL NUMERO ESATTO DEL CAPITOLO (mai prendere un hash a caso se il capitolo non esiste!)
                 const rxExact = new RegExp(`Capitolo\\s*0*${chEsc}(?![0-9.])[^\\n\\r]{0,140}?\\/read\\/([a-zA-Z0-9]{12,36})`, 'i');
@@ -893,11 +893,11 @@ async function extractPagesFromSourceVariant(variant, logFn) {
 
         let raw = '';
         try {
-            raw = await scrapePageRace(listUrl, true);
+            raw = await scrapePageRace(listUrl, true, /cdn\.mangaworld[a-z.]*\/chapters\/|"pages"\s*:/i);
         } catch (_) {
             const fallbackHost = baseClean.includes('.me') ? 'https://www.mangaworld.mx' : 'https://www.mangaworld.me';
             if (!baseClean.includes('mangaworldadult')) {
-                raw = await scrapePageRace(listUrl.replace(/https?:\/\/(?:www\.)?mangaworld\.[a-z]{2,6}/i, fallbackHost), true);
+                raw = await scrapePageRace(listUrl.replace(/https?:\/\/(?:www\.)?mangaworld\.[a-z]{2,6}/i, fallbackHost), true, /cdn\.mangaworld[a-z.]*\/chapters\/|"pages"\s*:/i);
             }
         }
         const pages = [];
