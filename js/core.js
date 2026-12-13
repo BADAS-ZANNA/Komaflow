@@ -2918,10 +2918,16 @@ async function testCfWorker() {
     if (!base) { setLine('Prima incolla e salva l’indirizzo del tuo Worker.', 'text-amber-300'); return; }
     setLine('Test in corso...', 'text-zinc-300');
     try {
-        const r1 = await timedFetch(buildCfWorkerProxyUrl('https://api.mangadex.org/ping'), {}, 8000);
+        const r1 = await timedFetch(buildCfWorkerProxyUrl('https://api.mangadex.org/ping'), {}, 9000);
         const t1 = (await r1.text()).trim();
-        if (!r1.ok || t1.toLowerCase() !== 'pong') {
-            setLine('❌ Il Worker risponde ma non raggiunge MangaDex (' + r1.status + '). Controlla di aver incollato tutto il codice e premuto Deploy.', 'text-rose-300');
+        const up = r1.headers.get('x-kf-upstream-status');
+        if (up === null) {
+            const preview = t1.slice(0, 40).replace(/\s+/g, ' ');
+            setLine('❌ Indirizzo raggiunto, ma NON è il codice KomaFlow (risposta: "' + preview + '"). Apri il Worker → Edit code → cancella tutto → incolla il codice copiato → Deploy.', 'text-rose-300');
+            return;
+        }
+        if (up !== '200') {
+            setLine('⚠️ Il Worker KomaFlow funziona, ma MangaDex ha risposto ' + up + '. Riprova tra poco.', 'text-amber-300');
             return;
         }
     } catch (e) {
