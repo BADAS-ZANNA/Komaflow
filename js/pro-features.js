@@ -353,8 +353,8 @@ function checkSharedListHashOnBoot() {
                             <div class="flex items-center gap-2.5 min-w-0">
                                 <img src="${wrapCoverWithWsrv(cov) || buildCleanInitialCard(name)}" class="w-9 h-12 object-cover rounded-lg shrink-0">
                                 <div class="min-w-0">
-                                    <p class="font-bold text-white truncate">${name}</p>
-                                    <p class="text-[10px] text-zinc-400">${already ? '✓ Già nella tua libreria' : `Fino a Cap. ${latest || '?'}`}</p>
+                                    <p class="font-bold text-white truncate">${kfEsc(name)}</p>
+                                    <p class="text-[10px] text-zinc-400">${already ? '✓ Già nella tua libreria' : `Fino a Cap. ${kfEsc(latest || '?')}`}</p>
                                 </div>
                             </div>
                             <button onclick="importSingleSharedRow(${idx})" class="px-2.5 py-1 rounded-lg ${already ? 'bg-zinc-800 text-zinc-400' : 'bg-violet-600 text-white'} font-extrabold text-[10px] shrink-0">

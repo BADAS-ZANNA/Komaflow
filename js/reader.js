@@ -1752,6 +1752,21 @@ function renderEmergencyExternalPanel(mangaObj, chapNum) {
     panel.classList.remove('hidden');
     document.getElementById('fallbackHeading').textContent = `${mangaObj.name} — Capitolo ${chapNum}`;
 
+    // Diagnosi reale: perché non si apre?
+    const diag = document.getElementById('fallbackDiagBox');
+    if (diag) {
+        const f = window.kfLastScrapeFail;
+        const fresh = f && (Date.now() - f.ts) < 180000;
+        const hasWorker = Boolean(state.cfWorkerUrl);
+        let why = 'Nessuna fonte ha restituito le tavole di questo capitolo.';
+        if (fresh && f.reason === 'blocked') why = `Il sito (${kfEsc(f.host)}) risponde con un controllo anti-bot (Cloudflare): i proxy pubblici vengono respinti.`;
+        else if (fresh && f.reason === 'network') why = 'I proxy pubblici non rispondono (sovraccarichi o bloccati) e non è stato possibile leggere il sito.';
+        const cta = hasWorker
+            ? '<p class="text-[11px] text-zinc-300">Il tuo ponte personale è attivo ma il sito lo blocca in questo momento: apri il capitolo dal sito con i pulsanti qui sotto, il segnalibro è già salvato.</p>'
+            : '<button onclick="openWorkerSetup()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold text-xs">⚡ Attiva il ponte personale gratuito (2 minuti)</button>';
+        diag.innerHTML = `<div class="bg-amber-500/10 border border-amber-500/40 rounded-2xl p-3 space-y-2"><p class="text-xs text-amber-100 leading-relaxed"><b>Perché non si apre?</b> ${why}</p>${cta}</div>`;
+    }
+
     const q = encodeURIComponent(mangaObj.name.replace(/卍/g, ' ').trim());
     const cleanLower = mangaObj.name.toLowerCase().replace(/卍/g, ' ').trim();
     const mpId = MANGAPLUS_IDS[cleanLower];

@@ -140,6 +140,67 @@ function cacheCoverInDiskIdle(coverUrl) {
 
 // CHIAVE PRIMARIA INVARIATA v6.0: Zero perdite di capitoli salvati sul telefono quando incolli su GitHub!
 const STORAGE_KEY = 'komaflow_v6_universal_store';
+
+// ---- v12.7: sicurezza, segreti separati e log errori -------------------------------
+const KF_VERSION = '12.7';
+const SECRETS_STORAGE_KEY = 'komaflow_secrets_v1';
+const SECRET_KEYS = ['gistToken', 'anilistToken', 'komgaApiKey'];
+
+// Escape HTML per qualsiasi dato esterno inserito in innerHTML
+function kfEsc(v) {
+    return String(v == null ? '' : v)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/`/g, '&#96;');
+}
+
+// Pulisce una stringa proveniente da link condivisi / backup / cloud (non rompe i titoli normali)
+function kfCleanStr(s) {
+    return String(s)
+        .replace(/[\u0000-\u001f\u007f]/g, ' ')
+        .replace(/</g, '＜').replace(/>/g, '＞')
+        .replace(/"/g, '”').replace(/`/g, '´').replace(/\\/g, '＼')
+        .replace(/'/g, '’')
+        .replace(/^\s*(?:javascript|vbscript|data\s*:\s*text)[^\s]*/i, '');
+}
+
+function kfSanitizeDeep(v, depth = 0) {
+    if (depth > 12) return null;
+    if (typeof v === 'string') return kfCleanStr(v);
+    if (Array.isArray(v)) return v.map(x => kfSanitizeDeep(x, depth + 1));
+    if (v && typeof v === 'object') {
+        const out = {};
+        Object.keys(v).forEach(k => {
+            if (k === '__proto__' || k === 'constructor' || k === 'prototype') return;
+            out[kfCleanStr(k)] = kfSanitizeDeep(v[k], depth + 1);
+        });
+        return out;
+    }
+    return v;
+}
+
+function stripSecrets(st) {
+    const o = { ...st };
+    SECRET_KEYS.forEach(k => { o[k] = ''; });
+    return o;
+}
+
+// Log errori in memoria (ultimi 60) per la schermata Diagnostica
+const kfErrorLog = [];
+function kfLog(where, err) {
+    try {
+        kfErrorLog.push({ t: new Date().toISOString().slice(11, 19), where: String(where), msg: String((err && err.message) || err || '') });
+        if (kfErrorLog.length > 60) kfErrorLog.shift();
+    } catch (_) {}
+}
+window.addEventListener('error', e => kfLog('js', e.message + (e.filename ? ' @' + String(e.filename).split('/').pop() + ':' + e.lineno : '')));
+window.addEventListener('unhandledrejection', e => kfLog('promise', e.reason));
+window.kfLastScrapeFail = null;
+function kfNoteScrapeFail(url, reason) {
+    let host = '';
+    try { host = new URL(url).hostname; } catch (_) {}
+    window.kfLastScrapeFail = { url, host, reason, ts: Date.now(), hasWorker: Boolean(state && state.cfWorkerUrl) };
+    kfLog('scrape-' + reason, host);
+}
 const FALLBACK_STORAGE_KEYS = ['komaflow_v7_universal_store', 'komaflow_state_v7'];
 const ALL_MD_RATINGS = 'contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica&contentRating[]=pornographic';
 
@@ -275,16 +336,24 @@ function buildWsrvScanUrl(rawImgUrl, defaultQ = 92) {
 
 // Gara parallela a 7 Nodi Anti-CORS (Cloudflare Worker + Jina HTML/MD + CodeTabs + AllOrigins Raw/JSON + CorsProxy + cors.eu.org)
 async function scrapePageRace(targetUrl, preferRawHtml = false) {
-    const isValidBody = (txt) => {
+    let sawChallenge = false;
+    const isValidBodyRaw = (txt) => {
         if (!txt || txt.length < 45) return false;
         if (txt.includes('<title>Just a moment...</title>') || txt.includes('Attention Required! | Cloudflare') || txt.includes('cf-browser-verification') || txt.includes('Target URL returned error 403') || txt.includes('Target URL returned error 404')) return false;
         return true;
+    };
+
+    const isValidBody = (txt) => {
+        const ok = isValidBodyRaw(txt);
+        if (!ok && txt && txt.length >= 45) sawChallenge = true;
+        return ok;
     };
 
     const cfUrl = buildCfWorkerProxyUrl(targetUrl);
     if (cfUrl) {
         try {
             const cfRes = await timedFetch(cfUrl, {}, 6500);
+            if (cfRes.headers && cfRes.headers.get('x-kf-blocked')) sawChallenge = true;
             if (cfRes.ok) {
                 const cfTxt = await cfRes.text();
                 if (isValidBody(cfTxt)) {
@@ -368,7 +437,16 @@ async function scrapePageRace(targetUrl, preferRawHtml = false) {
         return txt;
     })());
 
-    const winnerTxt = await Promise.any(tasks);
+    let winnerTxt;
+    try {
+        winnerTxt = await Promise.any(tasks);
+    } catch (allFailed) {
+        const reason = sawChallenge ? 'blocked' : 'network';
+        kfNoteScrapeFail(targetUrl, reason);
+        const err = new Error('scrape ' + reason);
+        err.kfReason = reason;
+        throw err;
+    }
     if (targetUrl.includes('mangaworld') && !targetUrl.includes('mangaworldadult')) {
         maybeAutoLearnDomainFromResponse(winnerTxt, false);
     }
@@ -1168,7 +1246,7 @@ function lookupVerifiedMdUuid(name) {
 
 function normalizeBentoEntry(entry) {
     const m = entry.manga ? entry.manga : entry;
-    const name = (m.name || m.title || 'Manga').trim();
+    const name = kfCleanStr(m.name || m.title || 'Manga').trim();
     const key = makeMangaKey(name);
     const source = m.source || entry.source || 'MangaWorld';
     const urlName = m.urlName || '';
@@ -1290,6 +1368,13 @@ function initApp() {
         if (ls) saved = JSON.parse(ls);
     } catch (_) {}
 
+    if (saved) {
+        try {
+            const sec = JSON.parse(localStorage.getItem(SECRETS_STORAGE_KEY) || 'null');
+            if (sec && typeof sec === 'object') SECRET_KEYS.forEach(k => { if (sec[k]) saved[k] = String(sec[k]); });
+        } catch (_) {}
+    }
+
     if (saved && saved.library) {
         if (Array.isArray(saved.library) && saved.library.length > 0) {
             const objLib = {};
@@ -1398,16 +1483,22 @@ function loadDefaultUserLibrary() {
 
 function saveState() {
     try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const sec = {};
+        SECRET_KEYS.forEach(k => { if (state[k]) sec[k] = state[k]; });
+        localStorage.setItem(SECRETS_STORAGE_KEY, JSON.stringify(sec));
+    } catch (_) {}
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(stripSecrets(state)));
     } catch (quotaErr) {
+        kfLog('saveState', quotaErr);
         // Auto-protezione anti-blocco 5MB mobile: snellisce cache secondarie preservando al 100% libreria e capitoli!
         try {
             state.coverCache = {};
             if (Array.isArray(state.epicMoments) && state.epicMoments.length > 8) {
                 state.epicMoments = state.epicMoments.slice(0, 8);
             }
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (_) {}
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(stripSecrets(state)));
+        } catch (e2) { kfLog('saveState-retry', e2); }
     }
     try { updateGlobalBadges(); } catch (_) {}
 }
@@ -2624,7 +2715,7 @@ function addGhExt(enc) {
 function parseMangaBentoJsonOrText(rawText) {
     const imported = [];
     try {
-        const j = JSON.parse(rawText);
+        const j = kfSanitizeDeep(JSON.parse(rawText));
         if (Array.isArray(j.library)) {
             j.library.forEach(item => imported.push(normalizeBentoEntry(item)));
             return imported;
@@ -2757,39 +2848,127 @@ function copyBubblewrapCmd() {
     copyTextSafe(cmd, 'Comando Bubblewrap Copiato! 💻', 'Eseguilo nel terminale per compilare l’APK firmato in locale.');
 }
 
-function copyCloudflareWorkerCode() {
-    const workerScript = `export default {
+function getKfWorkerScript() {
+    const origin = (function () { try { return new URL(getPublicAppBaseUrl()).origin; } catch (_) { return 'https://badas-zanna.github.io'; } })();
+    return `// KomaFlow Proxy personale v12.7 (Cloudflare Workers, piano gratuito)
+// Accetta richieste SOLO dalla tua app e SOLO verso i siti manga elencati.
+const ALLOWED_ORIGINS = ["${origin}", "http://localhost:8080", "http://127.0.0.1:8080"];
+const ALLOWED_HOST_KEYWORDS = [
+  "mangaworld", "mangadex", "mangapill", "readdetectiveconan", "weebcentral", "natomanga", "manganato",
+  "mangakatana", "mangabuddy", "bato.", "batoto", "novelcool", "mangadistrict", "manga18", "manhwa18",
+  "toonily", "mangaforfree", "yaoiscan", "mangaread", "harimanga", "manhuaplus", "aquamanga", "manhwafull",
+  "anilist.co", "wsrv.nl", "mangaplus"
+];
+
+export default {
   async fetch(request) {
+    const origin = request.headers.get("Origin") || "";
+    const originOk = !origin || ALLOWED_ORIGINS.includes(origin);
     const cors = {
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "GET, HEAD, POST, OPTIONS",
-      "Access-Control-Allow-Headers": "*"
+      "Access-Control-Allow-Origin": originOk && origin ? origin : ALLOWED_ORIGINS[0],
+      "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+      "Access-Control-Allow-Headers": "*",
+      "Access-Control-Expose-Headers": "x-kf-blocked, x-kf-upstream-status",
+      "Vary": "Origin"
     };
     if (request.method === "OPTIONS") return new Response(null, { headers: cors });
+    if (!originOk) return new Response("Origin non consentita", { status: 403, headers: cors });
 
-    const reqUrl = new URL(request.url);
-    const target = reqUrl.searchParams.get("url");
-    if (!target) return new Response("KomaFlow Worker Active", { status: 200, headers: cors });
+    const target = new URL(request.url).searchParams.get("url");
+    if (!target) return new Response("KomaFlow Worker attivo v12.7", { status: 200, headers: cors });
 
-    const targetOrigin = new URL(target).origin + "/";
-    const upstream = await fetch(target, {
+    let tu;
+    try { tu = new URL(target); } catch (e) { return new Response("URL non valido", { status: 400, headers: cors }); }
+    if (!/^https?:$/.test(tu.protocol) || !ALLOWED_HOST_KEYWORDS.some(k => tu.hostname.includes(k))) {
+      return new Response("Dominio non consentito", { status: 403, headers: cors });
+    }
+
+    const isImage = /\\.(jpe?g|png|webp|gif|avif)(\\?|$)/i.test(tu.pathname);
+    const upstream = await fetch(tu.toString(), {
       headers: {
-"User-Agent": "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36",
-"Accept": request.headers.get("Accept") || "text/html,application/xhtml+xml,application/json,image/webp,*/*",
-"Accept-Language": "it-IT,it;q=0.9,en-US;q=0.8,en;q=0.7",
-"Referer": targetOrigin
+        "User-Agent": "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36",
+        "Accept": request.headers.get("Accept") || "text/html,application/xhtml+xml,application/json,image/webp,*/*",
+        "Accept-Language": "it-IT,it;q=0.9,en-US;q=0.8,en;q=0.7",
+        "Referer": tu.origin + "/"
       },
-      redirect: "follow"
+      redirect: "follow",
+      cf: { cacheTtl: isImage ? 86400 : 120, cacheEverything: isImage }
     });
 
-    const respHeaders = new Headers(upstream.headers);
-    Object.entries(cors).forEach(([k, v]) => respHeaders.set(k, v));
-    respHeaders.delete("content-security-policy");
-    respHeaders.delete("x-frame-options");
-    return new Response(upstream.body, { status: upstream.status, headers: respHeaders });
+    const h = new Headers(upstream.headers);
+    Object.entries(cors).forEach(([k, v]) => h.set(k, v));
+    ["content-security-policy", "x-frame-options", "set-cookie"].forEach(k => h.delete(k));
+    h.set("x-kf-upstream-status", String(upstream.status));
+    if (upstream.headers.get("cf-mitigated") === "challenge" || ((upstream.status === 403 || upstream.status === 503) && !isImage)) {
+      h.set("x-kf-blocked", "1");
+    }
+    return new Response(upstream.body, { status: upstream.status, headers: h });
   }
 };`;
-    copyTextSafe(workerScript, 'Worker Copiato in 1 Clic! ⚡', 'Incollalo su Cloudflare Workers (dash.cloudflare.com) e salva qui sotto il tuo URL.');
+}
+
+function copyCloudflareWorkerCode() {
+    copyTextSafe(getKfWorkerScript(), 'Worker copiato! ⚡', 'Ora incollalo in Cloudflare (Workers & Pages) e premi Deploy. Poi incolla qui il tuo indirizzo .workers.dev.');
+}
+
+async function testCfWorker() {
+    const line = document.getElementById('cfWorkerStatusLine');
+    const setLine = (txt, cls) => { if (line) { line.className = 'text-[11px] font-mono font-bold ' + cls; line.textContent = txt; } };
+    const base = (state.cfWorkerUrl || '').trim();
+    if (!base) { setLine('Prima incolla e salva l’indirizzo del tuo Worker.', 'text-amber-300'); return; }
+    setLine('Test in corso...', 'text-zinc-300');
+    try {
+        const r1 = await timedFetch(buildCfWorkerProxyUrl('https://api.mangadex.org/ping'), {}, 8000);
+        const t1 = (await r1.text()).trim();
+        if (!r1.ok || t1.toLowerCase() !== 'pong') {
+            setLine('❌ Il Worker risponde ma non raggiunge MangaDex (' + r1.status + '). Controlla di aver incollato tutto il codice e premuto Deploy.', 'text-rose-300');
+            return;
+        }
+    } catch (e) {
+        kfLog('test-worker', e);
+        setLine('❌ Worker non raggiungibile: controlla l’indirizzo (https://nome.account.workers.dev) e che sia stato "Deployato".', 'text-rose-300');
+        return;
+    }
+    let mwMsg = '';
+    try {
+        const dom = state.activeDomain || 'https://www.mangaworld.me';
+        const r2 = await timedFetch(buildCfWorkerProxyUrl(dom + '/'), {}, 9000);
+        const t2 = await r2.text();
+        if (r2.headers.get('x-kf-blocked') || !r2.ok || /Just a moment|cf-browser-verification|Attention Required/i.test(t2)) {
+            mwMsg = ' ⚠️ MangaWorld blocca anche il tuo Worker in questo momento: usa "Apri sul sito" dal lettore per i capitoli protetti.';
+        } else {
+            mwMsg = ' ✅ MangaWorld raggiungibile.';
+        }
+    } catch (_) { mwMsg = ' ⚠️ MangaWorld non ha risposto in tempo.'; }
+    setLine('✅ Ponte attivo e funzionante.' + mwMsg, 'text-emerald-400');
+}
+
+function openWorkerSetup() {
+    try { closeReader(); } catch (_) {}
+    switchTab('backup');
+    setTimeout(() => { document.getElementById('cfWorkerCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120);
+}
+
+function renderDiagnostics() {
+    const box = document.getElementById('kfDiagBox');
+    if (!box) return;
+    const f = window.kfLastScrapeFail;
+    let used = 0;
+    try { used = (localStorage.getItem(STORAGE_KEY) || '').length; } catch (_) {}
+    const lines = [
+        `Versione app: ${KF_VERSION}`,
+        `Ponte Worker: ${state.cfWorkerUrl ? 'impostato' : 'non impostato'}`,
+        `Spazio salvataggi: ${(used / 1024).toFixed(0)} KB su ~5000 KB`,
+        f ? `Ultimo blocco lettura: ${f.host} → ${f.reason === 'blocked' ? 'protezione anti-bot' : 'proxy non raggiungibili'} (${new Date(f.ts).toLocaleTimeString('it-IT')})` : 'Ultimo blocco lettura: nessuno',
+        '',
+        ...(kfErrorLog.length ? kfErrorLog.slice(-20).reverse().map(e => `${e.t} [${e.where}] ${e.msg}`) : ['Nessun errore registrato.'])
+    ];
+    box.textContent = lines.join('\n');
+}
+
+function copyDiagnostics() {
+    renderDiagnostics();
+    copyTextSafe(document.getElementById('kfDiagBox')?.textContent || '', 'Diagnostica copiata', 'Incollala in chat per farmi vedere cosa non va.');
 }
 
 function syncCfWorkerUi() {
@@ -2802,7 +2981,7 @@ function syncCfWorkerUi() {
             line.textContent = `✓ Ponte Cloudflare Worker ATTIVO: ${state.cfWorkerUrl}`;
         } else {
             line.className = 'text-[11px] text-zinc-400 font-mono';
-            line.textContent = 'Stato ponte personale: Non impostato (uso automatico dei 5 motori + proxy multi-race)';
+            line.textContent = 'Stato ponte personale: non impostato (si usano solo i proxy pubblici, che i siti protetti spesso bloccano)';
         }
     }
 }
@@ -2877,6 +3056,7 @@ async function pushStateToGithubGist(manualToast = true) {
         ...state,
         gistToken: '',
         anilistToken: '',
+        komgaApiKey: '',
         cloudSyncedAt: new Date().toISOString()
     };
 
@@ -2943,11 +3123,12 @@ async function pullStateFromGithubGist() {
         const fileObj = data?.files?.['komaflow_v6_universal_store.json'] || Object.values(data?.files || {})[0];
         if (!fileObj?.content) throw new Error('File vuoto');
 
-        const remoteState = JSON.parse(fileObj.content);
+        const remoteState = kfSanitizeDeep(JSON.parse(fileObj.content));
         if (remoteState && remoteState.library) {
             const keepGistToken = state.gistToken;
             const keepGistId = state.gistId;
             const keepAnilist = state.anilistToken;
+            const keepKomgaKey = state.komgaApiKey;
             const keepOffline = state.offlineIndex;
             state = {
                 ...state,
@@ -2955,6 +3136,7 @@ async function pullStateFromGithubGist() {
                 gistToken: keepGistToken,
                 gistId: keepGistId,
                 anilistToken: keepAnilist,
+                komgaApiKey: keepKomgaKey,
                 offlineIndex: keepOffline
             };
             saveState();
@@ -3085,7 +3267,7 @@ function decodeSyncString(b64url) {
     const bin = atob(b64);
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    return JSON.parse(new TextDecoder().decode(bytes));
+    return kfSanitizeDeep(JSON.parse(new TextDecoder().decode(bytes)));
 }
 
 function getPublicAppBaseUrl() {
@@ -3406,68 +3588,9 @@ async function openKomgaSeries(seriesId, encTitle, encThumb) {
     }
 }
 
-function downloadServiceWorkerFile() {
-    const swCode = `// KomaFlow v11 — Offline-First Service Worker (per GitHub Pages / PWA)
-const SHELL_CACHE = 'komaflow-shell-v12';
-const MEDIA_CACHE = 'komaflow-covers-v1';
-const CORE_ASSETS = ['./', './index.html'];
-
-self.addEventListener('install', (event) => {
-  self.skipWaiting();
-  event.waitUntil(
-    caches.open(SHELL_CACHE).then((cache) => cache.addAll(CORE_ASSETS).catch(() => {}))
-  );
-});
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) => Promise.all(
-      keys.filter((k) => k !== SHELL_CACHE && k !== MEDIA_CACHE).map((k) => caches.delete(k))
-    )).then(() => self.clients.claim())
-  );
-});
-
-self.addEventListener('fetch', (event) => {
-  const req = event.request;
-  if (req.method !== 'GET') return;
-  const url = new URL(req.url);
-
-  // Stale-While-Revalidate per App Shell, Tailwind CDN, Font e Icone (Avvio <30ms anche Offline!)
-  if (url.origin === self.location.origin || url.hostname.includes('tailwindcss.com') || url.hostname.includes('unpkg.com') || url.hostname.includes('fonts.g') || url.hostname.includes('cdnjs.cloudflare.com')) {
-    event.respondWith(
-      caches.open(SHELL_CACHE).then(async (cache) => {
-const cached = await cache.match(req);
-const netFetch = fetch(req).then((res) => {
-  if (res && res.status === 200) cache.put(req, res.clone());
-  return res;
-}).catch(() => cached);
-return cached || netFetch;
-      })
-    );
-    return;
-  }
-
-  // Cache-First per Copertine Manga
-  if (req.destination === 'image' && (url.hostname.includes('anilist.co') || url.hostname.includes('wsrv.nl') || url.hostname.includes('mangadex.org'))) {
-    event.respondWith(
-      caches.open(MEDIA_CACHE).then(async (cache) => {
-const hit = await cache.match(req);
-if (hit) return hit;
-const res = await fetch(req);
-if (res && res.ok) cache.put(req, res.clone());
-return res;
-      }).catch(() => Response.error())
-    );
-  }
-});
-`;
-    downloadBlob(swCode, 'sw.js', 'application/javascript;charset=utf-8');
-    showToast('sw.js Scaricato! ⚡', 'Caricalo accanto a index.html nel tuo repo GitHub per abilitare l’avvio Offline PWA.');
-}
-
 function downloadStandaloneApp() {
     const baked = document.getElementById('bakedAppState');
-    if (baked) baked.textContent = JSON.stringify(state);
+    if (baked) baked.textContent = JSON.stringify(stripSecrets(state));
     const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
     downloadBlob(fullHtml, 'index.html', 'text/html;charset=utf-8');
     showToast('index.html Pronto! 📲', 'Pronto da caricare nel tuo repository BADAS-ZANNA/Komaflow.');
@@ -3507,6 +3630,7 @@ function cycleLangMode() {
 
 function switchTab(tab) {
     state.activeTab = tab;
+    if (tab === 'backup') { try { renderDiagnostics(); } catch (_) {} }
     document.getElementById('headerDomainPopover')?.classList.add('hidden');
     ['library', 'explore', 'updates', 'sources', 'backup'].forEach(t => {
         const sec = document.getElementById(`tab-${t}`);

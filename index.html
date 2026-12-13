@@ -7,26 +7,20 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="KomaFlow">
-    <title>KomaFlow v12 — Shareable Reader Profile, Infinite Binge, Auto-Page ITA, Multi-Voice TTS, Arc Map & Scene Finder</title>
+    <title>KomaFlow</title>
 
-    <!-- Zero-Block Offline-First CSS + Async Tailwind Progressive Loader (Avvio <15ms anche in Modalità Aereo!) -->
+    <!-- Tailwind compilato in locale (funziona offline). Uscita di emergenza: aggiungi ?tw=cdn all'indirizzo -->
     <script>
-        window.tailwind = {
-            config: {
-                darkMode: 'class',
-                theme: {
-                    extend: {
-                        fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'], display: ['Outfit', 'sans-serif'] },
-                        colors: { oled: '#08080c', surface: '#12121a', surfaceLight: '#1a1a26', brand: '#7c3aed', emeraldAccent: '#10b981' }
-                    }
-                }
+        (function () {
+            var useCdn = /[?&]tw=cdn/.test(location.search);
+            if (useCdn) {
+                window.tailwind = { config: { darkMode: 'class', theme: { extend: {
+                    fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'], display: ['Outfit', 'sans-serif'] },
+                    colors: { oled: '#08080c', surface: '#12121a', surfaceLight: '#1a1a26', brand: '#7c3aed', emeraldAccent: '#10b981' } } } } };
+                var s = document.createElement('script'); s.src = 'https://cdn.tailwindcss.com'; s.async = true; document.head.appendChild(s);
+            } else {
+                var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = './css/tailwind.css?v=12.7'; document.head.appendChild(l);
             }
-        };
-        (function(){
-            const s = document.createElement('script');
-            s.src = 'https://cdn.tailwindcss.com';
-            s.async = true;
-            document.head.appendChild(s);
         })();
     </script>
     <!-- Preconnect Ultra-Rapido DNS/TLS per CDN Tavole & API -->
@@ -40,17 +34,19 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Lucide Icons con defer (Zero blocco First-Paint; JSZip caricato solo on-demand per .CBZ) -->
-    <script defer src="https://unpkg.com/lucide@latest"></script>
+    <script defer src="./vendor/lucide.min.js?v=0.460.0"></script>
 
 
 
         <link rel="manifest" href="./manifest.json">
-    <link rel="stylesheet" href="./css/styles.css?v=12.6">
-    <!-- Auto-Guarigione Cache Bloccate v12.6 (Sblocca automaticamente vecchi Service Worker sul telefono preservando al 100% i tuoi manga!) -->
+    <link rel="icon" type="image/png" href="./icons/icon-192.png">
+    <link rel="apple-touch-icon" href="./icons/icon-192.png">
+    <link rel="stylesheet" href="./css/styles.css?v=12.7">
+    <!-- Auto-Guarigione Cache Bloccate v12.7 (Sblocca automaticamente vecchi Service Worker sul telefono preservando al 100% i tuoi manga!) -->
     <script>
         (function() {
             try {
-                var BOOT_VER = 'kf_mod_v12_6';
+                var BOOT_VER = 'kf_mod_v12_7';
                 var urlParams = new URLSearchParams(location.search);
                 if (urlParams.has('reset') || localStorage.getItem('kf_shell_ver') !== BOOT_VER) {
                     localStorage.setItem('kf_shell_ver', BOOT_VER);
@@ -115,7 +111,7 @@
                     <div class="min-w-0">
                         <div class="flex items-center gap-1.5">
                             <h1 class="font-display font-extrabold text-base sm:text-lg tracking-tight text-white group-hover:text-violet-300 transition truncate">KomaFlow</h1>
-                            <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">v12.6</span>
+                            <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">v12.7</span>
                         </div>
                         <p class="text-[10px] sm:text-[11px] text-zinc-400 flex items-center gap-1.5 truncate">
                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block animate-pulse shrink-0"></span>
@@ -583,12 +579,8 @@
 
                 <!-- Download HTML Standalone + Service Worker sw.js per Offline Totale -->
                 <div class="pt-2 border-t border-zinc-800/80 flex flex-wrap items-center justify-between gap-2">
-                    <span class="text-xs text-zinc-400">Carica <code class="text-zinc-200">index.html</code> + <code class="text-emerald-300">sw.js</code> nel tuo repo GitHub per avvio in 30ms anche senza rete:</span>
+                    <span class="text-xs text-zinc-400">Copia standalone dell’app (i tuoi token non vengono mai inclusi):</span>
                     <div class="flex flex-wrap gap-2">
-                        <button onclick="downloadServiceWorkerFile()" class="px-3.5 py-2.5 rounded-xl bg-oled border border-emerald-500/50 hover:border-emerald-400 text-emerald-300 font-extrabold text-xs flex items-center gap-1.5 transition">
-                            <i data-lucide="wifi-off" class="w-3.5 h-3.5"></i>
-                            <span>⚡ Scarica sw.js (Offline PWA)</span>
-                        </button>
                         <button onclick="downloadStandaloneApp()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-extrabold text-xs flex items-center gap-1.5 shadow">
                             <i data-lucide="download" class="w-3.5 h-3.5"></i>
                             <span>Scarica KomaFlow index.html</span>
@@ -597,40 +589,61 @@
                 </div>
             </div>
 
-            <!-- 2. MINI-PONTE CLOUDFLARE WORKER OPZIONALE (1 CLIC COPY + ATTIVAZIONE) -->
-            <div class="bg-surface border border-violet-500/35 rounded-3xl p-5 space-y-3.5">
+            <!-- 2. PONTE PERSONALE CLOUDFLARE WORKER (guida + test) -->
+            <div id="cfWorkerCard" class="bg-surface border border-violet-500/35 rounded-3xl p-5 space-y-3.5">
                 <div class="flex items-start justify-between gap-3 flex-wrap">
                     <div class="flex items-center gap-3">
                         <div class="w-10 h-10 rounded-2xl bg-amber-500/15 border border-amber-500/40 text-amber-300 flex items-center justify-center shrink-0">
                             <i data-lucide="cloud-lightning" class="w-5 h-5"></i>
                         </div>
                         <div>
-                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">Opzionale • 100.000 Richieste/Giorno Gratis</span>
-                            <h3 class="font-display font-bold text-base sm:text-lg text-white">⚡ Mini-Ponte Cloudflare Worker Personale</h3>
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">Consigliato • Gratis • 100.000 richieste/giorno</span>
+                            <h3 class="font-display font-bold text-base sm:text-lg text-white">⚡ Ponte personale (risolve "Capitolo protetto")</h3>
                         </div>
                     </div>
                     <button onclick="copyCloudflareWorkerCode()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold text-xs flex items-center gap-1.5 shadow transition">
                         <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                        <span>📋 Copia Codice Worker (1 Clic)</span>
+                        <span>1) Copia codice Worker</span>
                     </button>
                 </div>
 
                 <p class="text-xs text-zinc-300 leading-relaxed">
-                    KomaFlow funziona già subito senza configurazione grazie ai 5 motori paralleli, ma se vuoi un proxy privato ultra-veloce per scavalcare qualsiasi filtro su <code>mangaworld.me</code> o <code>weebcentral.com</code>: crea un Worker gratis su <strong>dash.cloudflare.com</strong>, incolla lo script copiato qui sopra e inserisci qui sotto l'URL del tuo Worker:
+                    Molti siti proteggono i capitoli con un controllo anti-bot e respingono i proxy pubblici. Un ponte tuo, su Cloudflare, ha molte più possibilità di passare, è privato e risponde solo alla tua app. Serve un account Cloudflare gratuito, senza carta.
                 </p>
+                <ol class="text-xs text-zinc-300 space-y-1.5 list-decimal pl-5 leading-relaxed">
+                    <li>Premi <b>Copia codice Worker</b> qui sopra.</li>
+                    <li>Apri <a class="text-amber-300 underline" href="https://dash.cloudflare.com/?to=/:account/workers-and-pages/create" target="_blank" rel="noopener noreferrer">dash.cloudflare.com</a> e accedi (o registrati) → <b>Workers &amp; Pages</b> → <b>Create</b> → <b>Hello World</b> → dagli un nome → <b>Deploy</b>.</li>
+                    <li>Premi <b>Edit code</b>, cancella tutto, <b>incolla</b> il codice copiato e premi <b>Deploy</b>.</li>
+                    <li>Copia l'indirizzo del Worker (finisce con <code>.workers.dev</code>), incollalo qui sotto e premi <b>Salva &amp; Attiva</b>, poi <b>Testa ponte</b>.</li>
+                </ol>
 
                 <div class="flex flex-col sm:flex-row gap-2">
                     <input id="cfWorkerUrlInput" type="url" placeholder="https://komaflow-proxy.tuonome.workers.dev" class="flex-1 bg-oled border border-zinc-800 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-xs text-white font-mono outline-none">
                     <div class="flex gap-2 shrink-0">
                         <button onclick="saveCfWorkerUrl()" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs">
-                            Salva & Attiva
+                            Salva &amp; Attiva
+                        </button>
+                        <button onclick="testCfWorker()" class="px-3 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-extrabold text-xs">
+                            🧪 Testa ponte
                         </button>
                         <button onclick="clearCfWorkerUrl()" class="px-3 py-2.5 rounded-xl bg-oled border border-zinc-800 hover:border-rose-500/60 text-zinc-400 hover:text-rose-300 font-bold text-xs">
                             Reset
                         </button>
                     </div>
                 </div>
-                <p id="cfWorkerStatusLine" class="text-[11px] text-zinc-400 font-mono">Stato ponte personale: Non impostato (uso proxy multi-race integrati)</p>
+                <p id="cfWorkerStatusLine" class="text-[11px] text-zinc-400 font-mono">Stato ponte personale: non impostato</p>
+            </div>
+
+            <!-- DIAGNOSTICA -->
+            <div class="bg-surface border border-zinc-800 rounded-3xl p-5 space-y-2.5">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <h3 class="font-display font-bold text-sm text-white">🩺 Diagnostica</h3>
+                    <div class="flex gap-2">
+                        <button onclick="renderDiagnostics()" class="px-3 py-1.5 rounded-lg bg-oled border border-zinc-800 text-zinc-300 text-xs font-bold">Aggiorna</button>
+                        <button onclick="copyDiagnostics()" class="px-3 py-1.5 rounded-lg bg-oled border border-zinc-800 text-emerald-300 text-xs font-bold">Copia</button>
+                    </div>
+                </div>
+                <pre id="kfDiagBox" class="text-[10px] leading-relaxed text-zinc-400 bg-oled border border-zinc-800 rounded-xl p-3 overflow-x-auto whitespace-pre-wrap max-h-48 overflow-y-auto"></pre>
             </div>
 
             <!-- 3. CLOUD SYNC ZERO-ACCOUNT (GITHUB GIST SEGRETO) + ANILIST TRACKER -->
@@ -1195,6 +1208,7 @@
                         </button>
                     </div>
 
+                    <div id="fallbackDiagBox"></div>
                     <div id="fallbackMirrorButtons" class="grid grid-cols-1 gap-2"></div>
                     <div class="pt-2 border-t border-zinc-800 flex gap-2">
                         <button onclick="retryForceAllEnginesCurrentChapter()" class="py-2.5 px-3.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-emerald-300">
@@ -1414,13 +1428,30 @@
 
     <!-- STATO INCORPORATO PER APP STANDALONE / PWA -->
     <script id="bakedAppState" type="application/json">null</script>
+    <script>
+        (function () {
+            function label(root) {
+                (root.querySelectorAll ? root.querySelectorAll('button:not([aria-label]),a:not([aria-label])') : []).forEach(function (b) {
+                    var txt = (b.textContent || '').replace(/[^A-Za-z\u00C0-\u024F0-9]/g, '');
+                    if (txt.length < 2) {
+                        var t = b.getAttribute('title') || (b.querySelector('[data-lucide]') || {}).getAttribute && b.querySelector('[data-lucide]').getAttribute('data-lucide');
+                        if (t) b.setAttribute('aria-label', String(t).replace(/-/g, ' '));
+                    }
+                });
+            }
+            document.addEventListener('DOMContentLoaded', function () {
+                label(document);
+                try { new MutationObserver(function () { clearTimeout(window.__kfAria); window.__kfAria = setTimeout(function () { label(document); }, 400); }).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
+            });
+        })();
+    </script>
 
     <!-- ==================== MOTORE UNIVERSALE KOMAFLOW v6.0 ==================== -->
-        <!-- MODULI KOMAFLOW v12.6 (Caricamento Parallelo Deferito Ordinato & Crash-Proof) -->
-    <script defer src="./js/data.js?v=12.6"></script>
-    <script defer src="./js/core.js?v=12.6"></script>
-    <script defer src="./js/engines.js?v=12.6"></script>
-    <script defer src="./js/reader.js?v=12.6"></script>
-    <script defer src="./js/pro-features.js?v=12.6"></script>
+        <!-- MODULI KOMAFLOW v12.7 (Caricamento Parallelo Deferito Ordinato & Crash-Proof) -->
+    <script defer src="./js/data.js?v=12.7"></script>
+    <script defer src="./js/core.js?v=12.7"></script>
+    <script defer src="./js/engines.js?v=12.7"></script>
+    <script defer src="./js/reader.js?v=12.7"></script>
+    <script defer src="./js/pro-features.js?v=12.7"></script>
 </body>
 </html>
