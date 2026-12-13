@@ -1,0 +1,161 @@
+/* KomaFlow v12.2 Modular Stylesheet — OLED, Tankobon Paper, Themes & E-Ink */
+html, body {
+    background-color: #08080c;
+    color: #f4f4f5;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+}
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* Tavole manga continue zero-gap stile Webtoon */
+.webtoon-scan-img {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background-color: #0d0d14;
+    min-height: 160px;
+    user-select: none;
+    -webkit-user-drag: none;
+    transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+/* Fallback CSS Offline Completo (garantisce layout perfetto a 0ms anche senza rete o prima del caricamento CDN) */
+*, ::before, ::after { box-sizing: border-box; border-width: 0; border-style: solid; border-color: #27272a; }
+.hidden { display: none !important; }
+.flex { display: flex; } .inline-flex { display: inline-flex; } .grid { display: grid; } .block { display: block; } .inline-block { display: inline-block; }
+.flex-col { flex-direction: column; } .flex-wrap { flex-wrap: wrap; } .flex-1 { flex: 1 1 0%; } .shrink-0 { flex-shrink: 0; } .min-w-0 { min-width: 0; }
+.items-center { align-items: center; } .items-start { align-items: flex-start; } .justify-between { justify-content: space-between; } .justify-center { justify-content: center; }
+.gap-1 { gap: 0.25rem; } .gap-1\.5 { gap: 0.375rem; } .gap-2 { gap: 0.5rem; } .gap-2\.5 { gap: 0.625rem; } .gap-3 { gap: 0.75rem; } .gap-3\.5 { gap: 0.875rem; } .gap-4 { gap: 1rem; }
+.p-2 { padding: 0.5rem; } .p-2\.5 { padding: 0.625rem; } .p-3 { padding: 0.75rem; } .p-3\.5 { padding: 0.875rem; } .p-4 { padding: 1rem; } .p-5 { padding: 1.25rem; }
+.px-2 { padding-left: 0.5rem; padding-right: 0.5rem; } .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; } .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; } .px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; } .px-4 { padding-left: 1rem; padding-right: 1rem; }
+.py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; } .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; } .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; } .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; } .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+.w-full { width: 100%; } .min-h-screen { min-height: 100vh; } .max-w-7xl { max-width: 80rem; } .max-w-4xl { max-width: 56rem; } .max-w-xl { max-width: 36rem; } .mx-auto { margin-left: auto; margin-right: auto; }
+.fixed { position: fixed; } .sticky { position: sticky; } .relative { position: relative; } .absolute { position: absolute; } .inset-0 { top: 0; right: 0; bottom: 0; left: 0; } .top-0 { top: 0; } .bottom-0 { bottom: 0; } .left-0 { left: 0; } .right-0 { right: 0; }
+.z-20 { z-index: 20; } .z-30 { z-index: 30; } .z-40 { z-index: 40; } .z-50 { z-index: 50; }
+.bg-oled { background-color: #08080c; } .bg-surface { background-color: #12121a; } .bg-black { background-color: #000; } .bg-violet-600 { background-color: #7c3aed; } .bg-emerald-500 { background-color: #10b981; } .bg-zinc-900 { background-color: #18181b; } .bg-zinc-800 { background-color: #27272a; }
+.text-white { color: #fff; } .text-zinc-100 { color: #f4f4f5; } .text-zinc-300 { color: #d4d4d8; } .text-zinc-400 { color: #a1a1aa; } .text-zinc-950 { color: #09090b; } .text-emerald-300 { color: #6ee7b7; } .text-emerald-400 { color: #34d399; } .text-violet-300 { color: #c4b5fd; } .text-violet-400 { color: #a78bfa; }
+.rounded-lg { border-radius: 0.5rem; } .rounded-xl { border-radius: 0.75rem; } .rounded-2xl { border-radius: 1rem; } .rounded-3xl { border-radius: 1.5rem; } .rounded-full { border-radius: 9999px; }
+.border { border-width: 1px; } .border-b { border-bottom-width: 1px; } .border-t { border-top-width: 1px; }
+.text-xs { font-size: 0.75rem; line-height: 1rem; } .text-sm { font-size: 0.875rem; line-height: 1.25rem; } .font-bold { font-weight: 700; } .font-extrabold { font-weight: 800; }
+.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .overflow-y-auto { overflow-y: auto; } .overflow-x-auto { overflow-x: auto; } .object-cover { object-fit: cover; } .object-contain { object-fit: contain; }
+.grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); } .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+@media (min-width: 768px) { .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1280px) { .xl\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+button, select, label { cursor: pointer; } input, textarea, select, button { font: inherit; color: inherit; background: transparent; }
+
+/* Filtro OLED Comfort Notturno & Filtro Nitidezza Hardware SVG (HD Sharpen) */
+.oled-comfort-filter img {
+    filter: brightness(0.88) contrast(1.09) saturate(0.98);
+}
+.hd-sharpen-filter img {
+    filter: url(#kf-sharpen-matrix) contrast(1.05);
+}
+.oled-comfort-filter.hd-sharpen-filter img {
+    filter: url(#kf-sharpen-matrix) brightness(0.88) contrast(1.12);
+}
+/* Filtro Carta Manga Giapponese Tankōbon (riposa la vista con tono caldo autentico e mantiene chine nere profonde) */
+.sepia-paper-filter img {
+    filter: sepia(0.26) brightness(0.95) contrast(1.08) saturate(0.92);
+}
+.sepia-paper-filter.hd-sharpen-filter img {
+    filter: url(#kf-sharpen-matrix) sepia(0.26) brightness(0.95) contrast(1.11);
+}
+.oled-comfort-filter.sepia-paper-filter img {
+    filter: sepia(0.28) brightness(0.85) contrast(1.12);
+}
+.double-tap-zoomed {
+    transform: scale(2.15);
+    z-index: 25;
+    position: relative;
+}
+.ocr-select-active {
+    cursor: crosshair !important;
+    touch-action: none !important;
+}
+
+@keyframes toastSlideIn {
+    0% { transform: translate(-50%, -130%); opacity: 0; }
+    100% { transform: translate(-50%, 0); opacity: 1; }
+}
+.toast-anim {
+    animation: toastSlideIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+input[type="range"] {
+    accent-color: #7c3aed;
+}
+
+.pb-safe {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+}
+.nav-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.pt-safe-header {
+    padding-top: max(0.5rem, env(safe-area-inset-top, 0px));
+}
+/* Virtualizzazione nativa CSS: renderizza subito solo le card nello schermo */
+.lib-card-fast {
+    content-visibility: auto;
+    contain-intrinsic-size: 0 138px;
+}
+
+/* Temi Accento Dinamici v12 (Smeraldo, Cremisi, Oro) */
+body.kf-theme-emerald .bg-violet-600 { background-color: #059669 !important; }
+body.kf-theme-emerald .text-violet-400, body.kf-theme-emerald .text-violet-300 { color: #34d399 !important; }
+body.kf-theme-crimson .bg-violet-600 { background-color: #e11d48 !important; }
+body.kf-theme-crimson .text-violet-400, body.kf-theme-crimson .text-violet-300 { color: #fb7185 !important; }
+body.kf-theme-gold .bg-violet-600 { background-color: #d97706 !important; }
+body.kf-theme-gold .text-violet-400, body.kf-theme-gold .text-violet-300 { color: #fbbf24 !important; }
+
+/* Modalità E-Ink Alto Contrasto (Boox, Kindle Scribe, Kobo & Sole Diretto) */
+body.kf-eink-mode, body.kf-eink-mode .bg-oled, body.kf-eink-mode #detailModal, body.kf-eink-mode header, body.kf-eink-mode nav {
+    background-color: #f6f5f0 !important;
+    color: #09090b !important;
+    backdrop-filter: none !important;
+}
+body.kf-eink-mode .bg-surface, body.kf-eink-mode .bg-zinc-900 {
+    background-color: #ffffff !important;
+    border-color: #18181b !important;
+    color: #09090b !important;
+}
+body.kf-eink-mode .text-white, body.kf-eink-mode .text-zinc-100, body.kf-eink-mode .text-zinc-200, body.kf-eink-mode .text-zinc-300 {
+    color: #09090b !important;
+}
+body.kf-eink-mode .text-zinc-400 { color: #3f3f46 !important; }
+body.kf-eink-mode #readerViewport img {
+    filter: grayscale(1) contrast(1.32) brightness(1.03) !important;
+}
+body.kf-eink-mode * {
+    transition: none !important;
+    animation: none !important;
+}
+
+/* Overlay Balloon Auto-Tradotti sull'intera tavola */
+.kf-page-scan-wrap {
+    position: relative;
+    width: 100%;
+    display: block;
+}
+.kf-auto-balloon-box {
+    position: absolute;
+    background: rgba(255, 255, 255, 0.96);
+    color: #09090b;
+    border: 1.5px solid #09090b;
+    border-radius: 10px;
+    padding: 3px 6px;
+    font-weight: 800;
+    font-size: clamp(10px, 1.9vw, 14px);
+    line-height: 1.22;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.45);
+    z-index: 18;
+    overflow: hidden;
+    word-break: break-word;
+}

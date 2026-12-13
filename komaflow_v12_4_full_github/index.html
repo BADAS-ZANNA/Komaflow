@@ -1,0 +1,1426 @@
+<!DOCTYPE html>
+<html lang="it" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+    <meta name="theme-color" content="#08080c">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="KomaFlow">
+    <title>KomaFlow v12 — Shareable Reader Profile, Infinite Binge, Auto-Page ITA, Multi-Voice TTS, Arc Map & Scene Finder</title>
+
+    <!-- Zero-Block Offline-First CSS + Async Tailwind Progressive Loader (Avvio <15ms anche in Modalità Aereo!) -->
+    <script>
+        window.tailwind = {
+            config: {
+                darkMode: 'class',
+                theme: {
+                    extend: {
+                        fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'], display: ['Outfit', 'sans-serif'] },
+                        colors: { oled: '#08080c', surface: '#12121a', surfaceLight: '#1a1a26', brand: '#7c3aed', emeraldAccent: '#10b981' }
+                    }
+                }
+            }
+        };
+        (function(){
+            const s = document.createElement('script');
+            s.src = 'https://cdn.tailwindcss.com';
+            s.async = true;
+            document.head.appendChild(s);
+        })();
+    </script>
+    <!-- Preconnect Ultra-Rapido DNS/TLS per CDN Tavole & API -->
+    <link rel="preconnect" href="https://api.mangadex.org" crossorigin>
+    <link rel="preconnect" href="https://uploads.mangadex.org" crossorigin>
+    <link rel="preconnect" href="https://wsrv.nl" crossorigin>
+    <link rel="preconnect" href="https://r.jina.ai" crossorigin>
+    <link rel="preconnect" href="https://www.mangaworld.me">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons con defer (Zero blocco First-Paint; JSZip caricato solo on-demand per .CBZ) -->
+    <script defer src="https://unpkg.com/lucide@latest"></script>
+
+
+
+        <link rel="manifest" href="./manifest.json">
+    <link rel="stylesheet" href="./css/styles.css?v=12.4">
+    <!-- Auto-Guarigione Cache Bloccate v12.4 (Sblocca automaticamente vecchi Service Worker sul telefono preservando al 100% i tuoi manga!) -->
+    <script>
+        (function() {
+            try {
+                var BOOT_VER = 'kf_mod_v12_4';
+                var urlParams = new URLSearchParams(location.search);
+                if (urlParams.has('reset') || localStorage.getItem('kf_shell_ver') !== BOOT_VER) {
+                    localStorage.setItem('kf_shell_ver', BOOT_VER);
+                    if ('caches' in window) {
+                        caches.keys().then(function(keys) {
+                            keys.forEach(function(k) {
+                                if (k.indexOf('komaflow-shell') === 0) caches.delete(k);
+                            });
+                        });
+                    }
+                    if (urlParams.has('reset') && 'serviceWorker' in navigator) {
+                        navigator.serviceWorker.getRegistrations().then(function(regs) {
+                            regs.forEach(function(r) { r.unregister(); });
+                            location.replace(location.pathname);
+                        });
+                    }
+                }
+            } catch (_) {}
+        })();
+    </script>
+
+</head>
+<body class="min-h-screen bg-oled text-zinc-100 font-sans antialiased selection:bg-violet-600 selection:text-white">
+    <!-- Filtro Nitidezza Hardware SVG (Waifu-Lite Convolution Kernel per Testi & Tratti Manga su OLED/QHD) -->
+    <svg width="0" height="0" class="fixed pointer-events-none" aria-hidden="true">
+        <defs>
+            <filter id="kf-sharpen-matrix" color-interpolation-filters="sRGB">
+                <feConvolveMatrix order="3 3" preserveAlpha="true" kernelMatrix="0 -0.45 0 -0.45 2.8 -0.45 0 -0.45 0"/>
+            </filter>
+        </defs>
+    </svg>
+
+    <!-- ==================== NOTIFICHE TOAST ==================== -->
+    <div id="toastBanner" class="fixed top-3 left-1/2 -translate-x-1/2 z-[220] hidden w-[94%] max-w-md pointer-events-auto">
+        <div class="bg-zinc-900/95 backdrop-blur-xl border border-violet-500/40 rounded-2xl p-3.5 shadow-2xl shadow-black flex items-center gap-3 toast-anim">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-600 to-emerald-500 flex items-center justify-center shrink-0 text-white shadow">
+                <i data-lucide="layers" class="w-4 h-4"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+                <p id="toastTitle" class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-400">KomaFlow</p>
+                <p id="toastMessage" class="text-xs sm:text-sm font-medium text-zinc-100 truncate">Aggiornato</p>
+            </div>
+            <button onclick="hideToast()" class="p-1.5 text-zinc-400 hover:text-white rounded-lg shrink-0">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== SHELL PRINCIPALE ==================== -->
+    <div class="max-w-7xl mx-auto min-h-screen flex flex-col pb-safe">
+
+        <!-- HEADER PRODUZIONE PULITO (ZERO PULSANTI DEMO) -->
+        <header class="sticky top-0 z-30 bg-oled/95 backdrop-blur-xl border-b border-zinc-800/80 px-3 sm:px-5 py-2.5">
+            <div class="flex items-center justify-between gap-2">
+                <!-- Brand -->
+                <div onclick="switchTab('library')" class="flex items-center gap-2.5 cursor-pointer group min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-violet-600 via-indigo-500 to-emerald-400 p-[1.5px] shadow-lg shadow-violet-600/25 shrink-0">
+                        <div class="w-full h-full bg-oled rounded-[10px] flex items-center justify-center">
+                            <span class="font-display font-extrabold text-transparent bg-clip-text bg-gradient-to-tr from-violet-400 to-emerald-400 text-lg">K</span>
+                        </div>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5">
+                            <h1 class="font-display font-extrabold text-base sm:text-lg tracking-tight text-white group-hover:text-violet-300 transition truncate">KomaFlow</h1>
+                            <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">v12.4</span>
+                        </div>
+                        <p class="text-[10px] sm:text-[11px] text-zinc-400 flex items-center gap-1.5 truncate">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block animate-pulse shrink-0"></span>
+                            <span id="headerStatusSub" class="truncate">6-Engine Universal Reader • mangaworld.me</span>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Controlli Produzione -->
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <!-- Pulsante Rapido Auto-Dominio MangaWorld 🌐 .me ⚡ -->
+                    <button onclick="toggleHeaderDomainMenu(event)" id="headerDomainBtn" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 hover:border-emerald-400 text-[11px] font-extrabold text-emerald-300 transition flex items-center gap-1 shrink-0" title="Auto-Sync o cambia mirror MangaWorld">
+                        <span id="headerDomainShortBadge">🌐 .me ⚡</span>
+                    </button>
+
+                    <!-- Pulsante Profilo Lettore Condivisibile & Sfide (v12) -->
+                    <button onclick="openProfilePassportModal()" id="headerProfileBtn" class="px-2.5 py-1.5 rounded-xl bg-violet-600/20 border border-violet-500/45 hover:border-violet-400 text-[11px] font-extrabold text-violet-200 transition flex items-center gap-1 shrink-0" title="Il Tuo Profilo KomaFlow, Card Condivisibile, Temi & Sfide">
+                        <span id="headerProfileAvatar">🥷</span>
+                        <span id="headerProfileNick" class="hidden md:inline max-w-[84px] truncate">@Lettore</span>
+                    </button>
+
+                    <!-- Modalità Incognito / Ospite in 1 Tap -->
+                    <button onclick="toggleIncognitoMode()" id="headerIncognitoBtn" class="px-2 py-1.5 rounded-xl bg-surface border border-zinc-800 hover:border-amber-400 text-[11px] font-extrabold text-zinc-400 transition" title="Modalità Incognito / Ospite (congela cronologia e salvataggi)">
+                        <span id="headerIncognitoLabel">🕶️</span>
+                    </button>
+
+                    <!-- Pulsante Statistiche Lettura & Streak -->
+                    <button onclick="toggleReadingStatsPanel()" class="px-2.5 py-1.5 rounded-xl bg-surface border border-zinc-800 hover:border-violet-500/60 text-[11px] font-extrabold text-amber-300 transition flex items-center gap-1" title="Statistiche di Lettura & Streak">
+                        <span>📊</span>
+                        <span id="headerStreakBadge">0🔥</span>
+                    </button>
+
+                    <!-- Selettore Priorità Lingua Globale -->
+                    <button onclick="cycleLangMode()" class="px-2.5 py-1.5 rounded-xl bg-surface border border-zinc-800 hover:border-violet-500/60 text-[11px] font-bold text-zinc-200 transition" title="Priorità Lingua Capitoli">
+                        <span id="headerLangBadge">🇮🇹➔🇬🇧</span>
+                    </button>
+
+                    <!-- Toggle Rapido 18+ -->
+                    <button onclick="toggleNsfwGlobal()" id="headerNsfwBtn" class="px-2.5 py-1.5 rounded-xl bg-surface border border-zinc-800 text-[11px] font-bold text-zinc-400 hover:text-white transition" title="Mostra/Nascondi serie 18+">
+                        <span id="headerNsfwLabel">18+ OFF</span>
+                    </button>
+
+                    <!-- Installa App PWA / Backup -->
+                    <button onclick="switchTab('backup')" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-xs font-bold text-white shadow-md shadow-violet-600/25 transition flex items-center gap-1.5">
+                        <i data-lucide="smartphone" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span class="hidden sm:inline">📲 App / APK</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Popover Rapido Mirror MangaWorld & Link Capitolo Diretto -->
+            <div id="headerDomainPopover" class="hidden mt-2.5 p-3 rounded-2xl bg-surface border border-emerald-500/40 shadow-2xl space-y-2.5" onclick="event.stopPropagation()">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="text-xs font-extrabold text-white flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                        <span>Auto-Dominio MangaWorld: <code id="popCurrentDomainLabel" class="text-emerald-300">www.mangaworld.me</code></span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="autoDetectActiveDomain(true)" class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-[11px] font-extrabold transition">
+                            ⚡ Auto-Sync Ora
+                        </button>
+                        <button onclick="document.getElementById('headerDomainPopover').classList.add('hidden')" class="px-2 py-1 rounded-lg bg-oled border border-zinc-800 text-[11px] text-zinc-400 hover:text-white">✕</button>
+                    </div>
+                </div>
+                <div id="headerMirrorPills" class="flex flex-wrap gap-1.5"></div>
+                <div class="flex gap-1.5 pt-1 border-t border-zinc-800/80">
+                    <input id="headerDirectUrlInput" type="text" placeholder="Incolla link capitolo (es. https://www.mangaworld.me/manga/.../read/...#p2)..." class="flex-1 bg-oled border border-zinc-800 focus:border-emerald-500 rounded-xl px-3 py-1.5 text-xs text-white outline-none">
+                    <button onclick="openDirectChapterUrlFromInput('headerDirectUrlInput')" class="px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-extrabold shrink-0">
+                        Apri ⚡
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- ==================== TAB 1: LA TUA LIBRERIA COMPLETA ==================== -->
+        <main id="tab-library" class="flex-1 px-3 sm:px-5 pt-3.5 space-y-4">
+
+            <!-- Dashboard Statistiche di Lettura, Streak & Pre-Fetching Predittivo (v9) -->
+            <section id="readingStatsSection" class="hidden bg-gradient-to-r from-violet-950/60 via-surface to-emerald-950/40 border border-violet-500/40 rounded-2xl p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xs font-extrabold uppercase tracking-wider text-violet-300 flex items-center gap-1.5">
+                        <i data-lucide="bar-chart-3" class="w-4 h-4 text-emerald-400"></i>
+                        <span>Le Tue Statistiche di Lettura & Streak</span>
+                    </h2>
+                    <button onclick="toggleReadingStatsPanel()" class="text-xs text-zinc-400 hover:text-white font-bold">Chiudi ✕</button>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                    <div class="bg-oled/90 border border-zinc-800 rounded-xl p-2.5">
+                        <p class="text-[10px] font-bold text-zinc-400 uppercase">Streak Attuale</p>
+                        <p id="statStreakVal" class="font-display font-extrabold text-lg text-amber-400 mt-0.5">1 🔥</p>
+                    </div>
+                    <div class="bg-oled/90 border border-zinc-800 rounded-xl p-2.5">
+                        <p class="text-[10px] font-bold text-zinc-400 uppercase">Cap. Collezione</p>
+                        <p id="statTotalChapsVal" class="font-display font-extrabold text-lg text-emerald-400 mt-0.5">0</p>
+                    </div>
+                    <div class="bg-oled/90 border border-zinc-800 rounded-xl p-2.5">
+                        <p class="text-[10px] font-bold text-zinc-400 uppercase">Tavole Sfogliate</p>
+                        <p id="statPagesReadVal" class="font-display font-extrabold text-lg text-violet-300 mt-0.5">0</p>
+                    </div>
+                    <div class="bg-oled/90 border border-zinc-800 rounded-xl p-2.5">
+                        <p class="text-[10px] font-bold text-zinc-400 uppercase">Tempo Stimato</p>
+                        <p id="statHoursVal" class="font-display font-extrabold text-lg text-sky-300 mt-0.5">0h</p>
+                    </div>
+                    <div class="bg-oled/90 border border-zinc-800 rounded-xl p-2.5 col-span-2 sm:col-span-1">
+                        <p class="text-[10px] font-bold text-zinc-400 uppercase">Volumi / Cap. Offline</p>
+                        <p id="statOfflineSavedVal" class="font-display font-extrabold text-lg text-emerald-300 mt-0.5">0</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- GALLERIA VIGNETTE & MOMENTI EPICI SALVATI (v11) -->
+            <section id="epicMomentsSection" class="hidden bg-surface/90 border border-amber-500/35 rounded-2xl p-3.5 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-xs font-extrabold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+                        <span>📸 Galleria Vignette & Momenti Preferiti</span>
+                        <span id="epicMomentsCountBadge" class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 text-[10px]">0</span>
+                    </h2>
+                    <button onclick="document.getElementById('epicMomentsGridWrap').classList.toggle('hidden')" class="text-[11px] text-zinc-400 hover:text-white font-bold">Mostra/Comprimi</button>
+                </div>
+                <div id="epicMomentsGridWrap" class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1"></div>
+            </section>
+
+            <!-- Striscia Orizzontale "Continua a Leggere" (Cronologia Ultimi Letti con Pagina Esatta) -->
+            <section id="continueReadingSection" class="hidden space-y-2">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xs font-extrabold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+                        <i data-lucide="history" class="w-3.5 h-3.5"></i>
+                        <span>Continua a Leggere (Ripresa Pagina Esatta)</span>
+                    </h2>
+                    <button onclick="clearRecentHistory()" class="text-[11px] text-zinc-500 hover:text-zinc-300 font-semibold">Pulisci</button>
+                </div>
+                <div id="continueReadingStrip" class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1"></div>
+            </section>
+
+            <!-- Riepilogo Collezione, Tag Personalizzati & Lettore .CBZ Locale -->
+            <div class="flex flex-col lg:flex-row gap-2.5 justify-between">
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1" id="libCategoryBar">
+                    <button onclick="setLibCategory('all')" id="libCat-all" class="px-3 py-2 rounded-xl text-xs font-bold bg-violet-600 text-white shrink-0 transition">Tutti <span id="cnt-all" class="opacity-80"></span></button>
+                    <button onclick="setLibCategory('reading')" id="libCat-reading" class="px-3 py-2 rounded-xl text-xs font-bold bg-surface border border-zinc-800 text-zinc-300 shrink-0 transition">📖 In Lettura <span id="cnt-reading" class="opacity-75"></span></button>
+                    <button onclick="setLibCategory('new')" id="libCat-new" class="px-3 py-2 rounded-xl text-xs font-bold bg-surface border border-zinc-800 text-zinc-300 shrink-0 transition">🔥 Nuovi Cap <span id="cnt-new" class="text-emerald-400"></span></button>
+                    <button onclick="setLibCategory('offline')" id="libCat-offline" class="px-3 py-2 rounded-xl text-xs font-bold bg-surface border border-zinc-800 text-emerald-300 shrink-0 transition">📥 Offline <span id="cnt-offline" class="opacity-80"></span></button>
+                    <button onclick="setLibCategory('plan')" id="libCat-plan" class="px-3 py-2 rounded-xl text-xs font-bold bg-surface border border-zinc-800 text-zinc-300 shrink-0 transition">📌 Da Leggere <span id="cnt-plan" class="opacity-75"></span></button>
+                    <button onclick="setLibCategory('completed')" id="libCat-completed" class="px-3 py-2 rounded-xl text-xs font-bold bg-surface border border-zinc-800 text-zinc-300 shrink-0 transition">✅ Completati <span id="cnt-completed" class="opacity-75"></span></button>
+                    <button onclick="setLibCategory('almost')" id="libCat-almost" class="px-3 py-2 rounded-xl text-xs font-bold bg-surface border border-zinc-800 text-amber-300 shrink-0 transition" title="Serie a cui mancano 5 o meno capitoli per metterti in pari">⏳ Quasi in Pari <span id="cnt-almost" class="opacity-80"></span></button>
+                    <div id="customTagPillsContainer" class="flex items-center gap-1.5 shrink-0"></div>
+                </div>
+
+                <div class="flex gap-2">
+                    <div class="relative flex-1 sm:w-60">
+                        <i data-lucide="search" class="w-3.5 h-3.5 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input id="libSearchInput" oninput="renderLibrary()" type="text" placeholder="Filtra manga o parla 🎤..." class="w-full bg-surface border border-zinc-800 focus:border-violet-500 rounded-xl pl-9 pr-8 py-2 text-xs text-white outline-none">
+                        <button onclick="startVoiceSearchForInput('libSearchInput', true)" class="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-emerald-400 text-xs" title="Ricerca Vocale al Microfono">🎤</button>
+                    </div>
+                    <select id="libSortSelect" onchange="renderLibrary()" class="bg-surface border border-zinc-800 rounded-xl px-2.5 py-2 text-xs font-semibold text-zinc-200 outline-none">
+                        <option value="priority">In Lettura Prima</option>
+                        <option value="recent">Letti di Recente</option>
+                        <option value="pct_desc">% Completamento ↓</option>
+                        <option value="remaining_asc">Meno Cap. Rimasti</option>
+                        <option value="title">A-Z Titolo</option>
+                        <option value="chapter">Capitolo ↓</option>
+                    </select>
+                    <button onclick="shareCurrentVisibleListWithFriends()" class="px-2.5 py-2 rounded-xl bg-surface border border-violet-500/40 hover:border-violet-400 text-violet-300 text-xs font-extrabold shrink-0 transition" title="Condividi questa vista/lista con un amico tramite Link Magico">
+                        📤 Lista
+                    </button>
+                    <label class="px-3 py-2 rounded-xl bg-surface border border-emerald-500/40 hover:border-emerald-400 text-emerald-300 text-xs font-extrabold cursor-pointer flex items-center gap-1.5 shrink-0 transition" title="Apri file .CBZ o .ZIP locale nel Lettore OLED">
+                        <i data-lucide="folder-open" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">.CBZ</span>
+                        <input type="file" accept=".cbz,.zip" onchange="handleLocalCbzUpload(event)" class="hidden">
+                    </label>
+                </div>
+            </div>
+
+            <!-- Griglia Libreria -->
+            <div id="libraryGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+
+            <!-- SEZIONE CONSIGLIATI SU MISURA (BASATA SU IN LETTURA + DA LEGGERE, ESCLUDENDO GIÀ IN LIBRERIA!) -->
+            <section class="mt-6 bg-gradient-to-br from-violet-950/45 via-surface to-emerald-950/30 border border-violet-500/35 rounded-3xl p-4 sm:p-5 space-y-3.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-extrabold uppercase">Motore Affinità Locale • 100% Privato</span>
+                        <h2 class="font-display font-extrabold text-base sm:text-lg text-white mt-0.5">🎯 Consigliati per Te (da Letture & Lista Da Leggere)</h2>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button onclick="loadPersonalizedRecommendations('both', true)" id="recTab-both" class="px-2.5 py-1 rounded-xl text-[11px] font-extrabold bg-violet-600 text-white transition">✨ Mix Totale</button>
+                        <button onclick="loadPersonalizedRecommendations('reading', true)" id="recTab-reading" class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-oled border border-zinc-800 text-zinc-300 transition">📖 Simili a In Lettura</button>
+                        <button onclick="loadPersonalizedRecommendations('plan', true)" id="recTab-plan" class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-oled border border-zinc-800 text-zinc-300 transition">📌 Simili a Da Leggere</button>
+                        <button onclick="loadPersonalizedRecommendations(state.recSourceMode || 'both', true)" class="p-1.5 rounded-xl bg-oled border border-zinc-800 hover:border-emerald-400 text-emerald-400" title="Nuovi consigli">
+                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </div>
+                <p id="recSubtitleReason" class="text-xs text-zinc-400">Analisi automatica dei tuoi manga In Lettura e Da Leggere (esclusi i titoli già presenti nella tua collezione)...</p>
+                <div id="libRecommendationsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3"></div>
+            </section>
+        </main>
+
+        <!-- ==================== TAB 2: ESPLORA CATALOGO MONDIALE IN-APP ==================== -->
+        <main id="tab-explore" class="hidden flex-1 px-3 sm:px-5 pt-4 space-y-6">
+            <div class="flex flex-col sm:flex-row gap-2.5">
+                <div class="relative flex-1">
+                    <i data-lucide="search" class="w-4 h-4 text-zinc-400 absolute left-4 top-1/2 -translate-y-1/2"></i>
+                    <input
+                        id="exploreSearchInput"
+                        type="text"
+                        placeholder="Cerca qualsiasi Manga o Manhwa (MangaDex + MangaWorld.me + WeebCentral + AniList)..."
+                        class="w-full bg-surface border border-zinc-800 focus:border-violet-500 rounded-2xl pl-11 pr-24 py-3 text-sm text-white placeholder-zinc-500 outline-none transition"
+                        onkeydown="if(event.key==='Enter') executeLiveSearch()"
+                    >
+                    <button onclick="startVoiceSearchForInput('exploreSearchInput', false)" class="absolute right-20 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg text-zinc-400 hover:text-emerald-400 text-sm" title="Cerca a Voce">
+                        🎤
+                    </button>
+                    <button onclick="executeLiveSearch()" class="absolute right-2 top-1/2 -translate-y-1/2 px-3.5 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-bold text-white">
+                        Cerca
+                    </button>
+                </div>
+            </div>
+
+            <!-- PANNELLO COMPLETO CATEGORIE, FORMATI, DEMOGRAFIE & TUTTI I 36+ GENERI/TEMI (v11) -->
+            <div class="bg-surface border border-zinc-800 rounded-2xl p-3.5 space-y-3">
+                <!-- Riga 1: Formati, Origine & Ordinamento -->
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-zinc-800/80">
+                    <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar" id="expOriginBar">
+                        <button onclick="setExploreOriginFilter('ALL')" id="expOrig-ALL" class="px-2.5 py-1 rounded-xl text-[11px] font-extrabold bg-violet-600 text-white shrink-0">🌍 Tutti</button>
+                        <button onclick="setExploreOriginFilter('JP')" id="expOrig-JP" class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-oled border border-zinc-800 text-zinc-300 shrink-0">🇯🇵 Manga (JP)</button>
+                        <button onclick="setExploreOriginFilter('KR')" id="expOrig-KR" class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-oled border border-zinc-800 text-zinc-300 shrink-0">🇰🇷 Manhwa / Webtoon</button>
+                        <button onclick="setExploreOriginFilter('CN')" id="expOrig-CN" class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-oled border border-zinc-800 text-zinc-300 shrink-0">🇨🇳 Manhua</button>
+                        <button onclick="setExploreOriginFilter('ONESHOT')" id="expOrig-ONESHOT" class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-oled border border-zinc-800 text-zinc-300 shrink-0">🎯 One-Shot</button>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 ml-auto">
+                        <select id="expStatusSelect" onchange="rerunActiveExploreFilter()" class="bg-oled border border-zinc-800 rounded-xl px-2.5 py-1 text-[11px] font-bold text-zinc-200 outline-none">
+                            <option value="ALL">Stato: Tutti</option>
+                            <option value="RELEASING">🟢 In Corso</option>
+                            <option value="FINISHED">✅ Conclusi</option>
+                        </select>
+                        <select id="expSortSelect" onchange="rerunActiveExploreFilter()" class="bg-oled border border-zinc-800 rounded-xl px-2.5 py-1 text-[11px] font-bold text-zinc-200 outline-none">
+                            <option value="POPULARITY_DESC">🔥 Più Popolari</option>
+                            <option value="TRENDING_DESC">⚡ Di Tendenza</option>
+                            <option value="SCORE_DESC">⭐ Più Votati</option>
+                            <option value="START_DATE_DESC">🆕 Più Recenti</option>
+                        </select>
+                        <button onclick="toggleAllCategoriesExpand()" id="btnToggleAllCats" class="px-2.5 py-1 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[11px] font-extrabold shrink-0">
+                            📚 Mostrati Tutti (36+)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Griglia / Barra di TUTTE le Categorie, Demografie, Generi Ufficiali & Temi Speciali -->
+                <div id="exploreAllCategoriesGrid" class="flex flex-wrap gap-1.5 max-h-[168px] overflow-y-auto pr-1 transition-all duration-200"></div>
+            </div>
+
+            <section id="exploreSearchSection" class="hidden space-y-3">
+                <div class="flex items-center justify-between flex-wrap gap-2">
+                    <h2 id="exploreSearchHeading" class="font-display font-bold text-base sm:text-lg text-white">Risultati Ricerca</h2>
+                    <div class="flex items-center gap-2">
+                        <button id="btnExploreLoadMore" onclick="loadMoreExploreCategoryPage()" class="hidden px-3 py-1 rounded-xl bg-surface border border-violet-500/40 text-violet-300 text-xs font-extrabold hover:bg-violet-600 hover:text-white transition">
+                            + Carica Altri Titoli
+                        </button>
+                        <button onclick="clearExploreSearch()" class="text-xs font-semibold text-emerald-400 hover:underline">Torna alle classifiche</button>
+                    </div>
+                </div>
+                <div id="exploreSearchGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5"></div>
+            </section>
+
+            <div id="exploreHomeRows" class="space-y-7">
+                <section class="space-y-3 bg-gradient-to-r from-violet-950/40 via-surface to-emerald-950/30 border border-violet-500/30 rounded-2xl p-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h2 class="font-display font-bold text-lg text-white flex items-center gap-2">
+                            <span>🎯 Scelti sui Tuoi Gusti (In Lettura + Da Leggere)</span>
+                        </h2>
+                        <button onclick="loadPersonalizedRecommendations('both', true)" class="text-xs text-emerald-400 font-extrabold hover:underline">↻ Rigenera Consigli</button>
+                    </div>
+                    <div id="exploreRecommendationsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5"></div>
+                </section>
+
+                <section class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h2 class="font-display font-bold text-lg text-white flex items-center gap-2">
+                            <i data-lucide="flame" class="w-5 h-5 text-orange-400"></i>
+                            <span>Più Letti & Tendenze Globali</span>
+                        </h2>
+                        <span class="text-xs text-emerald-400 font-semibold">Lettura Diretta In-App</span>
+                    </div>
+                    <div id="exploreTrendingGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5"></div>
+                </section>
+
+                <section class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h2 class="font-display font-bold text-lg text-white flex items-center gap-2">
+                            <i data-lucide="zap" class="w-5 h-5 text-emerald-400"></i>
+                            <span>Ultime Uscite Scan ITA / ENG</span>
+                        </h2>
+                        <span class="text-xs text-emerald-400 font-semibold">Live da MangaDex</span>
+                    </div>
+                    <div id="exploreRecentItaGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5"></div>
+                </section>
+
+                <section class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h2 class="font-display font-bold text-lg text-white flex items-center gap-2">
+                            <i data-lucide="sparkles" class="w-5 h-5 text-violet-400"></i>
+                            <span>Top Manhwa & Webtoon Verticali</span>
+                        </h2>
+                        <span class="text-xs text-violet-400 font-semibold">Scroll Continuo OLED</span>
+                    </div>
+                    <div id="exploreManhwaGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5"></div>
+                </section>
+            </div>
+        </main>
+
+        <!-- ==================== TAB 3: RADAR NOVITÀ & NOTIFICHE CAPITOLI ==================== -->
+        <main id="tab-updates" class="hidden flex-1 px-3 sm:px-5 pt-4 space-y-5">
+            <div class="bg-gradient-to-br from-violet-950/50 via-surface to-surface border border-violet-500/30 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="space-y-1">
+                    <div class="flex items-center gap-2">
+                        <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-400 text-[10px] font-extrabold uppercase">Multi-Engine Radar</span>
+                        <span id="radarLastSync" class="text-xs text-zinc-400">Pronto alla scansione</span>
+                    </div>
+                    <h2 class="font-display font-bold text-lg text-white">Nuovi Capitoli della Tua Libreria</h2>
+                    <p class="text-xs text-zinc-400">Controlla in diretta su MangaDex, MangaWorld e MangaKatana i nuovi capitoli usciti per le serie che segui.</p>
+                </div>
+                <button id="btnRunLiveRadar" onclick="checkRealLibraryUpdates()" class="px-4 py-3 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-violet-600/25 shrink-0 transition">
+                    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                    <span>Controlla Nuovi Capitoli Ora</span>
+                </button>
+            </div>
+
+            <div id="radarProgressBox" class="hidden bg-surface border border-zinc-800 rounded-2xl p-3.5 space-y-2">
+                <div class="flex justify-between text-xs">
+                    <span id="radarStepText" class="text-emerald-400 font-semibold">Scansione capitoli...</span>
+                    <span id="radarStepPct" class="text-zinc-400 font-mono">0%</span>
+                </div>
+                <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                    <div id="radarBar" class="h-full bg-gradient-to-r from-violet-500 to-emerald-400 transition-all duration-300" style="width: 10%"></div>
+                </div>
+            </div>
+
+            <!-- CALENDARIO USCITE SETTIMANALI INTELLIGENTE CON CONTO ALLA ROVESCIA (v11) -->
+            <section class="bg-surface border border-zinc-800 rounded-2xl p-4 space-y-3">
+                <div class="flex items-center justify-between flex-wrap gap-2">
+                    <h3 class="font-display font-bold text-sm sm:text-base text-white flex items-center gap-2">
+                        <i data-lucide="calendar-clock" class="w-4 h-4 text-emerald-400"></i>
+                        <span>📅 Calendario Uscite Settimanali & Simulpub</span>
+                    </h3>
+                    <span id="calendarTodayLabel" class="text-[11px] font-mono text-violet-300 font-bold">Oggi</span>
+                </div>
+                <div id="weeklyScheduleStrip" class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1"></div>
+            </section>
+
+            <div id="updatesFeedList" class="space-y-2.5"></div>
+        </main>
+
+        <!-- ==================== TAB 4: SITI, CONNETTORI & REPOSITORY GITHUB ==================== -->
+        <main id="tab-sources" class="hidden flex-1 px-3 sm:px-5 pt-4 space-y-5">
+            <div class="bg-gradient-to-r from-violet-950/60 via-surface to-emerald-950/40 border border-violet-500/40 rounded-2xl p-4 space-y-3">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    <div class="space-y-1">
+                        <span class="inline-block px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-extrabold uppercase">5 Motori Paralleli + Auto-Dominio mangaworld.me</span>
+                        <h2 class="font-display font-extrabold text-lg sm:text-xl text-white">Gestione Fonti Scan, Mirror MangaWorld & GitHub (38+)</h2>
+                        <p class="text-xs text-zinc-300">Auto-apprendimento suffisso dominio (.me, .nz, .so, .mx...) + 5° Motore parallelo WeebCentral HD & NatoManga.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2 shrink-0 self-start md:self-center">
+                        <button onclick="autoDetectActiveDomain(true)" class="px-3.5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs flex items-center gap-1.5">
+                            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                            <span>Auto-Sync Mirror</span>
+                        </button>
+                        <button onclick="syncGithubReposLive()" class="px-3.5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-bold text-xs flex items-center gap-1.5">
+                            <i data-lucide="git-branch" class="w-4 h-4"></i>
+                            <span>Sync GitHub</span>
+                        </button>
+                    </div>
+                </div>
+                <div id="sourcesMirrorBar" class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-zinc-800/80"></div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2.5 justify-between">
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                    <button onclick="setSrcFilter('all')" id="sf-all" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-violet-600 text-white shrink-0">Tutte (38+)</button>
+                    <button onclick="setSrcFilter('direct')" id="sf-direct" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-surface border border-zinc-800 text-emerald-300 shrink-0">⚡ Estrattori Diretti</button>
+                    <button onclick="setSrcFilter('it')" id="sf-it" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-surface border border-zinc-800 text-zinc-300 shrink-0">🇮🇹 Italiano</button>
+                    <button onclick="setSrcFilter('en')" id="sf-en" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-surface border border-zinc-800 text-zinc-300 shrink-0">🇬🇧 Inglese</button>
+                    <button onclick="toggleNsfwGlobal()" id="srcNsfwBtn" class="px-3 py-1.5 rounded-xl border border-zinc-800 bg-surface text-xs font-bold text-zinc-400 shrink-0">🔞 18+</button>
+                </div>
+                <input id="srcSearchInput" oninput="renderSources()" type="text" placeholder="Cerca fonte..." class="bg-surface border border-zinc-800 rounded-xl px-3.5 py-2 text-xs text-white outline-none sm:w-56">
+            </div>
+
+            <div id="ghRepoBox" class="hidden bg-surface border border-emerald-500/40 rounded-2xl p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h4 id="ghRepoTitle" class="font-bold text-sm text-emerald-400">Estensioni Repository GitHub</h4>
+                    <button onclick="document.getElementById('ghRepoBox').classList.add('hidden')" class="text-xs text-zinc-400 hover:text-white">Chiudi</button>
+                </div>
+                <div id="ghRepoItems" class="max-h-60 overflow-y-auto space-y-1.5 pr-1"></div>
+            </div>
+
+            <div id="sourcesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </main>
+
+        <!-- ==================== TAB 5: GENERATORE .APK SICURO, CLOUDFLARE WORKER & BACKUP JSON ==================== -->
+        <main id="tab-backup" class="hidden flex-1 px-3 sm:px-5 pt-4 space-y-5">
+
+            <!-- 1. GENERATORE .APK 100% SICURO (ZERO VIRUS) DAL REPO BADAS-ZANNA/Komaflow -->
+            <div class="bg-gradient-to-r from-emerald-950/60 via-surface to-violet-950/60 border border-emerald-500/40 rounded-3xl p-5 space-y-4">
+                <div class="flex items-center justify-between gap-3 flex-wrap">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 flex items-center justify-center shrink-0">
+                            <i data-lucide="shield-check" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">Zero Virus • Chiave Storage v6 Preservata al 100%</span>
+                            <h2 class="font-display font-extrabold text-lg sm:text-xl text-white">📦 Genera .APK Android Sicuro da BADAS-ZANNA/Komaflow</h2>
+                        </div>
+                    </div>
+                    <a href="https://github.com/BADAS-ZANNA/Komaflow" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-oled border border-zinc-700 hover:border-emerald-400 text-xs font-bold text-zinc-200 flex items-center gap-1.5">
+                        <i data-lucide="github" class="w-3.5 h-3.5 text-emerald-400"></i>
+                        <span>BADAS-ZANNA/Komaflow ↗</span>
+                    </a>
+                </div>
+
+                <p class="text-xs sm:text-sm text-zinc-300 leading-relaxed">
+                    Evita convertitori APK sconosciuti pieni di adware: dopo aver incollato questo file come <code class="text-emerald-300 font-bold">index.html</code> nel tuo repo GitHub (senza perdere alcun salvataggio perché mantiene <code class="text-violet-300">komaflow_v6_universal_store</code>!), usa uno di questi <strong>2 metodi ufficiali 100% sicuri</strong>:
+                </p>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <!-- Metodo 1: PWABuilder Microsoft -->
+                    <div class="bg-oled/90 border border-zinc-800 rounded-2xl p-4 space-y-2.5 flex flex-col justify-between">
+                        <div class="space-y-1.5">
+                            <span class="px-2 py-0.5 rounded bg-violet-500/20 text-violet-300 text-[10px] font-extrabold uppercase">Metodo 1 • Pacchetto .APK Firmato</span>
+                            <h3 class="font-bold text-sm text-white">PWABuilder (Open-Source Microsoft)</h3>
+                            <p class="text-xs text-zinc-400 leading-relaxed">
+                                1. Copia il link GitHub Pages del tuo repo.<br>
+                                2. Apri <strong>PWABuilder.com</strong>, incolla l'URL e premi <em>Package for Stores ➔ Android ➔ Download APK</em> (TWA nativa pura, zero permessi spia).
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap gap-2 pt-1">
+                            <button onclick="copyRepoPagesUrl()" class="px-3 py-2 rounded-xl bg-surface border border-zinc-700 hover:border-emerald-400 text-emerald-300 font-bold text-xs flex items-center gap-1.5">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                <span>Copia URL GitHub Pages</span>
+                            </button>
+                            <a href="https://www.pwabuilder.com/" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-extrabold text-xs flex items-center gap-1.5">
+                                <span>Apri PWABuilder ↗</span>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Metodo 2: Chrome WebAPK / Bubblewrap Google -->
+                    <div class="bg-oled/90 border border-zinc-800 rounded-2xl p-4 space-y-2.5 flex flex-col justify-between">
+                        <div class="space-y-1.5">
+                            <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-extrabold uppercase">Metodo 2 • Google WebAPK / Bubblewrap CLI</span>
+                            <h3 class="font-bold text-sm text-white">WebAPK Play Protect o Build Locale</h3>
+                            <p class="text-xs text-zinc-400 leading-relaxed">
+                                Aprendo <code class="text-emerald-300">badas-zanna.github.io/Komaflow</code> su Chrome Android e premendo <strong>"Installa app"</strong>, Google compila e firma un vero <strong>WebAPK</strong> certificato Play Protect. Oppure compila da terminale con <code>@bubblewrap/cli</code>:
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap gap-2 pt-1">
+                            <button onclick="copyBubblewrapCmd()" class="px-3 py-2 rounded-xl bg-surface border border-zinc-700 hover:border-violet-400 text-violet-300 font-bold text-xs flex items-center gap-1.5">
+                                <i data-lucide="terminal" class="w-3.5 h-3.5"></i>
+                                <span>Copia Comando Bubblewrap APK</span>
+                            </button>
+                            <button id="pwaNativeInstallBtn" onclick="triggerNativePwaPrompt()" class="hidden px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs flex items-center gap-1.5">
+                                <span>📲 Installa WebAPK Ora</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Download HTML Standalone + Service Worker sw.js per Offline Totale -->
+                <div class="pt-2 border-t border-zinc-800/80 flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs text-zinc-400">Carica <code class="text-zinc-200">index.html</code> + <code class="text-emerald-300">sw.js</code> nel tuo repo GitHub per avvio in 30ms anche senza rete:</span>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="downloadServiceWorkerFile()" class="px-3.5 py-2.5 rounded-xl bg-oled border border-emerald-500/50 hover:border-emerald-400 text-emerald-300 font-extrabold text-xs flex items-center gap-1.5 transition">
+                            <i data-lucide="wifi-off" class="w-3.5 h-3.5"></i>
+                            <span>⚡ Scarica sw.js (Offline PWA)</span>
+                        </button>
+                        <button onclick="downloadStandaloneApp()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-extrabold text-xs flex items-center gap-1.5 shadow">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                            <span>Scarica KomaFlow index.html</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. MINI-PONTE CLOUDFLARE WORKER OPZIONALE (1 CLIC COPY + ATTIVAZIONE) -->
+            <div class="bg-surface border border-violet-500/35 rounded-3xl p-5 space-y-3.5">
+                <div class="flex items-start justify-between gap-3 flex-wrap">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-2xl bg-amber-500/15 border border-amber-500/40 text-amber-300 flex items-center justify-center shrink-0">
+                            <i data-lucide="cloud-lightning" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">Opzionale • 100.000 Richieste/Giorno Gratis</span>
+                            <h3 class="font-display font-bold text-base sm:text-lg text-white">⚡ Mini-Ponte Cloudflare Worker Personale</h3>
+                        </div>
+                    </div>
+                    <button onclick="copyCloudflareWorkerCode()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold text-xs flex items-center gap-1.5 shadow transition">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        <span>📋 Copia Codice Worker (1 Clic)</span>
+                    </button>
+                </div>
+
+                <p class="text-xs text-zinc-300 leading-relaxed">
+                    KomaFlow funziona già subito senza configurazione grazie ai 5 motori paralleli, ma se vuoi un proxy privato ultra-veloce per scavalcare qualsiasi filtro su <code>mangaworld.me</code> o <code>weebcentral.com</code>: crea un Worker gratis su <strong>dash.cloudflare.com</strong>, incolla lo script copiato qui sopra e inserisci qui sotto l'URL del tuo Worker:
+                </p>
+
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input id="cfWorkerUrlInput" type="url" placeholder="https://komaflow-proxy.tuonome.workers.dev" class="flex-1 bg-oled border border-zinc-800 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-xs text-white font-mono outline-none">
+                    <div class="flex gap-2 shrink-0">
+                        <button onclick="saveCfWorkerUrl()" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs">
+                            Salva & Attiva
+                        </button>
+                        <button onclick="clearCfWorkerUrl()" class="px-3 py-2.5 rounded-xl bg-oled border border-zinc-800 hover:border-rose-500/60 text-zinc-400 hover:text-rose-300 font-bold text-xs">
+                            Reset
+                        </button>
+                    </div>
+                </div>
+                <p id="cfWorkerStatusLine" class="text-[11px] text-zinc-400 font-mono">Stato ponte personale: Non impostato (uso proxy multi-race integrati)</p>
+            </div>
+
+            <!-- 3. CLOUD SYNC ZERO-ACCOUNT (GITHUB GIST SEGRETO) + ANILIST TRACKER -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <!-- GitHub Gist Secret Sync -->
+                <div class="bg-surface border border-emerald-500/35 rounded-3xl p-5 space-y-3.5 flex flex-col justify-between">
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 flex items-center justify-center shrink-0">
+                                    <i data-lucide="cloud" class="w-4 h-4"></i>
+                                </div>
+                                <div>
+                                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">Sync PC ⇄ Smartphone</span>
+                                    <h3 class="font-display font-bold text-sm sm:text-base text-white">☁️ Cloud Sync via GitHub Gist Segreto</h3>
+                                </div>
+                            </div>
+                            <label class="flex items-center gap-1.5 text-[11px] font-bold text-zinc-300 cursor-pointer">
+                                <input id="gistAutoSyncToggle" type="checkbox" onchange="toggleGistAutoSync(this.checked)" class="accent-emerald-500 rounded">
+                                <span>Auto-Sync</span>
+                            </label>
+                        </div>
+                        <p class="text-xs text-zinc-400 leading-relaxed">
+                            Inserisci un <a href="https://github.com/settings/tokens/new?scopes=gist&description=KomaFlow+Sync" target="_blank" rel="noopener noreferrer" class="text-emerald-300 underline font-semibold">Token GitHub (scope: gist)</a>. Se lasci vuoto il Gist ID, KomaFlow crea in automatico un Gist privato per sincronizzare tutti i capitoli e la pagina esatta!
+                        </p>
+                        <input id="gistTokenInput" type="password" placeholder="ghp_... (GitHub Personal Access Token con permesso gist)" class="w-full bg-oled border border-zinc-800 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-white font-mono outline-none">
+                        <input id="gistIdInput" type="text" placeholder="Gist ID (opzionale: lascia vuoto per crearlo in automatico)" class="w-full bg-oled border border-zinc-800 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-white font-mono outline-none">
+                    </div>
+                    <div class="space-y-2 pt-1">
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="pushStateToGithubGist(true)" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs flex items-center justify-center gap-1.5 transition">
+                                <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i>
+                                <span>Salva su Cloud</span>
+                            </button>
+                            <button onclick="pullStateFromGithubGist()" class="flex-1 py-2.5 px-3 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 transition">
+                                <i data-lucide="download-cloud" class="w-3.5 h-3.5"></i>
+                                <span>Ripristina da Cloud</span>
+                            </button>
+                        </div>
+                        <p id="gistSyncStatusText" class="text-[11px] text-zinc-500 font-mono truncate">Gist Cloud: Non configurato</p>
+                    </div>
+                </div>
+
+                <!-- AniList Auto-Tracker + Gestione Capitoli Offline & .CBZ -->
+                <div class="bg-surface border border-zinc-800 rounded-3xl p-5 space-y-4 flex flex-col justify-between">
+                    <div class="space-y-2.5">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-500/40 text-sky-300 flex items-center justify-center shrink-0">
+                                <i data-lucide="refresh-ccw" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <span class="text-[10px] font-extrabold uppercase tracking-wider text-sky-400">Tracker Esterno Opzionale</span>
+                                <h3 class="font-display font-bold text-sm sm:text-base text-white">📊 Auto-Sync Progresso su AniList</h3>
+                            </div>
+                        </div>
+                        <div class="flex gap-2">
+                            <input id="anilistTokenInput" type="password" placeholder="Token AniList (eyJ...)" class="flex-1 bg-oled border border-zinc-800 focus:border-sky-500 rounded-xl px-3 py-1.5 text-xs text-white font-mono outline-none">
+                            <button onclick="saveAniListToken()" class="px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 font-extrabold text-xs shrink-0">AniList</button>
+                        </div>
+                        <p id="anilistStatusText" class="text-[11px] text-zinc-500 font-mono">AniList Sync: Disattivato</p>
+
+                        <!-- Importazione 1-Clic Lista Pubblica MyAnimeList (MAL) & Kitsu -->
+                        <div class="pt-2 border-t border-zinc-800/80 space-y-1.5">
+                            <p class="text-[11px] font-bold text-zinc-300">📘 Importa da MyAnimeList (MAL) o Kitsu (Zero Token):</p>
+                            <div class="flex gap-1.5">
+                                <input id="malUsernameInput" type="text" placeholder="Username pubblico MAL o Kitsu..." class="flex-1 bg-oled border border-zinc-800 focus:border-violet-500 rounded-xl px-3 py-1.5 text-xs text-white outline-none">
+                                <button onclick="importFromMalPublicUser()" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-[11px] shrink-0">Importa MAL</button>
+                                <button onclick="importFromKitsuPublicUser()" class="px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold text-[11px] shrink-0">Kitsu</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Gestione Memoria Volumi Offline, Pre-fetch Predittivo & Apertura .CBZ -->
+                    <div class="pt-3 border-t border-zinc-800 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-extrabold text-white flex items-center gap-1.5">
+                                <i data-lucide="hard-drive-download" class="w-4 h-4 text-emerald-400"></i>
+                                <span>Archivio Volumi Offline & .CBZ</span>
+                            </span>
+                            <span id="offlineStatsBadge" class="text-[11px] font-mono text-emerald-400 font-bold">0 cap • 0 MB</span>
+                        </div>
+
+                        <label class="flex items-center justify-between bg-oled border border-zinc-800/90 rounded-xl px-3 py-2 cursor-pointer">
+                            <span class="text-[11px] text-zinc-300 font-semibold">🚀 Pre-fetch Predittivo Top 3 Serie (120Hz Worker)</span>
+                            <input id="predictivePrefetchToggle" type="checkbox" checked onchange="togglePredictivePrefetch(this.checked)" class="accent-emerald-500 rounded">
+                        </label>
+
+                        <div id="offlineSeriesVaultList" class="max-h-44 overflow-y-auto space-y-1.5 pr-1"></div>
+
+                        <div class="flex flex-wrap gap-2">
+                            <label class="flex-1 py-2 px-3 rounded-xl bg-oled border border-emerald-500/40 hover:border-emerald-400 text-emerald-300 font-bold text-xs cursor-pointer flex items-center justify-center gap-1.5">
+                                <i data-lucide="folder-open" class="w-3.5 h-3.5"></i>
+                                <span>📂 Apri Volume .CBZ / .ZIP</span>
+                                <input type="file" accept=".cbz,.zip" onchange="handleLocalCbzUpload(event)" class="hidden">
+                            </label>
+                            <button onclick="clearAllOfflineChapters()" class="py-2 px-3 rounded-xl bg-oled border border-zinc-800 hover:border-rose-500/60 text-zinc-400 hover:text-rose-300 font-bold text-xs">
+                                Svuota Tutto
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3B. CLIENT SERVER PERSONALE / NAS (KOMGA, KAVITA, SUWAYOMI & OPDS STREAMING) -->
+            <div class="bg-surface border border-emerald-500/35 rounded-3xl p-5 space-y-3.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 flex items-center justify-center shrink-0">
+                            <i data-lucide="server" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">Self-Hosted NAS / PC Locale</span>
+                            <h3 class="font-display font-bold text-base sm:text-lg text-white">🌐 Connetti Server Komga, Kavita o Catalogo OPDS</h3>
+                        </div>
+                    </div>
+                    <button onclick="fetchKomgaOrOpdsCatalog()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs shadow transition">
+                        Connetti & Sfoglia Libreria NAS
+                    </button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <input id="komgaServerUrlInput" type="url" placeholder="URL Server (es. http://192.168.1.50:25600 o URL OPDS)" class="sm:col-span-2 bg-oled border border-zinc-800 focus:border-emerald-400 rounded-xl px-3 py-2 text-xs text-white font-mono outline-none">
+                    <input id="komgaApiKeyInput" type="password" placeholder="API Key / Token (opzionale)" class="bg-oled border border-zinc-800 focus:border-emerald-400 rounded-xl px-3 py-2 text-xs text-white font-mono outline-none">
+                </div>
+                <div id="komgaSeriesResultsBox" class="hidden pt-2 border-t border-zinc-800 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-56 overflow-y-auto"></div>
+            </div>
+
+            <!-- 4. SYNC ISTANTANEO PC ⇄ TELEFONO VIA QR CODE LOCALE (ZERO ACCOUNT, ZERO TOKEN) -->
+            <div class="bg-gradient-to-r from-sky-950/50 via-surface to-violet-950/50 border border-sky-500/40 rounded-3xl p-5 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-2xl bg-sky-500/20 border border-sky-500/40 text-sky-300 flex items-center justify-center shrink-0">
+                            <i data-lucide="qr-code" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-sky-300">Zero Account • Zero Token • Istantaneo</span>
+                            <h3 class="font-display font-bold text-base sm:text-lg text-white">📱 Sync Rapido Telefono ⇄ PC tramite QR Code</h3>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="generateSyncQrCode()" class="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 font-extrabold text-xs flex items-center gap-1.5 shadow transition">
+                            <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
+                            <span>Genera QR & Link Sync</span>
+                        </button>
+                        <button onclick="copyInstantSyncUrl()" class="px-3.5 py-2.5 rounded-xl bg-oled border border-sky-500/50 hover:border-sky-400 text-sky-300 font-bold text-xs flex items-center gap-1.5 transition">
+                            <i data-lucide="link" class="w-3.5 h-3.5"></i>
+                            <span>Copia Link Sync Completo</span>
+                        </button>
+                    </div>
+                </div>
+
+                <p class="text-xs text-zinc-300 leading-relaxed">
+                    Inquadra il QR Code con la fotocamera del telefono (o invia il Link Sync su Telegram/WhatsApp) per allineare all'istante tutti i tuoi manga in lettura, i capitoli e la pagina esatta su un altro dispositivo senza dover creare alcun account!
+                </p>
+
+                <div id="qrSyncDisplayBox" class="hidden bg-oled border border-zinc-800 rounded-2xl p-4 flex flex-col sm:flex-row items-center gap-4">
+                    <div class="bg-white p-2.5 rounded-2xl shrink-0 shadow-xl">
+                        <img id="qrSyncImg" src="" alt="QR Sync KomaFlow" class="w-44 h-44 block">
+                    </div>
+                    <div class="space-y-2 text-center sm:text-left flex-1 min-w-0">
+                        <span id="qrSyncModeBadge" class="inline-block px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-extrabold uppercase">QR Pronto</span>
+                        <h4 class="font-bold text-sm text-white">Inquadra con la fotocamera dello smartphone</h4>
+                        <p id="qrSyncDescText" class="text-xs text-zinc-400 leading-relaxed">Aprendo il link dal QR Code, KomaFlow importerà automaticamente i tuoi progressi aggiornati.</p>
+                        <input id="qrSyncRawUrlField" type="text" readonly onclick="this.select()" class="w-full bg-surface border border-zinc-800 rounded-xl px-3 py-1.5 text-[11px] font-mono text-sky-300 outline-none">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Import / Export MangaBento JSON -->
+            <div class="bg-surface border border-zinc-800 rounded-3xl p-5 space-y-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-2xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+                        <i data-lucide="database-backup" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display font-bold text-base sm:text-lg text-white">Importa / Esporta Libreria (MangaBento & KomaFlow)</h3>
+                        <p class="text-xs text-zinc-400">Compatibilità nativa 100% col formato JSON <code class="text-emerald-300">"appKey": "manga-bento"</code></p>
+                    </div>
+                </div>
+
+                <textarea id="bentoJsonInput" rows="5" placeholder='Incolla qui il JSON esportato da MangaBento ({"internalId":...,"appKey":"manga-bento","library":[...]}) o una lista di manga...' class="w-full bg-oled border border-zinc-800 focus:border-emerald-500 rounded-2xl p-3.5 text-xs text-white placeholder-zinc-600 outline-none font-mono"></textarea>
+
+                <div class="flex flex-wrap gap-2.5">
+                    <button onclick="importFromTextarea()" class="flex-1 min-w-[180px] py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs transition">
+                        Sincronizza JSON nella Libreria
+                    </button>
+                    <label class="py-3 px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold text-xs cursor-pointer flex items-center gap-1.5">
+                        <i data-lucide="upload" class="w-4 h-4 text-violet-400"></i>
+                        <span>Carica File .JSON</span>
+                        <input type="file" accept=".json,.txt" onchange="handleJsonFileUpload(event)" class="hidden">
+                    </label>
+                </div>
+
+                <div class="pt-3 border-t border-zinc-800 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <button onclick="exportKomaFlowJson()" class="py-2.5 px-3 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-bold text-xs flex items-center justify-center gap-1.5">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        <span>Esporta Backup KomaFlow</span>
+                    </button>
+                    <button onclick="exportMangaBentoCompatibleJson()" class="py-2.5 px-3 rounded-xl bg-oled border border-zinc-700 hover:border-emerald-500 text-emerald-300 font-bold text-xs flex items-center justify-center gap-1.5">
+                        <i data-lucide="repeat" class="w-3.5 h-3.5"></i>
+                        <span>Esporta Formato MangaBento</span>
+                    </button>
+                    <button onclick="resetToUserMangaBento()" class="py-2.5 px-3 rounded-xl bg-oled border border-zinc-800 hover:border-amber-500/60 text-zinc-300 font-semibold text-xs">
+                        Ripristina Libreria Iniziale
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ==================== BOTTOM NAVIGATION ==================== -->
+    <nav class="fixed bottom-0 left-0 right-0 z-40 bg-oled/95 backdrop-blur-xl border-t border-zinc-800/90 nav-safe">
+        <div class="max-w-xl mx-auto grid grid-cols-5 px-1 py-1.5">
+            <button onclick="switchTab('library')" id="nav-library" class="flex flex-col items-center justify-center py-1.5 rounded-2xl text-violet-400 transition">
+                <i data-lucide="library" class="w-5 h-5 mb-0.5"></i>
+                <span class="text-[10px] font-bold">Libreria</span>
+            </button>
+            <button onclick="switchTab('explore')" id="nav-explore" class="flex flex-col items-center justify-center py-1.5 rounded-2xl text-zinc-400 hover:text-zinc-200 transition">
+                <i data-lucide="compass" class="w-5 h-5 mb-0.5"></i>
+                <span class="text-[10px] font-semibold">Esplora</span>
+            </button>
+            <button onclick="switchTab('updates')" id="nav-updates" class="relative flex flex-col items-center justify-center py-1.5 rounded-2xl text-zinc-400 hover:text-zinc-200 transition">
+                <div class="relative">
+                    <i data-lucide="flame" class="w-5 h-5 mb-0.5"></i>
+                    <span id="navUpdatesBadge" class="absolute -top-1 -right-3 min-w-[15px] h-[15px] px-1 rounded-full bg-emerald-500 text-zinc-950 text-[9px] font-extrabold flex items-center justify-center">12</span>
+                </div>
+                <span class="text-[10px] font-semibold">Novità</span>
+            </button>
+            <button onclick="switchTab('sources')" id="nav-sources" class="flex flex-col items-center justify-center py-1.5 rounded-2xl text-zinc-400 hover:text-zinc-200 transition">
+                <i data-lucide="globe" class="w-5 h-5 mb-0.5"></i>
+                <span class="text-[10px] font-semibold">Fonti</span>
+            </button>
+            <button onclick="switchTab('backup')" id="nav-backup" class="flex flex-col items-center justify-center py-1.5 rounded-2xl text-zinc-400 hover:text-zinc-200 transition">
+                <i data-lucide="smartphone" class="w-5 h-5 mb-0.5"></i>
+                <span class="text-[10px] font-semibold">App/JSON</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ==================== MODALE SCHEDA MANGA UNIVERSALE ==================== -->
+    <div id="detailModal" class="fixed inset-0 z-50 hidden bg-oled/95 backdrop-blur-xl overflow-y-auto">
+        <div class="max-w-4xl mx-auto min-h-screen bg-oled border-x border-zinc-900 pb-28">
+            <!-- Top Bar Fissa -->
+            <div class="sticky top-0 z-20 bg-oled/95 backdrop-blur-xl border-b border-zinc-800/80 px-3.5 py-2.5 flex items-center gap-3">
+                <button onclick="closeDetailModal()" class="w-9 h-9 rounded-xl bg-surface border border-zinc-700 text-white flex items-center justify-center shrink-0 hover:bg-zinc-800">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                </button>
+                <h2 id="detStickyTitle" class="font-display font-bold text-sm sm:text-base text-white truncate flex-1">Scheda Manga</h2>
+                <button onclick="shareSingleMangaLink()" class="px-2.5 py-1 rounded-lg bg-violet-600/25 hover:bg-violet-600 border border-violet-500/40 text-violet-200 hover:text-white text-[10px] font-extrabold shrink-0 transition" title="Genera Link Magico per consigliare questa serie a un amico">
+                    📤 Consiglia
+                </button>
+                <span id="detSourceTag" class="px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px] font-extrabold shrink-0">Multi-Source</span>
+            </div>
+
+            <div class="px-3.5 sm:px-6 pt-4 space-y-4">
+                <!-- Copertina + Info -->
+                <div class="flex gap-3.5 items-start">
+                    <img id="detCoverImg" src="" alt="" referrerpolicy="no-referrer" class="w-24 sm:w-32 aspect-[2/3] object-cover rounded-2xl shadow-2xl border border-zinc-800 bg-surface shrink-0">
+                    <div class="flex-1 min-w-0 space-y-2">
+                        <h3 id="detTitleText" class="font-display font-extrabold text-lg sm:text-2xl text-white leading-tight">Titolo</h3>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span id="detProgressTag" class="px-2.5 py-1 rounded-lg bg-violet-500/20 text-violet-300 border border-violet-500/30 text-xs font-extrabold">Segno: Cap. 0</span>
+                            <span id="detEngineStatusPill" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-xs font-extrabold">Ricerca capitoli...</span>
+                        </div>
+                        <p id="detSubInfo" class="text-[11px] text-zinc-400 leading-relaxed"></p>
+                    </div>
+                </div>
+
+                <!-- Pulsante Principale Riprendi / Inizia + Stato Libreria -->
+                <div class="flex flex-col sm:flex-row gap-2.5">
+                    <button id="detPrimaryReadBtn" onclick="startOrResumeManga()" class="flex-1 py-3.5 px-4 rounded-2xl bg-gradient-to-r from-violet-600 to-emerald-500 hover:from-violet-500 hover:to-emerald-400 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-violet-600/20 transition">
+                        <i data-lucide="play" class="w-4 h-4 fill-current shrink-0"></i>
+                        <span id="detPrimaryReadBtnText" class="truncate">Inizia / Riprendi Lettura</span>
+                    </button>
+
+                    <select id="detStatusSelect" onchange="changeDetailLibStatus(this.value)" class="bg-surface border border-zinc-700 rounded-2xl px-3.5 py-3 text-xs font-bold text-white outline-none">
+                        <option value="none">+ Aggiungi in Libreria</option>
+                        <option value="reading">📖 In Lettura</option>
+                        <option value="plan">📌 Da Leggere</option>
+                        <option value="completed">✅ Completato / In Pari</option>
+                    </select>
+                </div>
+
+                <!-- Barra Tag / Categorie Personalizzate per questo Manga -->
+                <div class="bg-surface/80 border border-zinc-800/90 rounded-2xl px-3 py-2.5 flex flex-wrap items-center gap-1.5">
+                    <span class="text-[11px] font-bold text-zinc-400 mr-1">🏷️ Tag:</span>
+                    <div id="detTagsList" class="flex flex-wrap items-center gap-1.5"></div>
+                    <div class="flex items-center gap-1 ml-auto">
+                        <input id="detNewTagInput" type="text" placeholder="+ Nuovo tag..." onkeydown="if(event.key==='Enter') addCustomTagToActiveManga()" class="w-28 bg-oled border border-zinc-800 focus:border-violet-500 rounded-lg px-2 py-1 text-[11px] text-white outline-none">
+                        <button onclick="addCustomTagToActiveManga()" class="px-2 py-1 rounded-lg bg-violet-600/30 hover:bg-violet-600 text-violet-200 hover:text-white text-[11px] font-bold transition">+</button>
+                    </div>
+                </div>
+
+                <!-- BLOCCO NOTE PERSONALI, TEORIE, PERSONAGGI & PROFILO SERIE SU MISURA (v11) -->
+                <div class="bg-surface/85 border border-zinc-800 rounded-2xl p-3 space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <button onclick="toggleDetailNotesBox()" class="text-xs font-extrabold text-violet-300 hover:text-white flex items-center gap-1.5">
+                            <span>📝 Appunti, Teorie & Personaggi di questa Serie</span>
+                            <span id="detNotesIndicator" class="px-1.5 py-0.5 rounded bg-oled border border-zinc-700 text-[10px] text-zinc-400">Apri</span>
+                        </button>
+                        <span id="detSeriesProfileBadge" class="text-[10px] font-mono text-emerald-400">⚙️ Profilo Serie: Automatico</span>
+                    </div>
+                    <div id="detNotesCollapsible" class="hidden space-y-2 pt-1">
+                        <textarea id="detSeriesNotesInput" rows="3" oninput="saveActiveMangaNotes(this.value)" placeholder="Scrivi qui appunti sulla trama, nomi dei personaggi secondari, teorie o capitoli epici da ricordare..." class="w-full bg-oled border border-zinc-800 focus:border-violet-500 rounded-xl p-2.5 text-xs text-white placeholder-zinc-500 outline-none"></textarea>
+                    </div>
+                </div>
+
+                <!-- MAPPA SAGHE / ARCHI NARRATIVI (STORY ARC TRACKER) & RICERCA CAPITOLO DA SCENA/RICORDO (v12) -->
+                <div class="bg-gradient-to-r from-violet-950/35 via-surface to-indigo-950/30 border border-violet-500/35 rounded-2xl p-3 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <button onclick="toggleStoryArcMapPanel()" class="text-xs font-extrabold text-emerald-300 hover:text-white flex items-center gap-1.5">
+                            <span>🗺️ Mappa Saghe & Archi Narrativi</span>
+                            <span id="detCurrentArcBadge" class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-200 text-[10px] font-bold">Mostra Saghe</span>
+                        </button>
+                        <button onclick="document.getElementById('detSceneFinderBox').classList.toggle('hidden')" class="px-2.5 py-1 rounded-xl bg-oled border border-sky-500/40 hover:border-sky-400 text-sky-300 text-[11px] font-extrabold transition">
+                            🔎 Trova Cap. da Scena / Citazione
+                        </button>
+                    </div>
+
+                    <!-- Striscia Saghe Interattiva -->
+                    <div id="detStoryArcsStrip" class="hidden flex gap-2 overflow-x-auto no-scrollbar pt-1 pb-0.5"></div>
+
+                    <!-- Ricerca Capitolo dal Ricordo / Scena Famosa -->
+                    <div id="detSceneFinderBox" class="hidden pt-2 border-t border-zinc-800/80 space-y-2">
+                        <div class="flex gap-1.5">
+                            <input id="detSceneQueryInput" type="text" onkeydown="if(event.key==='Enter') searchChapterBySceneMemory()" placeholder="Descrivi la scena o citazione (es. 'Gear 5', 'Zoro vs King', 'Sukuna Shibuya')..." class="flex-1 bg-oled border border-zinc-800 focus:border-sky-400 rounded-xl px-3 py-1.5 text-xs text-white outline-none">
+                            <button onclick="searchChapterBySceneMemory()" class="px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 font-extrabold text-xs shrink-0">
+                                Trova ⚡
+                            </button>
+                        </div>
+                        <div id="detSceneResultsList" class="space-y-1.5 max-h-44 overflow-y-auto"></div>
+                    </div>
+                </div>
+
+                <!-- SCARICATORE VOLUMI / PACK CAPITOLI OFFLINE & ESPORTATORE .CBZ (v9) -->
+                <div class="bg-gradient-to-r from-emerald-950/45 via-surface to-violet-950/35 border border-emerald-500/35 rounded-2xl p-3 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-1.5">
+                            <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-extrabold uppercase">Offline & Volumi .CBZ</span>
+                            <span class="text-xs font-bold text-white">Scarica Pack Capitoli o Volume Intero</span>
+                        </div>
+                        <button onclick="downloadNextUnreadPackOffline(5)" class="px-2.5 py-1 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-[11px] font-extrabold transition shadow">
+                            ⚡ Scarica Prossimi 5 Cap. Offline
+                        </button>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="flex items-center gap-1.5 bg-oled border border-zinc-800 rounded-xl px-2.5 py-1.5 text-xs">
+                            <span class="text-zinc-400 font-semibold">Da Cap.</span>
+                            <input id="volStartInput" type="number" step="any" min="0" value="1" class="w-16 bg-transparent text-center font-mono font-bold text-white outline-none border-b border-zinc-700 focus:border-emerald-400">
+                            <span class="text-zinc-400 font-semibold">a</span>
+                            <input id="volEndInput" type="number" step="any" min="1" value="10" class="w-16 bg-transparent text-center font-mono font-bold text-white outline-none border-b border-zinc-700 focus:border-emerald-400">
+                        </div>
+
+                        <button onclick="startVolumeBatchAction('offline')" id="btnBatchOffline" class="flex-1 min-w-[130px] py-2 px-3 rounded-xl bg-surface border border-emerald-500/50 hover:bg-emerald-500/15 text-emerald-300 font-extrabold text-xs transition flex items-center justify-center gap-1.5">
+                            <span>📥 Salva Offline</span>
+                        </button>
+
+                        <button onclick="startVolumeBatchAction('cbz')" id="btnBatchCbz" class="flex-1 min-w-[130px] py-2 px-3 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-extrabold text-xs transition flex items-center justify-center gap-1.5 shadow">
+                            <span>📦 Volume .CBZ</span>
+                        </button>
+
+                        <button onclick="startVolumeBatchAction('pdf')" id="btnBatchPdf" class="flex-1 min-w-[130px] py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold text-xs transition flex items-center justify-center gap-1.5 shadow">
+                            <span>📄 Volume .PDF (Kindle)</span>
+                        </button>
+                    </div>
+
+                    <!-- Barra Progresso Download Volume / Generazione .CBZ -->
+                    <div id="volBatchProgressBox" class="hidden bg-oled border border-zinc-800 rounded-xl p-2.5 space-y-1.5">
+                        <div class="flex items-center justify-between gap-2 text-[11px]">
+                            <span id="volBatchStatusText" class="text-emerald-300 font-bold truncate">Preparazione volume...</span>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <span id="volBatchPctText" class="font-mono text-zinc-400">0%</span>
+                                <button onclick="cancelVolumeBatchAction()" class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 font-bold text-[10px]">Stop</button>
+                            </div>
+                        </div>
+                        <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                            <div id="volBatchBar" class="h-full bg-gradient-to-r from-emerald-400 to-violet-500 transition-all duration-200" style="width: 5%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Controlli Aggregatore Universale 5 Motori + Link Diretto Capitolo -->
+                <div class="bg-surface border border-zinc-800 rounded-2xl p-3 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                            <button onclick="setDetailLangFilter('all')" id="detLf-all" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-violet-600 text-white">Tutte ITA+ENG</button>
+                            <button onclick="setDetailLangFilter('it')" id="detLf-it" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-oled border border-zinc-800 text-zinc-300">🇮🇹 Solo ITA</button>
+                            <button onclick="setDetailLangFilter('en')" id="detLf-en" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-oled border border-zinc-800 text-zinc-300">🇬🇧 Solo ENG</button>
+                            <button onclick="setDetailLangFilter('offline')" id="detLf-offline" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-oled border border-zinc-800 text-emerald-300">📥 Offline</button>
+                            <button onclick="toggleChapterSortDir()" id="detSortDirBtn" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-oled border border-zinc-800 text-zinc-300">↓ Recenti</button>
+                        </div>
+
+                        <div class="flex items-center gap-1.5 w-full sm:w-auto">
+                            <input id="detChapterFilter" oninput="renderDetailChaptersList()" type="text" placeholder="Vai al cap. (es. 1 o 1200)..." class="flex-1 sm:w-44 bg-oled border border-zinc-800 focus:border-violet-500 rounded-xl px-3 py-1.5 text-xs text-white outline-none">
+                            <button onclick="refreshDetailScrapers()" class="p-2 rounded-xl bg-oled border border-zinc-800 hover:border-emerald-500 text-emerald-400 shrink-0" title="Aggiorna sorgenti">
+                                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Barra Stato live di TUTTI i Motori Estrattori Indipendenti (v11) -->
+                    <div class="flex flex-wrap items-center gap-1.5 text-[10px]">
+                        <span id="engPill-md" class="px-2 py-0.5 rounded bg-oled border border-zinc-800 text-zinc-400 font-semibold">⏳ MangaDex (IT/EN)</span>
+                        <span id="engPill-mw" class="px-2 py-0.5 rounded bg-oled border border-zinc-800 text-zinc-400 font-semibold">⏳ MangaWorld (.me)</span>
+                        <span id="engPill-mp" class="px-2 py-0.5 rounded bg-oled border border-zinc-800 text-zinc-400 font-semibold">⏳ MangaPill HD</span>
+                        <span id="engPill-wc" class="px-2 py-0.5 rounded bg-oled border border-zinc-800 text-zinc-400 font-semibold">⏳ WeebCentral/Nato</span>
+                        <span id="engPill-mk" class="px-2 py-0.5 rounded bg-oled border border-zinc-800 text-zinc-400 font-semibold">⏳ Katana/Buddy</span>
+                        <span id="engPill-bt" class="px-2 py-0.5 rounded bg-oled border border-zinc-800 text-zinc-400 font-semibold">⏳ Bato/NovelCool/Park</span>
+                        <span id="engPill-mh" class="px-2 py-0.5 rounded bg-oled border border-zinc-800 text-zinc-400 font-semibold">⏳ Manhwa & 18+ Hub</span>
+                    </div>
+
+                    <!-- Incolla Link Capitolo Diretto (/read/<hash>#p2 o WeebCentral/Nato) -->
+                    <div class="pt-2 border-t border-zinc-800/80 flex flex-col sm:flex-row gap-1.5">
+                        <input id="detDirectLinkInput" type="text" placeholder="🔗 Incolla link diretto capitolo (es. mangaworld.me/.../read/...#p2) per aprirlo subito..." onkeydown="if(event.key==='Enter') openDirectChapterUrlFromInput('detDirectLinkInput')" class="flex-1 bg-oled border border-zinc-800 focus:border-emerald-500 rounded-xl px-3 py-1.5 text-xs text-white placeholder-zinc-500 outline-none">
+                        <button onclick="openDirectChapterUrlFromInput('detDirectLinkInput')" class="px-3.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-extrabold text-xs shrink-0 transition">
+                            Apri Link & Impara Dominio ⚡
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Lista Capitoli Unificata -->
+                <div id="detChaptersContainer" class="space-y-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== LETTORE UNIVERSALE OLED v6.0 ==================== -->
+    <div id="readerOverlay" class="fixed inset-0 z-[150] hidden bg-black flex flex-col select-none">
+
+        <!-- TOP HUD COMPATTO (360px SAFE, ZERO OVERLAP) -->
+        <div id="readerTopHud" class="z-30 bg-zinc-950/95 backdrop-blur-md border-b border-zinc-800/90 pt-safe-header shrink-0">
+            <!-- Riga 1: Chiudi + Titolo + Switcher Fonte + Zoom -->
+            <div class="flex items-center gap-2 px-2.5 pt-2 pb-1.5">
+                <button onclick="closeReader()" class="w-9 h-9 rounded-xl bg-zinc-900 border border-zinc-700 text-white flex items-center justify-center shrink-0 hover:bg-zinc-800 active:scale-95 transition" title="Chiudi lettore">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+
+                <div class="flex-1 min-w-0">
+                    <h4 id="readerTitle" class="text-xs sm:text-sm font-extrabold text-white truncate">Manga</h4>
+                    <p id="readerLoadProgressText" class="text-[10px] font-semibold text-emerald-400 truncate">Caricamento tavole...</p>
+                </div>
+
+                <!-- Switcher Fonte Scan Diretto dentro il Lettore! -->
+                <button onclick="toggleReaderSourceMenu(event)" id="readerSourceBtn" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[10px] font-extrabold shrink-0 flex items-center gap-1 max-w-[148px]">
+                    <i data-lucide="zap" class="w-3 h-3 shrink-0"></i>
+                    <span id="readerProviderBadge" class="truncate">Fonte</span>
+                </button>
+
+                <button onclick="cycleReaderZoom()" id="readerZoomBtn" class="px-2.5 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] font-mono font-bold text-zinc-200 shrink-0">
+                    100%
+                </button>
+            </div>
+
+            <!-- Barra Strumenti Pro Scorrevole (Zero affollamento su mobile 360px, 10 strumenti in 1 tap!) -->
+            <div class="flex items-center gap-1.5 px-2.5 pb-1.5 overflow-x-auto no-scrollbar">
+                <button onclick="toggleOcrBalloonMode(event)" id="readerOcrTranslateBtn" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-sky-400 text-[11px] font-extrabold text-sky-300 shrink-0" title="Traduci Balloon singolo in Italiano">
+                    🈶 Balloon
+                </button>
+                <button onclick="autoTranslateCurrentFullPage(event)" id="readerFullPageTransBtn" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-sky-400 text-[11px] font-extrabold text-sky-200 shrink-0" title="Traduzione Automatica dell'Intera Tavola con Overlay sui Balloon">
+                    🌐 Pagina ITA
+                </button>
+                <button onclick="speakCurrentPageMultiVoice(event)" id="readerMultiVoiceBtn" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-amber-400 text-[11px] font-extrabold text-amber-200 shrink-0" title="Doppiaggio Vignette Multi-Voce (Narratore TTS AI-Lite)">
+                    🎭 Voce
+                </button>
+                <button onclick="toggleInfiniteBingeMode()" id="readerBingeBtn" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-emerald-400 text-[11px] font-extrabold text-emerald-300 shrink-0" title="Modalità Binge Maratona: attacca automaticamente il capitolo successivo sotto senza interruzioni">
+                    ♾️ Binge
+                </button>
+                <button onclick="openSourceComparatorModal(event)" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-violet-400 text-[11px] font-extrabold text-violet-200 shrink-0" title="Confronta Risoluzione e Nitidezza Tavole Side-by-Side tra più siti">
+                    ⚖️ Confronta
+                </button>
+                <button onclick="toggleGuidedPanelMode(event)" id="readerGuidedPanelBtn" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-violet-400 text-[11px] font-extrabold text-violet-300 shrink-0" title="Lettura Guidata Vignetta-per-Vignetta (Smart Panel Zoom)">
+                    🎬 Vignette
+                </button>
+                <button onclick="captureCurrentMomentBookmark(event)" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-amber-400 text-[11px] font-extrabold text-amber-300 shrink-0" title="Salva Vignetta Epica nella Galleria & Scarica Wallpaper">
+                    📸 Momento
+                </button>
+                <button onclick="toggleAutoStitchSpreads()" id="readerStitchBtn" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] font-bold text-zinc-300 shrink-0" title="Unificatore Automatico Doppia-Pagina Spezzata">
+                    🧩 Stitch
+                </button>
+                <button onclick="toggleSmartAutoCrop()" id="readerAutoCropBtn" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] font-bold text-zinc-300 shrink-0" title="Auto-Crop Bordi Bianchi">
+                    ✂️ Crop
+                </button>
+                <button onclick="toggleSepiaPaper()" id="readerPaperBtn" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] font-bold text-zinc-300 shrink-0" title="Filtro Carta Manga Giapponese Tankōbon">
+                    📜 Carta
+                </button>
+                <button onclick="toggleHdSharpen()" id="readerSharpenBtn" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] font-extrabold text-zinc-300 shrink-0" title="Nitidezza Hardware HD">
+                    ✨ HD
+                </button>
+                <button onclick="toggleOledComfort()" id="readerOledDimBtn" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] font-bold text-zinc-300 shrink-0" title="Filtro Comfort Notturno OLED">
+                    🌙 OLED
+                </button>
+                <button onclick="toggleUltraDataSaver()" id="readerDataSaverBtn" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] font-bold text-zinc-300 shrink-0" title="Risparmio Dati 70% + Anti-Burn-in OLED">
+                    🔋 Saver
+                </button>
+                <button onclick="exportOrSaveCurrentOpenChapter()" id="readerQuickSaveBtn" class="px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-emerald-400 text-[11px] font-bold text-emerald-300 shrink-0" title="Salva Offline + Scarica .CBZ">
+                    📥 .CBZ
+                </button>
+            </div>
+
+            <!-- Menu Popover Rapido per Cambiare Fonte / Lingua del Capitolo Corrente -->
+            <div id="readerSourcePopover" class="hidden mx-2.5 mb-2 p-2.5 rounded-2xl bg-surface border border-violet-500/50 shadow-2xl space-y-2" onclick="event.stopPropagation()">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-violet-300">⚡ Cambia Fonte Scan per questo Capitolo</span>
+                    <button onclick="document.getElementById('readerSourcePopover').classList.add('hidden')" class="text-[10px] text-zinc-400 hover:text-white">Chiudi</button>
+                </div>
+                <div id="readerSourceOptions" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <!-- Riga 2: Dropdown Capitolo + Auto-Scroll Mani Libere + Modalità Lettura (Webtoon / RTL / LTR / 2P) -->
+            <div class="flex items-center gap-1.5 px-2.5 pb-2">
+                <select id="readerChapterDropdown" onchange="onReaderDropdownChange(this.value)" onclick="event.stopPropagation()" class="flex-1 min-w-0 bg-zinc-900 border border-zinc-700 rounded-xl px-2 py-1.5 text-xs font-bold text-white outline-none truncate"></select>
+
+                <button id="readerAutoScrollBtn" onclick="cycleAutoScrollSpeed(event)" class="px-2.5 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] font-extrabold text-zinc-300 hover:text-white shrink-0 transition" title="Auto-Scroll Mani Libere per Webtoon">
+                    ▶ Scroll
+                </button>
+                <button id="readerTiltScrollBtn" onclick="toggleGyroTiltScroll(event)" class="px-2 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] font-extrabold text-zinc-300 hover:text-white shrink-0 transition" title="Controllo Inclinazione Giroscopio (inclina il telefono per scorrere)">
+                    📐 Tilt
+                </button>
+
+                <div class="flex items-center bg-zinc-900 border border-zinc-700 p-0.5 rounded-xl text-[11px] font-bold shrink-0">
+                    <button id="rMode-webtoon" onclick="setReaderMode('webtoon')" class="px-2 py-1 rounded-lg bg-violet-600 text-white transition">Webtoon</button>
+                    <button id="rMode-rtl" onclick="setReaderMode('rtl')" class="px-2 py-1 rounded-lg text-zinc-400 hover:text-white transition">RTL</button>
+                    <button id="rMode-ltr" onclick="setReaderMode('ltr')" class="px-2 py-1 rounded-lg text-zinc-400 hover:text-white transition">LTR</button>
+                    <button id="rMode-2p" onclick="setReaderMode('2p')" class="px-2 py-1 rounded-lg text-zinc-400 hover:text-white transition" title="Doppia Pagina Affiancata (Tablet/PC)">2P</button>
+                </div>
+            </div>
+
+            <div class="w-full h-0.5 bg-zinc-900 overflow-hidden">
+                <div id="readerLoadedBar" class="h-full bg-emerald-400 transition-all duration-300" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <!-- VIEWPORT CENTRALE DI LETTURA -->
+        <div id="readerViewport" class="flex-1 overflow-y-auto no-scrollbar bg-black" onclick="onReaderViewportClick(event)">
+
+            <!-- Stato Risoluzione Universale Live -->
+            <div id="readerLoadingBox" class="hidden py-16 px-5 text-center space-y-4 max-w-md mx-auto">
+                <div class="w-11 h-11 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin mx-auto"></div>
+                <div class="space-y-1">
+                    <p id="readerLoadingTitle" class="text-sm font-extrabold text-white">Ricerca tavole HD sui 5 motori...</p>
+                    <p class="text-xs text-emerald-400">MangaDex ➔ MangaWorld.me (?style=list) ➔ WeebCentral HD / Nato ➔ Katana / ComicK</p>
+                </div>
+                <div id="readerStepLog" class="bg-zinc-950 border border-zinc-800 rounded-2xl p-3 text-left text-[11px] font-mono text-zinc-300 space-y-1"></div>
+            </div>
+
+            <!-- Pannello Emergenza (Solo se un capitolo inedito non è su nessuno dei 5 motori) -->
+            <div id="readerFallbackPanel" class="hidden py-8 px-4 max-w-lg mx-auto space-y-4" onclick="event.stopPropagation()">
+                <div class="bg-surface border border-violet-500/40 rounded-3xl p-5 space-y-4 shadow-2xl">
+                    <div class="space-y-1.5">
+                        <span class="px-2.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 text-[10px] font-extrabold uppercase">✓ Segnalibro Aggiornato Automaticamente</span>
+                        <h4 id="fallbackHeading" class="font-display font-extrabold text-base sm:text-lg text-white">Capitolo Protetto / Simulpub Esterno</h4>
+                        <p class="text-xs text-zinc-300 leading-relaxed">
+                            I 5 estrattori hanno verificato il capitolo. Se hai il link diretto del capitolo (es. <code>mangaworld.me/.../read/...#p2</code> o <code>weebcentral.com/chapters/...</code>), incollalo qui sotto per aprirlo subito nel lettore e far memorizzare il dominio all'app:
+                        </p>
+                    </div>
+
+                    <!-- Box Incolla Link Diretto nel Pannello di Emergenza -->
+                    <div class="bg-oled border border-emerald-500/40 rounded-2xl p-2.5 flex flex-col sm:flex-row gap-2">
+                        <input id="fallbackDirectLinkInput" type="text" placeholder="Incolla qui il link del capitolo (/read/<hash> o WeebCentral)..." onkeydown="if(event.key==='Enter') openDirectChapterUrlFromInput('fallbackDirectLinkInput')" class="flex-1 bg-transparent px-2 py-1.5 text-xs text-white placeholder-zinc-500 outline-none">
+                        <button onclick="openDirectChapterUrlFromInput('fallbackDirectLinkInput')" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs shrink-0">
+                            Apri Subito ⚡
+                        </button>
+                    </div>
+
+                    <div id="fallbackMirrorButtons" class="grid grid-cols-1 gap-2"></div>
+                    <div class="pt-2 border-t border-zinc-800 flex gap-2">
+                        <button onclick="retryForceAllEnginesCurrentChapter()" class="py-2.5 px-3.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-emerald-300">
+                            ↻ Riprova Estrattori
+                        </button>
+                        <button onclick="stepChapter(1, event)" class="flex-1 py-2.5 px-4 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-extrabold text-xs">
+                            Segna Letto & Prossimo Capitolo ➔
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STREAM TAVOLE REALI WEBTOON CONTINUO -->
+            <div id="readerWebtoonStream" class="mx-auto flex flex-col items-center transition-all duration-150" style="width: 100%; max-width: 840px;"></div>
+
+            <!-- MODALITÀ PAGINA SINGOLA RTL / LTR & DOPPIA PAGINA 2P -->
+            <div id="readerPagedStream" class="hidden w-full min-h-[78vh] flex items-center justify-center gap-1 px-1 py-2">
+                <div id="readerSingleWrap" class="relative inline-flex items-center justify-center">
+                    <img id="readerSingleImg" src="" alt="Tavola Scan" crossorigin="anonymous" referrerpolicy="no-referrer" class="max-h-[85vh] max-w-full object-contain transition-transform duration-200">
+                </div>
+                <img id="readerSecondImg" src="" alt="Tavola Scan 2" crossorigin="anonymous" referrerpolicy="no-referrer" class="hidden max-h-[85vh] max-w-[49.5%] object-contain transition-transform duration-200">
+            </div>
+        </div>
+
+        <!-- OVERLAY SELEZIONE BALLOON OCR & CARD TRADUZIONE LIVE IN ITALIANO (v10) -->
+        <div id="ocrSelectionHintBar" class="hidden fixed top-24 left-1/2 -translate-x-1/2 z-[170] bg-sky-500 text-zinc-950 px-4 py-1.5 rounded-full text-xs font-extrabold shadow-xl pointer-events-none">
+            🈶 Trascina un rettangolo sul Balloon da tradurre in Italiano
+        </div>
+        <div id="ocrLassoRect" class="hidden fixed z-[175] border-2 border-sky-400 bg-sky-400/20 rounded-lg pointer-events-none shadow-lg"></div>
+
+        <div id="ocrResultCard" class="hidden fixed bottom-16 left-1/2 -translate-x-1/2 z-[180] w-[94%] max-w-md bg-zinc-950/95 backdrop-blur-xl border border-sky-500/50 rounded-2xl p-4 shadow-2xl space-y-2.5" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between gap-2">
+                <span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[10px] font-extrabold uppercase">🈶 Traduttore Balloon OCR ➔ Italiano</span>
+                <div class="flex items-center gap-1.5">
+                    <button onclick="speakLastTranslatedBalloon()" class="px-2 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-zinc-950 text-[10px] font-extrabold transition">🎭 Ascolta</button>
+                    <button onclick="toggleOcrBalloonMode()" class="px-2 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-[10px] font-bold text-sky-300">Nuova Area</button>
+                    <button onclick="document.getElementById('ocrResultCard').classList.add('hidden')" class="px-2 py-0.5 rounded bg-zinc-800 text-zinc-400 hover:text-white text-xs">✕</button>
+                </div>
+            </div>
+            <p id="ocrTranslatedText" class="text-sm font-bold text-white leading-relaxed">Lettura balloon in corso...</p>
+            <details class="text-[11px] text-zinc-400">
+                <summary class="cursor-pointer hover:text-zinc-200 font-semibold">Mostra testo originale rilevato</summary>
+                <p id="ocrOriginalText" class="mt-1 font-mono text-zinc-300 bg-oled p-2 rounded-lg"></p>
+            </details>
+        </div>
+
+        <!-- BOTTOM BAR DEL LETTORE -->
+        <div id="readerBottomHud" class="z-30 bg-zinc-950/95 backdrop-blur-md border-t border-zinc-800/90 px-3.5 py-2.5 nav-safe shrink-0">
+            <div class="max-w-xl mx-auto flex items-center gap-3">
+                <button onclick="stepChapter(-1, event)" class="p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-200 hover:text-white shrink-0" title="Capitolo precedente">
+                    <i data-lucide="skip-back" class="w-4 h-4"></i>
+                </button>
+                <input id="readerPageSlider" type="range" min="1" max="1" value="1" oninput="onReaderPageSlide(this.value)" onclick="event.stopPropagation()" class="flex-1 h-1.5 cursor-pointer">
+                <span id="readerPageCounter" class="text-xs font-mono font-bold text-zinc-200 min-w-[58px] text-right shrink-0">1 / 1</span>
+                <button onclick="stepChapter(1, event)" class="p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-200 hover:text-white shrink-0" title="Capitolo successivo">
+                    <i data-lucide="skip-forward" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE PASSAPORTO PROFILO CONDIVISIBILE, TEMI, SFIDE & P2P SYNC (v12) ==================== -->
+    <div id="profilePassportModal" class="fixed inset-0 z-[190] hidden bg-black/85 backdrop-blur-xl overflow-y-auto p-3 sm:p-6" onclick="if(event.target===this) closeProfilePassportModal()">
+        <div class="max-w-2xl mx-auto bg-surface border border-violet-500/40 rounded-3xl p-4 sm:p-6 space-y-5 shadow-2xl my-4">
+            <div class="flex items-center justify-between gap-2 border-b border-zinc-800 pb-3">
+                <div class="flex items-center gap-2.5">
+                    <span class="text-2xl" id="profModalBigAvatar">🥷</span>
+                    <div>
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">Account Locale & Social Card • Zero Server</span>
+                        <h3 class="font-display font-extrabold text-lg text-white">Passaporto Lettore KomaFlow v12</h3>
+                    </div>
+                </div>
+                <button onclick="closeProfilePassportModal()" class="w-8 h-8 rounded-xl bg-oled border border-zinc-700 text-zinc-300 hover:text-white">✕</button>
+            </div>
+
+            <!-- Identità Base: @Nickname, Avatar & Bio -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-oled/90 border border-zinc-800 rounded-2xl p-3.5">
+                <div>
+                    <label class="text-[10px] font-bold uppercase text-zinc-400">Nickname (@)</label>
+                    <input id="profNickInput" type="text" maxlength="24" oninput="saveUserProfileFields()" placeholder="@TuoNome" class="mt-1 w-full bg-surface border border-zinc-700 focus:border-violet-500 rounded-xl px-3 py-1.5 text-xs font-bold text-white outline-none">
+                </div>
+                <div>
+                    <label class="text-[10px] font-bold uppercase text-zinc-400">Avatar Rapido</label>
+                    <div class="mt-1 flex items-center gap-1 overflow-x-auto no-scrollbar">
+                        <button onclick="setProfileAvatar('🥷')" class="px-2 py-1 rounded-lg bg-surface border border-zinc-700 text-sm">🥷</button>
+                        <button onclick="setProfileAvatar('🏴‍☠️')" class="px-2 py-1 rounded-lg bg-surface border border-zinc-700 text-sm">🏴‍☠️</button>
+                        <button onclick="setProfileAvatar('⚔️')" class="px-2 py-1 rounded-lg bg-surface border border-zinc-700 text-sm">⚔️</button>
+                        <button onclick="setProfileAvatar('🐉')" class="px-2 py-1 rounded-lg bg-surface border border-zinc-700 text-sm">🐉</button>
+                        <button onclick="setProfileAvatar('👁️')" class="px-2 py-1 rounded-lg bg-surface border border-zinc-700 text-sm">👁️</button>
+                        <button onclick="setProfileAvatar('👑')" class="px-2 py-1 rounded-lg bg-surface border border-zinc-700 text-sm">👑</button>
+                    </div>
+                </div>
+                <div>
+                    <label class="text-[10px] font-bold uppercase text-zinc-400">Motto / Bio Breve</label>
+                    <input id="profBioInput" type="text" maxlength="60" oninput="saveUserProfileFields()" placeholder="Collezionista Shonen & Manhwa" class="mt-1 w-full bg-surface border border-zinc-700 focus:border-violet-500 rounded-xl px-3 py-1.5 text-xs text-white outline-none">
+                </div>
+            </div>
+
+            <!-- Sfida di Lettura Mensile & Medaglie Sbloccate -->
+            <div class="bg-gradient-to-r from-violet-950/50 via-oled to-emerald-950/40 border border-violet-500/35 rounded-2xl p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <span class="text-[10px] font-extrabold uppercase text-amber-300">🏆 Sfida di Lettura del Mese</span>
+                        <p id="profChallengeLabel" class="text-xs font-bold text-white mt-0.5">0 / 30 capitoli letti questo mese</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 text-xs">
+                        <span class="text-zinc-400 text-[11px]">Obiettivo:</span>
+                        <select id="profMonthlyGoalSelect" onchange="updateMonthlyGoalTarget(this.value)" class="bg-surface border border-zinc-700 rounded-lg px-2 py-1 text-xs font-bold text-emerald-300 outline-none">
+                            <option value="15">15 cap</option>
+                            <option value="30">30 cap</option>
+                            <option value="50">50 cap</option>
+                            <option value="100">100 cap</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="w-full h-2 bg-zinc-800 rounded-full overflow-hidden">
+                    <div id="profChallengeBar" class="h-full bg-gradient-to-r from-amber-400 via-violet-500 to-emerald-400 transition-all duration-300" style="width: 10%"></div>
+                </div>
+                <div id="profUnlockedBadgesRow" class="flex flex-wrap gap-1.5 pt-1"></div>
+            </div>
+
+            <!-- Temi Cromatici & Modalità E-Ink (Kindle / Boox / Sole Diretto) -->
+            <div class="bg-oled border border-zinc-800 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div class="space-y-0.5">
+                    <p class="text-xs font-extrabold text-white">🎨 Tema Accento & Modalità E-Ink</p>
+                    <p class="text-[11px] text-zinc-400">Personalizza i colori o attiva l'alto contrasto E-Ink per eReader/sole</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button onclick="setAppThemeAccent('violet')" class="px-2.5 py-1 rounded-xl bg-violet-600 text-white text-[11px] font-extrabold">💜 Viola</button>
+                    <button onclick="setAppThemeAccent('emerald')" class="px-2.5 py-1 rounded-xl bg-emerald-600 text-white text-[11px] font-extrabold">💚 Smeraldo</button>
+                    <button onclick="setAppThemeAccent('crimson')" class="px-2.5 py-1 rounded-xl bg-rose-600 text-white text-[11px] font-extrabold">❤️ Cremisi</button>
+                    <button onclick="setAppThemeAccent('gold')" class="px-2.5 py-1 rounded-xl bg-amber-600 text-zinc-950 text-[11px] font-extrabold">💛 Oro</button>
+                    <button onclick="toggleEinkHighContrastMode()" id="btnToggleEink" class="px-2.5 py-1 rounded-xl bg-surface border border-zinc-700 text-zinc-200 text-[11px] font-extrabold">📰 E-Ink OFF</button>
+                </div>
+            </div>
+
+            <!-- Azioni Social: Scarica Card PNG Instagram/Telegram & Condividi Link Profilo -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button onclick="exportReaderPassportCardPng()" class="py-3 px-4 rounded-2xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-lg">
+                    <span>🖼️ Scarica Card Profilo PNG (Social)</span>
+                </button>
+                <button onclick="shareProfilePassportLink()" class="py-3 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs flex items-center justify-center gap-2 shadow-lg">
+                    <span>📤 Copia Link Profilo & Top Serie</span>
+                </button>
+            </div>
+
+            <!-- Cloud Relay Code (1-Tap) & Sync P2P Diretto Wi-Fi WebRTC -->
+            <div class="border-t border-zinc-800 pt-4 space-y-3">
+                <div class="flex items-center justify-between flex-wrap gap-2">
+                    <h4 class="text-xs font-extrabold uppercase tracking-wider text-sky-300">📡 Codice Cloud Rapido & P2P Diretto (PC ⇄ Telefono)</h4>
+                    <button onclick="toggleWebRtcP2pBox()" class="text-[11px] font-bold text-violet-300 hover:underline">⚡ Apri P2P WebRTC Serverless</button>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <button onclick="createQuickCloudSyncCode()" class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 font-extrabold text-xs shrink-0">
+                        ☁️ Genera Codice Cloud
+                    </button>
+                    <input id="cloudRelayCodeInput" type="text" placeholder="Codice Cloud (es. KF-...) per collegare un altro dispositivo" class="flex-1 bg-oled border border-zinc-800 focus:border-sky-400 rounded-xl px-3 py-2 text-xs font-mono text-sky-300 outline-none">
+                    <button onclick="pullFromQuickCloudSyncCode()" class="px-3.5 py-2 rounded-xl bg-surface border border-sky-500/40 hover:bg-sky-500/20 text-sky-300 font-extrabold text-xs shrink-0">
+                        📥 Carica Codice
+                    </button>
+                </div>
+
+                <!-- Box WebRTC P2P Serverless Diretto -->
+                <div id="webrtcP2pBox" class="hidden bg-oled border border-violet-500/35 rounded-2xl p-3 space-y-2.5 text-xs">
+                    <p class="text-[11px] text-zinc-300 leading-relaxed">
+                        <strong>Sync P2P Diretto (Zero Server):</strong> Premi <em>1. Crea Offerta</em> sul Dispositivo A, incolla il pacchetto sul Dispositivo B (che genera la Risposta), e incolla la Risposta su A per trasferire direttamente libreria, note e momenti via rete locale!
+                    </p>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="startWebRtcHostOffer()" class="px-3 py-1.5 rounded-xl bg-violet-600 text-white font-bold text-[11px]">1. Crea Offerta (Host)</button>
+                        <button onclick="acceptWebRtcOfferAndCreateAnswer()" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-zinc-950 font-extrabold text-[11px]">2. Ricevi Offerta & Rispondi</button>
+                        <button onclick="completeWebRtcHostConnection()" class="px-3 py-1.5 rounded-xl bg-amber-500 text-zinc-950 font-extrabold text-[11px]">3. Conferma Risposta</button>
+                    </div>
+                    <textarea id="webrtcSignalTextarea" rows="2" placeholder="Incolla o copia qui il token di connessione P2P..." class="w-full bg-surface border border-zinc-800 rounded-xl p-2 text-[10px] font-mono text-emerald-300 outline-none"></textarea>
+                    <p id="webrtcStatusText" class="text-[10px] font-mono text-zinc-400">Stato P2P: In attesa</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE IMPORTAZIONE LISTA / PROFILO CONDIVISO DA UN AMICO (#kfshare=) ==================== -->
+    <div id="sharedImportModal" class="fixed inset-0 z-[200] hidden bg-black/85 backdrop-blur-xl overflow-y-auto p-3 sm:p-6" onclick="if(event.target===this) document.getElementById('sharedImportModal').classList.add('hidden')">
+        <div class="max-w-lg mx-auto bg-surface border border-emerald-500/50 rounded-3xl p-5 space-y-4 shadow-2xl my-8">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <span id="sharedSenderAvatar" class="text-2xl">🥷</span>
+                    <div>
+                        <span class="text-[10px] font-extrabold uppercase text-emerald-400">Lista Condivisa KomaFlow</span>
+                        <h3 id="sharedSenderHeading" class="font-display font-extrabold text-base sm:text-lg text-white">Consigliati da @Amico</h3>
+                    </div>
+                </div>
+                <button onclick="document.getElementById('sharedImportModal').classList.add('hidden')" class="w-8 h-8 rounded-xl bg-oled border border-zinc-700 text-zinc-400 hover:text-white">✕</button>
+            </div>
+            <p id="sharedSenderBio" class="text-xs text-zinc-300 italic"></p>
+            <div id="sharedItemsListContainer" class="max-h-64 overflow-y-auto space-y-2 pr-1"></div>
+            <div class="flex gap-2 pt-2 border-t border-zinc-800">
+                <button onclick="importAllSharedItemsToPlan()" class="flex-1 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs shadow">
+                    📥 Aggiungi Tutti a "Da Leggere" (Senza Sovrascrivere i Tuoi)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE COMPARATORE QUALITÀ SCAN SIDE-BY-SIDE (v12) ==================== -->
+    <div id="sourceComparatorModal" class="fixed inset-0 z-[195] hidden bg-black/92 backdrop-blur-xl overflow-y-auto p-3 sm:p-5" onclick="if(event.target===this) document.getElementById('sourceComparatorModal').classList.add('hidden')">
+        <div class="max-w-5xl mx-auto bg-surface border border-violet-500/40 rounded-3xl p-4 sm:p-5 space-y-4 shadow-2xl my-4">
+            <div class="flex items-center justify-between gap-2 border-b border-zinc-800 pb-3">
+                <div>
+                    <span class="text-[10px] font-extrabold uppercase text-violet-300">⚖️ Confronto Risoluzione & Nitidezza Reale</span>
+                    <h3 id="compModalTitle" class="font-display font-extrabold text-base sm:text-lg text-white">Comparatore Fonti Scan</h3>
+                </div>
+                <button onclick="document.getElementById('sourceComparatorModal').classList.add('hidden')" class="w-8 h-8 rounded-xl bg-oled border border-zinc-700 text-zinc-300 hover:text-white">✕</button>
+            </div>
+            <div id="compCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+        </div>
+    </div>
+
+    <!-- STATO INCORPORATO PER APP STANDALONE / PWA -->
+    <script id="bakedAppState" type="application/json">null</script>
+
+    <!-- ==================== MOTORE UNIVERSALE KOMAFLOW v6.0 ==================== -->
+        <!-- MODULI KOMAFLOW v12.4 (Caricamento Parallelo Deferito Ordinato & Crash-Proof) -->
+    <script defer src="./js/data.js?v=12.4"></script>
+    <script defer src="./js/core.js?v=12.4"></script>
+    <script defer src="./js/engines.js?v=12.4"></script>
+    <script defer src="./js/reader.js?v=12.4"></script>
+    <script defer src="./js/pro-features.js?v=12.4"></script>
+</body>
+</html>
