@@ -44,7 +44,7 @@ async function resolveMangaDexUuid(mangaObj) {
     return null;
 }
 
-// ---------------- ENGINE A: MANGADEX v5 (FEED DEDICATO ITA + /aggregate COMPLETO IT/EN CON FALLBACK OTHERS) ----------------
+// ---------------- ENGINE A: MANGADEX v5 (FEED DEDICATO ITA + /aggregate COMPLETO IT/EN) ----------------
 async function runEngineAMangaDex(mangaObj) {
     if (state.disabledSources['mangadex']) return [];
     const uuid = await resolveMangaDexUuid(mangaObj);
@@ -52,19 +52,18 @@ async function runEngineAMangaDex(mangaObj) {
 
     const itFeed = `https://api.mangadex.org/manga/${uuid}/feed?limit=100&translatedLanguage[]=it&includeEmptyPages=0&includeExternalUrl=0&${ALL_MD_RATINGS}`;
     const baseFeed = `https://api.mangadex.org/manga/${uuid}/feed?limit=100&translatedLanguage[]=it&translatedLanguage[]=en&includeEmptyPages=0&includeExternalUrl=0&${ALL_MD_RATINGS}`;
-    const [pIt0, pItAsc, p0, p1, aggIt, aggEn] = await Promise.allSettled([
-        fetchJsonUniversal(`${itFeed}&offset=0&order[chapter]=desc`, 6500),
-        fetchJsonUniversal(`${itFeed}&offset=0&order[chapter]=asc`, 6500),
-        fetchJsonUniversal(`${baseFeed}&offset=0&order[chapter]=desc`, 6500),
-        fetchJsonUniversal(`${baseFeed}&offset=100&order[chapter]=desc`, 6500),
-        fetchJsonUniversal(`https://api.mangadex.org/manga/${uuid}/aggregate?translatedLanguage[]=it`, 6000),
-        fetchJsonUniversal(`https://api.mangadex.org/manga/${uuid}/aggregate?translatedLanguage[]=en`, 6000)
+    const [pIt0, p0, p1, aggIt, aggEn] = await Promise.allSettled([
+        fetchJsonUniversal(`${itFeed}&offset=0&order[chapter]=desc`, 5200),
+        fetchJsonUniversal(`${baseFeed}&offset=0&order[chapter]=desc`, 5200),
+        fetchJsonUniversal(`${baseFeed}&offset=100&order[chapter]=desc`, 5200),
+        fetchJsonUniversal(`https://api.mangadex.org/manga/${uuid}/aggregate?translatedLanguage[]=it`, 5000),
+        fetchJsonUniversal(`https://api.mangadex.org/manga/${uuid}/aggregate?translatedLanguage[]=en`, 5000)
     ]);
 
     const seenIds = new Set();
     const out = [];
 
-    [pIt0, pItAsc, p0, p1].forEach(res => {
+    [pIt0, p0, p1].forEach(res => {
         if (res.status !== 'fulfilled') return;
         (res.value?.data || []).forEach(ch => {
             const a = ch?.attributes || {};
@@ -137,7 +136,7 @@ async function queryMangaDexExactChapter(mangaObj, chapNum) {
     }));
 }
 
-// ---------------- ENGINE B: MANGAWORLD ITA (.mx/.ac) & MANGAWORLDADULT (.org/.me/.nz) v12.8.3 ----------------
+// ---------------- ENGINE B: MANGAWORLD ITA (.me) & MANGAWORLDADULT (.org) v12.9 TURBO ----------------
 function cleanMwChapterReadUrl(rawUrl, fallbackHost) {
     if (!rawUrl) return '';
     let u = String(rawUrl).trim().replace(/^['"(]+|['")]+$/g, '');
@@ -153,15 +152,30 @@ function cleanMwChapterReadUrl(rawUrl, fallbackHost) {
 
 async function resolveMangaWorldPageUrl(mangaObj, forceLiveSearch = false) {
     const cache = getCachedSlugObj(mangaObj);
-    const isAdult = Boolean(mangaObj.is18 || mangaObj.source === 'MangaWorldAdult');
-    const defaultHost = isAdult ? 'https://www.mangaworldadult.org' : (state.activeDomain || 'https://www.mangaworld.mx');
+
+    // 0. Dizionario istantaneo verificato 0ms per titoli MangaWorldAdult (inclusi titoli troncati come "Hypnotist Security Guar")
+    const verifiedAdultSlug = typeof lookupVerifiedMwAdultSlug === 'function' ? lookupVerifiedMwAdultSlug(mangaObj.name) : '';
+    if (verifiedAdultSlug) {
+        mangaObj.is18 = true;
+        mangaObj.urlName = verifiedAdultSlug;
+        cache.mwPageUrl = `https://www.mangaworldadult.org/manga/${verifiedAdultSlug}`;
+        return cache.mwPageUrl;
+    }
+
+    const isAdult = Boolean(mangaObj.is18 || mangaObj.source === 'MangaWorldAdult' || (mangaObj.mangaPageUrl && mangaObj.mangaPageUrl.includes('mangaworldadult')));
+    const defaultHost = isAdult ? 'https://www.mangaworldadult.org' : (state.activeDomain || 'https://www.mangaworld.me');
 
     if (!forceLiveSearch) {
         if (cache.mwPageUrl) {
-            return healMangaWorldUrl(cache.mwPageUrl, true);
+            cache.mwPageUrl = cache.mwPageUrl.includes('mangaworldadult')
+                ? healMangaWorldUrl(cache.mwPageUrl, true)
+                : normalizeUrlToActiveDomain(cache.mwPageUrl);
+            return cache.mwPageUrl;
         }
         if (mangaObj.mangaPageUrl && mangaObj.mangaPageUrl.includes('mangaworld')) {
-            cache.mwPageUrl = healMangaWorldUrl(mangaObj.mangaPageUrl, isAdult);
+            cache.mwPageUrl = mangaObj.mangaPageUrl.includes('mangaworldadult')
+                ? healMangaWorldUrl(mangaObj.mangaPageUrl, true)
+                : normalizeUrlToActiveDomain(mangaObj.mangaPageUrl);
             return cache.mwPageUrl;
         }
         if (mangaObj.urlName && /^\d+\//.test(mangaObj.urlName)) {
@@ -170,80 +184,93 @@ async function resolveMangaWorldPageUrl(mangaObj, forceLiveSearch = false) {
         }
     }
 
-    // Include anche le prime 2 parole quando il titolo supera 20 caratteri (MangaWorld/MangaWorldAdult tronca titoli lunghi come "Hypnotist Security Guar")
     const baseVariants = getSearchVariants(mangaObj.name);
-    const mwQueries = [...baseVariants];
+    const mwQueries = [];
     baseVariants.forEach(v => {
-        const w = v.split(/\s+/);
-        if (v.length >= 20 && w.length >= 3) {
-            const twoWords = w.slice(0, 2).join(' ');
-            if (!mwQueries.includes(twoWords)) mwQueries.push(twoWords);
+        if (v.length >= 21) {
+            const t22 = v.slice(0, 22).trim();
+            if (t22 && !mwQueries.includes(t22)) mwQueries.push(t22);
+            const w = v.split(/\s+/);
+            if (w.length >= 3) {
+                const twoW = w.slice(0, 2).join(' ');
+                if (!mwQueries.includes(twoW)) mwQueries.push(twoW);
+            }
         }
+        if (!mwQueries.includes(v)) mwQueries.push(v);
     });
+    const topQueries = mwQueries.slice(0, 2);
 
-    const tryHosts = (isAdult || state.showNsfw)
-        ? [...new Set(['https://www.mangaworldadult.org', 'https://www.mangaworld.me', 'https://www.mangaworld.nz', 'https://www.mangaworld.mx', 'https://www.mangaworld.ac'])]
-        : [...new Set([defaultHost, 'https://www.mangaworld.mx', 'https://www.mangaworld.ac', 'https://www.mangaworld.bz', 'https://www.mangaworldadult.org', 'https://www.mangaworld.me'])];
+    // Gara parallela istantanea (ZERO cicli for sequenziali!)
+    const tryHosts = isAdult
+        ? ['https://www.mangaworldadult.org', 'https://www.mangaworld.me']
+        : ['https://www.mangaworld.me', 'https://www.mangaworldadult.org'];
 
+    const searchCombos = [];
     for (const h of tryHosts) {
-        for (const qStr of mwQueries) {
-            try {
-                const searchUrl = `${h}/archive?keyword=${encodeURIComponent(qStr)}`;
-                // mustMatch obbliga Promise.any ad attendere un nodo con veri link /manga/ID/slug (scartando challenge e pagine vuote!)
-                const raw = await scrapePageRace(searchUrl, true, /\/manga\/\d+\/[a-z0-9-]+/i);
-                const rxAll = /(?:https?:\/\/(?:www\.)?mangaworld[a-z.]*)?(\/manga\/\d+\/[a-z0-9-]+)/gi;
-                let m;
-                while ((m = rxAll.exec(raw)) !== null) {
-                    if (doesSlugMatchMangaTitle(mangaObj.name, m[1])) {
-                        const full = `${h}${m[1]}`;
-                        cache.mwPageUrl = healMangaWorldUrl(full, true);
-                        mangaObj.urlName = m[1].replace(/^\/manga\//i, '');
-                        if (h.includes('mangaworldadult')) mangaObj.is18 = true;
-                        return cache.mwPageUrl;
-                    }
-                }
-            } catch (_) {}
-        }
+        for (const qStr of topQueries) searchCombos.push({ h, qStr });
     }
+
+    try {
+        const won = await Promise.any(searchCombos.map(async ({ h, qStr }, idx) => {
+            if (idx > 1) await new Promise(r => setTimeout(r, idx * 120));
+            const searchUrl = `${h}/archive?keyword=${encodeURIComponent(qStr)}`;
+            const raw = await scrapePageRace(searchUrl, true, /\/manga\/\d+\/[a-z0-9-]+/i);
+            const rxAll = /(?:https?:\/\/(?:www\.)?mangaworld[a-z.]*)?(\/manga\/\d+\/[a-z0-9-]+)/gi;
+            let m;
+            while ((m = rxAll.exec(raw)) !== null) {
+                if (doesSlugMatchMangaTitle(mangaObj.name, m[1])) {
+                    return { host: h, path: m[1] };
+                }
+            }
+            throw new Error('no-slug-match');
+        }));
+        if (won) {
+            const full = `${won.host}${won.path}`;
+            cache.mwPageUrl = healMangaWorldUrl(full, true);
+            mangaObj.urlName = won.path.replace(/^\/manga\//i, '');
+            if (won.host.includes('mangaworldadult')) {
+                mangaObj.is18 = true;
+                mangaObj.source = 'MangaWorldAdult';
+            }
+            return cache.mwPageUrl;
+        }
+    } catch (_) {}
     return '';
 }
 
 async function runEngineBMangaWorld(mangaObj) {
     if (state.disabledSources['mangaworld'] && state.disabledSources['mangaworldadult']) return [];
 
-    const tryFetchSeriesChapters = async (pageUrl) => {
+    const fetchSeriesRaw = async (pageUrl) => {
         if (!pageUrl) return null;
         const seriesPathMatch = pageUrl.match(/(\/manga\/\d+\/[a-z0-9-]+)/i);
         if (!seriesPathMatch) return null;
         const seriesPath = seriesPathMatch[1];
         const isAdult = Boolean(mangaObj.is18 || mangaObj.source === 'MangaWorldAdult' || pageUrl.includes('mangaworldadult'));
-        const originMatch = pageUrl.match(/^https?:\/\/[^/]+/i);
-        const initialHost = originMatch ? originMatch[0] : (isAdult ? 'https://www.mangaworldadult.org' : (state.activeDomain || 'https://www.mangaworld.mx'));
 
-        const candidateHosts = isAdult
-            ? [...new Set([initialHost, 'https://www.mangaworldadult.org', 'https://www.mangaworld.me', 'https://www.mangaworld.nz', 'https://www.mangaworld.mx'])]
-            : [...new Set([initialHost, 'https://www.mangaworld.mx', 'https://www.mangaworld.ac', 'https://www.mangaworld.bz', 'https://www.mangaworld.so', 'https://www.mangaworld.me'])];
+        const hosts = isAdult
+            ? ['https://www.mangaworldadult.org', 'https://www.mangaworldadult.net']
+            : [...new Set([state.activeDomain || 'https://www.mangaworld.me', 'https://www.mangaworld.me', 'https://www.mangaworld.nz'])];
 
-        for (const h of candidateHosts) {
-            try {
+        try {
+            return await Promise.any(hosts.map(async (h, idx) => {
+                if (idx > 0) await new Promise(r => setTimeout(r, idx * 260));
+                const targetHost = h.includes('mangaworldadult.net') ? 'https://www.mangaworldadult.org' : h;
                 const raw = await scrapePageRace(`${h}${seriesPath}`, true, /\/read\/[a-zA-Z0-9]{8,}/i);
-                if (raw && /\/read\/[a-zA-Z0-9]{8,}/i.test(raw)) {
-                    getCachedSlugObj(mangaObj).mwPageUrl = `${h}${seriesPath}`;
-                    return { raw, workingHost: h, seriesPath, isAdult: isAdult || h.includes('mangaworldadult') };
-                }
-            } catch (_) {}
+                getCachedSlugObj(mangaObj).mwPageUrl = `${targetHost}${seriesPath}`;
+                return { raw, workingHost: targetHost, seriesPath, isAdult: isAdult || targetHost.includes('mangaworldadult') };
+            }));
+        } catch (_) {
+            return null;
         }
-        return null;
     };
 
     let pageUrl = await resolveMangaWorldPageUrl(mangaObj, false);
-    let hit = await tryFetchSeriesChapters(pageUrl);
-
-    // Self-Healing: se l'ID/slug vecchio non esiste più su quei mirror, cerca live in /archive?keyword=...
-    if (!hit) {
+    let hit = await fetchSeriesRaw(pageUrl);
+    if (!hit && !(typeof lookupVerifiedMwAdultSlug === 'function' && lookupVerifiedMwAdultSlug(mangaObj.name))) {
         getCachedSlugObj(mangaObj).mwPageUrl = '';
         pageUrl = await resolveMangaWorldPageUrl(mangaObj, true);
-        hit = await tryFetchSeriesChapters(pageUrl);
+        hit = await fetchSeriesRaw(pageUrl);
     }
     if (!hit || !hit.raw) return [];
 
@@ -252,15 +279,19 @@ async function runEngineBMangaWorld(mangaObj) {
     const results = [];
     const seenHashes = new Set();
     const labelTag = isAdult
-        ? `🇮🇹 MangaWorldAdult (${getDomainShortSuffix(workingHost)})`
+        ? '🇮🇹 MangaWorldAdult'
         : `🇮🇹 MangaWorld (${getDomainShortSuffix(workingHost)})`;
 
-    const addChapterMatch = (rawHref, contextText) => {
+    const addChapterMatch = (rawHref, contextText, fallbackNumStr = '') => {
         const cleanU = cleanMwChapterReadUrl(rawHref, workingHost);
         if (!cleanU.toLowerCase().includes(requiredPathLower + '/read/')) return;
         const rHash = cleanU.split('/read/')[1] || '';
         if (!rHash || seenHashes.has(rHash)) return;
-        const num = extractCleanChapterNum(contextText, true);
+
+        let num = extractCleanChapterNum(contextText, true);
+        if (num <= 0 && !/\b(?:capitolo|cap\.?|ch\.?)\s*0+\b/i.test(contextText) && fallbackNumStr) {
+            num = extractCleanChapterNum(fallbackNumStr, false);
+        }
         if (num > 0 || /\b(?:capitolo|cap\.?|ch\.?)\s*0+\b/i.test(contextText)) {
             seenHashes.add(rHash);
             if (mangaObj?.key) state.chapterHashes[`${mangaObj.key}_${num}`] = rHash;
@@ -277,29 +308,31 @@ async function runEngineBMangaWorld(mangaObj) {
         }
     };
 
-    // Strato 1: HTML <a> (supporta /read/<hash>, /read/<hash>/1, /read/<hash>/, ?style=pages/list e attributi prima/dopo href)
+    // 1. HTML <a> (compatibile col nuovo design 2026: supporta /read/<hash>/1, ?style=list e attributi multipli)
     const htmlRegex = /<a\b([^>]*?)href=["']((?:https?:\/\/(?:www\.)?mangaworld[a-z.]*)?\/manga\/[^"']+?\/read\/[a-zA-Z0-9]+(?:\/\d+)?\/?(?:\?[^"']*)?)["']([^>]*)>([\s\S]*?)<\/a>/gi;
     let m;
     while ((m = htmlRegex.exec(raw)) !== null) {
         const attrs = `${m[1]} ${m[3]}`;
-        const titleAttr = attrs.match(/title=["']([^"']+)["']/i)?.[1] || '';
-        const textInside = m[4].replace(/<[^>]+>/g, ' ').trim();
-        addChapterMatch(m[2], `${titleAttr} ${textInside}`);
+        const titleAttr = attrs.match(/(?:title|aria-label)=["']([^"']+)["']/i)?.[1] || '';
+        const dataChap = attrs.match(/data-(?:chapter|num|number)=["']([^"']+)["']/i)?.[1] || '';
+        const textInside = m[4].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+        addChapterMatch(m[2], `${titleAttr} ${textInside}`, dataChap || textInside);
     }
 
-    // Strato 2: Jina Markdown [Capitolo X ...](https://.../read/<hash>/1 "titolo opzionale")
-    const mdRegex = /\[([^\r\n]+?)\]\(((?:https?:\/\/(?:www\.)?mangaworld[a-z.]*)?\/manga\/[^)\s"'<>]+?\/read\/[a-zA-Z0-9]+(?:\/\d+)?\/?(?:\?[^)\s"'<>]*)?)(?:\s+"([^"]*)")?\)/gi;
+    // 2. Jina Markdown (supporta testi multilinea o badge nel nuovo layout 2026)
+    const mdRegex = /\[([\s\S]{1,220}?)\]\(((?:https?:\/\/(?:www\.)?mangaworld[a-z.]*)?\/manga\/[^)\s"'<>]+?\/read\/[a-zA-Z0-9]+(?:\/\d+)?\/?(?:\?[^)\s"'<>]*)?)(?:\s+"([^"]*)")?\)/gi;
     while ((m = mdRegex.exec(raw)) !== null) {
-        addChapterMatch(m[2], `${m[3] || ''} ${m[1]}`);
+        const cleanLabel = m[1].replace(/\s+/g, ' ').trim();
+        addChapterMatch(m[2], `${m[3] || ''} ${cleanLabel}`, cleanLabel);
     }
 
-    // Strato 3: Scansione di prossimità anti-rottura layout (se la pagina ha link /read/<hash> ma markup custom)
+    // 3. Fallback Prossimità / JSON Hydration
     if (results.length === 0) {
         const proxRx = new RegExp(`((?:https?:\/\/(?:www\.)?mangaworld[a-z.]*)?${escapeRegExp(seriesPath)}\/read\/[a-zA-Z0-9]{8,}(?:\/\d+)?)`, 'gi');
         while ((m = proxRx.exec(raw)) !== null) {
-            const winStart = Math.max(0, m.index - 180);
-            const winEnd = Math.min(raw.length, m.index + m[0].length + 220);
-            const snippet = raw.slice(winStart, winEnd).replace(/<[^>]+>/g, ' ');
+            const winStart = Math.max(0, m.index - 200);
+            const winEnd = Math.min(raw.length, m.index + m[0].length + 240);
+            const snippet = raw.slice(winStart, winEnd).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
             addChapterMatch(m[1], snippet);
         }
     }
@@ -499,7 +532,7 @@ async function runEngineGBatoAndNovelCool(mangaObj) {
     }
 
     await Promise.allSettled([
-        // G1: NovelCool ITA & ENG (supporto /chapter/Capitolo-X/ID/ HTML + Markdown!)
+        // G1: NovelCool ITA & ENG (isolato sullo slug esatto del romanzo/manga!)
         (async () => {
             const hosts = [];
             if (!state.disabledSources['novelcool_it']) hosts.push({ host: 'https://it.novelcool.com', lang: 'it', label: '🇮🇹 NovelCool ITA' });
@@ -511,105 +544,79 @@ async function runEngineGBatoAndNovelCool(mangaObj) {
                         pageUrl = mangaObj.mangaPageUrl;
                     } else {
                         const q = getSearchVariants(mangaObj.name)[0];
-                        const sRaw = await scrapePageRace(`${hObj.host}/search/?name=${encodeURIComponent(q)}`, true, /\/novel\/[A-Za-z0-9_-]+\.html/i);
-                        const rxNovel = /(\/novel\/[A-Za-z0-9_-]+\.html)/gi;
-                        let sm;
-                        while ((sm = rxNovel.exec(sRaw)) !== null) {
-                            if (doesSlugMatchMangaTitle(mangaObj.name, sm[1])) {
-                                pageUrl = `${hObj.host}${sm[1]}`;
-                                break;
-                            }
-                        }
+                        const sRaw = await scrapePageRace(`${hObj.host}/search/?name=${encodeURIComponent(q)}`, true);
+                        const sm = sRaw.match(/(\/novel\/[A-Za-z0-9_-]+\.html)/i);
+                        if (sm && sm[1] && doesSlugMatchMangaTitle(mangaObj.name, sm[1])) pageUrl = `${hObj.host}${sm[1]}`;
                     }
                     if (!pageUrl) continue;
+                    const ncSlugMatch = pageUrl.match(/\/novel\/([A-Za-z0-9_-]+)\.html/i);
+                    const ncSlugNorm = ncSlugMatch ? ncSlugMatch[1].toLowerCase().replace(/[^a-z0-9]/g, '') : '';
 
-                    let raw = await scrapePageRace(pageUrl, true, /\/chapter\/[^"'\s)]+\/\d+/i);
-                    // Esclude eventuali box di serie consigliate in fondo alla pagina
+                    let raw = await scrapePageRace(pageUrl, true, /\/chapter\/[^"'\s)]+\/\d+/i, false);
                     const cutIdx = raw.search(/class=["'][^"']*(?:recommend|hot-novel|related-novel)/i);
                     if (cutIdx > 1500) raw = raw.slice(0, cutIdx);
-
                     const seen = new Set();
-                    const addNc = (rawHref, segSlug, chId, extraTxt) => {
-                        const cUrl = rawHref.startsWith('http') ? rawHref : `${hObj.host}${rawHref}`;
-                        if (seen.has(cUrl)) return;
-                        const combined = `${segSlug.replace(/[_-]+/g, ' ')} ${extraTxt}`;
-                        const num = extractCleanChapterNum(combined, true) || extractCleanChapterNum(segSlug.replace(/[_-]+/g, ' '), false);
-                        if (num > 0) {
-                            seen.add(cUrl);
-                            out.push({ uid: `nc_${hObj.lang}_${chId}`, chapNum: num, title: `Capitolo ${num}`, lang: hObj.lang, engine: 'novelcool', engineLabel: hObj.label, readUrl: cUrl });
-                        }
-                    };
-
-                    const rx = /<a\b([^>]*?)href=["']((?:https?:\/\/[a-z.]+novelcool\.com)?\/chapter\/([^"'\/]+)\/(\d+)\/?)["']([^>]*)>([\s\S]{0,520}?)<\/a>/gi;
+                    const rx = /href=["']((?:https?:\/\/[a-z.]+novelcool\.com)?\/chapter\/([^"'\/]+)\/(\d+)\/?)["'][^>]*>([\s\S]{0,420}?)<\/a>/gi;
                     let m;
                     while ((m = rx.exec(raw)) !== null) {
-                        const titleAttr = (`${m[1]} ${m[5]}`).match(/title=["']([^"']+)["']/i)?.[1] || '';
-                        const labelClean = m[6].replace(/<[^>]+>/g, ' ');
-                        addNc(m[2], m[3], m[4], `${titleAttr} ${labelClean}`);
-                    }
-                    const mdRx = /\[([^\r\n]+?)\]\(((?:https?:\/\/[a-z.]+novelcool\.com)?\/chapter\/([^"'\/)\s]+)\/(\d+)\/?)(?:\s+"([^"]*)")?\)/gi;
-                    while ((m = mdRx.exec(raw)) !== null) {
-                        addNc(m[2], m[3], m[4], `${m[5] || ''} ${m[1]}`);
+                        const cUrl = m[1].startsWith('http') ? m[1] : `${hObj.host}${m[1]}`;
+                        if (seen.has(cUrl)) continue;
+                        const labelClean = m[4].replace(/<[^>]+>/g, ' ');
+                        const num = extractCleanChapterNum(`${m[2].replace(/[_-]+/g, ' ')} ${labelClean}`, true) || extractCleanChapterNum(m[2].replace(/[_-]+/g, ' '), false);
+                        if (num > 0) {
+                            seen.add(cUrl);
+                            out.push({ uid: `nc_${hObj.lang}_${m[3]}`, chapNum: num, title: `Capitolo ${num}`, lang: hObj.lang, engine: 'novelcool', engineLabel: hObj.label, readUrl: cUrl });
+                        }
                     }
                 } catch (_) {}
             }
         })(),
 
-        // G2: Bato.to v3x Mirrors (ricerca dedicata &lang=it per Italiano + fallback ENG!)
+        // G2: Bato.to v3x Mirrors (vincolato all'ID numerico esatto del titolo!)
         (async () => {
             if (state.disabledSources['bato_it'] && state.disabledSources['bato_en']) return;
             const q = getSearchVariants(mangaObj.name)[0];
             const batoHost = 'https://xbato.com';
-            const batoSearches = [];
-            if (!state.disabledSources['bato_it']) batoSearches.push({ langHint: 'it', cacheKey: 'batoItUrl', url: `${batoHost}/v3x-search?word=${encodeURIComponent(q)}&lang=it` });
-            if (!state.disabledSources['bato_en']) batoSearches.push({ langHint: 'en', cacheKey: 'batoUrl', url: `${batoHost}/v3x-search?word=${encodeURIComponent(q)}&lang=en` });
-
-            await Promise.allSettled(batoSearches.map(async (bSearch) => {
-                try {
-                    let seriesUrl = cache[bSearch.cacheKey] || '';
-                    if (!seriesUrl) {
-                        const sRaw = await scrapePageRace(bSearch.url, true, /\/title\/\d+/i);
-                        const rxT = /(?:https?:\/\/(?:xbato\.com|bato\.to|mangatoto\.com))?(\/title\/\d+[a-z0-9-]*)/gi;
-                        let sm;
-                        while ((sm = rxT.exec(sRaw)) !== null) {
-                            if (doesSlugMatchMangaTitle(mangaObj.name, sm[1])) {
-                                seriesUrl = `${batoHost}${sm[1]}`;
-                                cache[bSearch.cacheKey] = seriesUrl;
-                                break;
-                            }
-                        }
+            try {
+                let seriesUrl = cache.batoUrl || '';
+                if (!seriesUrl) {
+                    const sRaw = await scrapePageRace(`${batoHost}/v3x-search?word=${encodeURIComponent(q)}`, true);
+                    const sm = sRaw.match(/(?:https?:\/\/(?:xbato\.com|bato\.to|mangatoto\.com))?(\/title\/\d+[a-z0-9-]*)/i);
+                    if (sm && sm[1] && doesSlugMatchMangaTitle(mangaObj.name, sm[1])) {
+                        seriesUrl = `${batoHost}${sm[1]}`;
+                        cache.batoUrl = seriesUrl;
                     }
-                    if (!seriesUrl) return;
-                    const batoIdMatch = seriesUrl.match(/\/title\/(\d+)/i);
-                    if (!batoIdMatch || !batoIdMatch[1]) return;
-                    const exactBatoId = escapeRegExp(batoIdMatch[1]);
+                }
+                if (!seriesUrl) return;
+                const batoIdMatch = seriesUrl.match(/\/title\/(\d+)/i);
+                if (!batoIdMatch || !batoIdMatch[1]) return;
+                const exactBatoId = escapeRegExp(batoIdMatch[1]);
 
-                    const raw = await scrapePageRace(seriesUrl, true);
-                    const isIt = bSearch.langHint === 'it' ? !/Translated\s*:\s*English/i.test(raw.slice(0, 3000)) && /\b(?:italiano|italian|it)\b/i.test(raw.slice(0, 6000)) : false;
-                    const lang = isIt ? 'it' : 'en';
-                    if ((lang === 'it' && state.disabledSources['bato_it']) || (lang === 'en' && state.disabledSources['bato_en'])) return;
+                const raw = await scrapePageRace(seriesUrl, true);
+                const isIt = /\b(?:italiano|italian)\b/i.test(raw.slice(0, 4000));
+                const lang = isIt ? 'it' : 'en';
+                if ((lang === 'it' && state.disabledSources['bato_it']) || (lang === 'en' && state.disabledSources['bato_en'])) return;
 
-                    const seen = new Set();
-                    const rx = new RegExp(`(?:https?:\\/\\/(?:xbato\\.com|bato\\.to|mangatoto\\.com))?(\\/title\\/${exactBatoId}[^"'\\s<>)]*\\/(\\d+)-ch_(\\d+(?:\\.\\d+)?))`, 'gi');
-                    let m;
-                    while ((m = rx.exec(raw)) !== null) {
-                        const fullUrl = `${batoHost}${m[1]}`;
-                        const num = parseFloat(m[3]);
-                        if (!seen.has(fullUrl) && !isNaN(num)) {
-                            seen.add(fullUrl);
-                            out.push({
-                                uid: `bato_${m[2]}`,
-                                chapNum: num,
-                                title: `Capitolo ${num}`,
-                                lang,
-                                engine: 'bato',
-                                engineLabel: lang === 'it' ? '🇮🇹 Bato.to ITA' : '🇬🇧 Bato.to ENG',
-                                readUrl: fullUrl
-                            });
-                        }
+                const seen = new Set();
+                const rx = new RegExp(`(?:https?:\\/\\/(?:xbato\\.com|bato\\.to|mangatoto\\.com))?(\\/title\\/${exactBatoId}[^"'\\s<>)]*\\/(\\d+)-ch_(\\d+(?:\\.\\d+)?))`, 'gi');
+                let m;
+                while ((m = rx.exec(raw)) !== null) {
+                    const fullUrl = `${batoHost}${m[1]}`;
+                    const num = parseFloat(m[3]);
+                    if (!seen.has(fullUrl) && !isNaN(num)) {
+                        seen.add(fullUrl);
+                        out.push({
+                            uid: `bato_${m[2]}`,
+                            chapNum: num,
+                            title: `Capitolo ${num}`,
+                            lang,
+                            engine: 'bato',
+                            engineLabel: lang === 'it' ? '🇮🇹 Bato.to ITA' : '🇬🇧 Bato.to ENG',
+                            readUrl: fullUrl
+                        });
                     }
-                } catch (_) {}
-            }));
+                }
+            } catch (_) {}
         })()
     ]);
 
@@ -866,8 +873,8 @@ async function runEngineHMadaraAndAdultManhwa(mangaObj, forcedSiteId = '') {
         // Se 18+ è attivo o il titolo è 18+, interroga in parallelo i top hub 18+ + i top hub Manhwa/Manga!
         const isAdultMode = Boolean(state.showNsfw || mangaObj.is18);
         activeSites = isAdultMode
-            ? MADARA_HUB_SITES.filter(s => ['mangadistrict', 'manga18club', 'manhwa18', 'toonily', 'mangaread', 'harimanga'].includes(s.id))
-            : MADARA_HUB_SITES.filter(s => !s.nsfw && ['mangaread', 'harimanga', 'manhuaplus', 'aquamanga'].includes(s.id));
+            ? MADARA_HUB_SITES.filter(s => ['mangadistrict', 'manhwa18', 'toonily'].includes(s.id))
+            : MADARA_HUB_SITES.filter(s => !s.nsfw && ['mangaread', 'harimanga', 'manhuaplus'].includes(s.id));
     }
 
     const settled = await Promise.allSettled(activeSites.map(site => scrapeSingleMadaraSite(mangaObj, site)));
@@ -898,13 +905,13 @@ async function extractPagesFromSourceVariant(variant, logFn) {
         }
     }
 
-    // 1. MangaDex At-Home Server (con fallback automatico su otherMdIds se la prima release in aggregate era esterna/vuota!)
+    // 1. MangaDex At-Home Server (HD default + fallback otherMdIds)
     if (variant.engine === 'mangadex' && variant.mdChapterId) {
         logFn(`Connessione MangaDex At-Home (${variant.engineLabel})...`);
         const candidateIds = [variant.mdChapterId, ...(Array.isArray(variant.otherMdIds) ? variant.otherMdIds : [])];
         for (const mdId of candidateIds) {
             try {
-                const atHome = await fetchJsonUniversal(`https://api.mangadex.org/at-home/server/${mdId}`, 6500);
+                const atHome = await fetchJsonUniversal(`https://api.mangadex.org/at-home/server/${mdId}`, 5500);
                 const hash = atHome?.chapter?.hash;
                 const baseUrl = atHome?.baseUrl || 'https://uploads.mangadex.org';
                 const saver = atHome?.chapter?.dataSaver || [];
@@ -924,19 +931,26 @@ async function extractPagesFromSourceVariant(variant, logFn) {
         }
     }
 
-    // 2. MangaWorld (.mx/.ac) / MangaWorldAdult (.org/.me/.nz) — Preserva l'host funzionante + fallback multi-mirror!
+    // 2. MangaWorld (.me) & MangaWorldAdult (.org) — Estrattore Universale v12.9 compatibile col nuovo restyling 2026!
     if (variant.engine === 'mangaworld' && variant.readUrl) {
-        const originHost = (variant.readUrl.match(/^https?:\/\/[^/]+/i)?.[0]) || (state.activeDomain || 'https://www.mangaworld.mx');
+        const isAdultChap = Boolean(
+            variant.readUrl.includes('mangaworldadult') ||
+            variant.engineLabel?.includes('Adult') ||
+            readerState.manga?.is18 ||
+            readerState.manga?.source === 'MangaWorldAdult'
+        );
+        const defaultOrigin = isAdultChap ? 'https://www.mangaworldadult.org' : (state.activeDomain || 'https://www.mangaworld.me');
+        const originHost = (variant.readUrl.match(/^https?:\/\/[^/]+/i)?.[0]) || defaultOrigin;
         let targetUrl = cleanMwChapterReadUrl(variant.readUrl, originHost);
 
         if (!/\/read\/[a-zA-Z0-9]{8,36}/i.test(targetUrl)) {
-            logFn(`Verifica esatta Cap. ${variant.chapNum} su ${getDomainShortSuffix(originHost)}...`);
+            logFn(`Verifica esatta Cap. ${variant.chapNum} su ${isAdultChap ? 'mangaworldadult.org' : getDomainShortSuffix(originHost)}...`);
             try {
                 const seriesOnlyUrl = targetUrl.replace(/\?.*$/, '');
                 const probe = await scrapePageRace(seriesOnlyUrl, true, /\/read\/[a-zA-Z0-9]{8,}/i);
                 const chEsc = String(variant.chapNum || '').replace('.', '\\.');
-                const rxExact = new RegExp(`Capitolo\\s*0*${chEsc}(?![0-9.])[^\\n\\r]{0,180}?\\/read\\/([a-zA-Z0-9]{8,36})`, 'i');
-                const rxRev = new RegExp(`\\/read\\/([a-zA-Z0-9]{8,36})(?:\\/\\d+)?["')][^\\n\\r]{0,180}?Capitolo\\s*0*${chEsc}(?![0-9.])`, 'i');
+                const rxExact = new RegExp(`Capitolo\\s*0*${chEsc}(?![0-9.])[^\\n\\r]{0,200}?\\/read\\/([a-zA-Z0-9]{8,36})`, 'i');
+                const rxRev = new RegExp(`\\/read\\/([a-zA-Z0-9]{8,36})(?:\\/\\d+)?["')][^\\n\\r]{0,200}?Capitolo\\s*0*${chEsc}(?![0-9.])`, 'i');
                 const hm = probe.match(rxExact) || probe.match(rxRev);
                 if (hm && hm[1]) {
                     variant.chapterHash = hm[1];
@@ -953,47 +967,76 @@ async function extractPagesFromSourceVariant(variant, logFn) {
             }
         }
 
-        const baseClean = cleanMwChapterReadUrl(targetUrl, originHost);
-        const curOrigin = (baseClean.match(/^https?:\/\/[^/]+/i)?.[0]) || originHost;
-        const pathPart = baseClean.slice(curOrigin.length);
-        const isAdultChap = Boolean(baseClean.includes('mangaworldadult') || readerState.manga?.is18 || readerState.manga?.source === 'MangaWorldAdult');
-        const mirrorPool = isAdultChap
-            ? [...new Set([curOrigin, 'https://www.mangaworldadult.org', 'https://www.mangaworld.me', 'https://www.mangaworld.nz', 'https://www.mangaworld.mx'])]
-            : [...new Set([curOrigin, 'https://www.mangaworld.mx', 'https://www.mangaworld.ac', 'https://www.mangaworld.bz', 'https://www.mangaworld.me'])];
+        const baseClean = cleanMwChapterReadUrl(targetUrl, defaultOrigin);
+        const listUrl = `${baseClean}?style=list`;
+        logFn(`Estrazione tavole ${isAdultChap ? 'MangaWorldAdult (.org)' : 'MangaWorld (.me)'}...`);
 
-        logFn(`Estrazione tavole ${isAdultChap ? 'MangaWorldAdult' : 'MangaWorld'} (${getDomainShortSuffix(curOrigin)} ?style=list)...`);
-
+        const mwPageSignalRx = /\/chapters\/|"pages"\s*:\s*\[|page-image|chapter-img|"cdn(?:Url|_url)?"\s*:/i;
         let raw = '';
-        for (const candHost of mirrorPool) {
+        try {
+            raw = await scrapePageRace(listUrl, true, mwPageSignalRx);
+        } catch (_) {
             try {
-                raw = await scrapePageRace(`${candHost}${pathPart}?style=list`, true, /cdn\.mangaworld[a-z.]*\/chapters\/|"pages"\s*:/i);
-                if (raw) break;
-            } catch (_) {}
+                raw = await scrapePageRace(`${baseClean}/1?style=list`, true, mwPageSignalRx);
+            } catch (__) {
+                try {
+                    raw = await scrapePageRace(baseClean, true, mwPageSignalRx);
+                } catch (___) {}
+            }
         }
 
         const pages = [];
         const seen = new Set();
         const pushPage = (u) => {
-            const clean = healMangaWorldUrl(u.replace(/\\+/g, ''), true);
-            if (clean && !seen.has(clean) && /\/chapters\//i.test(clean) && /\.(?:jpg|jpeg|png|webp|avif)(\?.*)?$/i.test(clean)) {
-                seen.add(clean);
-                pages.push({ displayUrl: buildWsrvScanUrl(clean, 92), rawUrl: clean, fullHd: clean });
-            }
+            if (!u) return;
+            let clean = String(u).replace(/\\\//g, '/').replace(/\\+/g, '').trim();
+            if (clean.startsWith('//')) clean = 'https:' + clean;
+            clean = healMangaWorldUrl(clean, true);
+            if (!clean.startsWith('http') || seen.has(clean)) return;
+            if (/\/mangas\/|\/volumes\/|avatar|logo|favicon|banner|icon/i.test(clean)) return;
+            if (!/\.(?:jpg|jpeg|png|webp|avif)(\?[^"'\s<>)]*)?$/i.test(clean)) return;
+            seen.add(clean);
+            pages.push({ displayUrl: buildWsrvScanUrl(clean, 92), rawUrl: clean, fullHd: clean });
         };
 
-        const directRx = /https?:\/\/cdn\.mangaworld[a-z.]*\/chapters\/[^\s"'<>\\)]+?\.(?:jpg|jpeg|png|webp|avif)(?:\?\d+)?/gi;
-        let m;
-        while ((m = directRx.exec(raw)) !== null) pushPage(m[0]);
+        if (raw) {
+            // Metodo 1: Qualsiasi URL assoluto con `/chapters/` su qualunque dominio CDN (cdn.mangaworld.*, cdn.mangaworldadult.*, s1.*, ecc.)
+            const directChapRx = /https?:\/\/[^\s"'<>\\)]+?\/chapters\/[^\s"'<>\\)]+?\.(?:jpg|jpeg|png|webp|avif)(?:\?[^\s"'<>\\)]*)?/gi;
+            let m;
+            while ((m = directChapRx.exec(raw)) !== null) pushPage(m[0]);
 
-        if (pages.length === 0 && raw) {
-            const cdnFolderMatch = raw.match(/https?:\/\/cdn\.mangaworld[a-z.]*\/chapters\/[^"'\s<>\\]+\//i);
-            const pagesJsonMatch = raw.match(/"pages"\s*:\s*\[([^\]]+)\]/);
-            if (cdnFolderMatch && pagesJsonMatch) {
-                const folder = healMangaWorldUrl(cdnFolderMatch[0], true);
-                (pagesJsonMatch[1].match(/"([^"]+\.(?:jpg|jpeg|png|webp|avif))"/gi) || []).forEach(f => {
-                    const fname = f.replace(/"/g, '');
-                    pushPage(fname.startsWith('http') ? fname : folder + fname);
-                });
+            // Metodo 2: Tag <img> del lettore (`page-image`, `chapter-img`, `read-img`)
+            if (pages.length === 0) {
+                const tagRx = /<img\b[^>]*?(?:page-image|chapter-img|read-img)[^>]*>/gi;
+                while ((m = tagRx.exec(raw)) !== null) {
+                    const srcM = m[0].match(/(?:data-src|data-lazy-src|src)=["']([^"']+)["']/i);
+                    if (srcM && srcM[1]) pushPage(srcM[1]);
+                }
+            }
+
+            // Metodo 3: JSON Hydration (`"cdn"`/`"baseUrl"` + `"pages":[...]`)
+            if (pages.length === 0) {
+                const unescaped = raw.replace(/\\\//g, '/');
+                const pagesJsonMatch = unescaped.match(/"pages"\s*:\s*\[([^\]]+)\]/i);
+                if (pagesJsonMatch) {
+                    const rawItems = (pagesJsonMatch[1].match(/"([^"]+\.(?:jpg|jpeg|png|webp|avif)(?:\?[^"]*)?)"/gi) || []).map(s => s.replace(/"/g, ''));
+                    if (rawItems.some(it => it.startsWith('http'))) {
+                        rawItems.forEach(pushPage);
+                    } else {
+                        const folderMatch = unescaped.match(/https?:\/\/[^"'\s<>\\]+?\/chapters\/[^"'\s<>\\]+?\//i)
+                            || unescaped.match(/"(?:cdn|cdnUrl|cdn_url|baseUrl|server)"\s*:\s*"(https?:\/\/[^"]+)"/i);
+                        if (folderMatch) {
+                            let baseFolder = (folderMatch[1] || folderMatch[0]).replace(/\/+$/, '');
+                            rawItems.forEach(f => pushPage(`${baseFolder}/${f.replace(/^\/+/, '')}`));
+                        }
+                    }
+                }
+            }
+
+            // Metodo 4: Immagini Markdown da Jina-browser `![Pagina ...](https://...)`
+            if (pages.length === 0) {
+                const mdImgRx = /!\[[^\]]*\]\((https?:\/\/[^)\s]+?\.(?:jpg|jpeg|png|webp|avif)(?:\?[^)\s]*)?)\)/gi;
+                while ((m = mdImgRx.exec(raw)) !== null) pushPage(m[1]);
             }
         }
         if (pages.length > 0) return pages;

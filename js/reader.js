@@ -932,14 +932,16 @@ async function openMangaDetail(mangaObj, forceNetworkRefresh = false) {
         }, 55);
     };
 
+    // TURBO PRIORITY v12.9: Stadio 1 (0ms) dà il 100% della banda a MangaWorld/Adult ITA + MangaDex; Stadio 2 (+520ms) accoda gli estrattori secondari ENG senza intasare i socket TCP!
+    const delayedRun = (ms, fn) => new Promise(r => setTimeout(r, ms)).then(() => (myToken === detailFetchToken ? fn() : []));
     await Promise.allSettled([
-        runEngineAMangaDex(mangaObj).then(r => mergeVariants(r, 'md')).catch(() => setEnginePillState('md', 'done', 0)),
         runEngineBMangaWorld(mangaObj).then(r => mergeVariants(r, 'mw')).catch(() => setEnginePillState('mw', 'done', 0)),
-        runEngineFMangaPill(mangaObj).then(r => mergeVariants(r, 'mp')).catch(() => setEnginePillState('mp', 'done', 0)),
-        runEngineEWeebCentralAndNato(mangaObj).then(r => mergeVariants(r, 'wc')).catch(() => setEnginePillState('wc', 'done', 0)),
-        runEngineCMangaKatanaAndBuddy(mangaObj).then(r => mergeVariants(r, 'mk')).catch(() => setEnginePillState('mk', 'done', 0)),
-        runEngineGBatoAndNovelCool(mangaObj).then(r => mergeVariants(r, 'bt')).catch(() => setEnginePillState('bt', 'done', 0)),
-        runEngineHMadaraAndAdultManhwa(mangaObj).then(r => mergeVariants(r, 'mh')).catch(() => setEnginePillState('mh', 'done', 0))
+        runEngineAMangaDex(mangaObj).then(r => mergeVariants(r, 'md')).catch(() => setEnginePillState('md', 'done', 0)),
+        delayedRun(320, () => runEngineGBatoAndNovelCool(mangaObj)).then(r => mergeVariants(r, 'bt')).catch(() => setEnginePillState('bt', 'done', 0)),
+        delayedRun(520, () => runEngineFMangaPill(mangaObj)).then(r => mergeVariants(r, 'mp')).catch(() => setEnginePillState('mp', 'done', 0)),
+        delayedRun(560, () => runEngineEWeebCentralAndNato(mangaObj)).then(r => mergeVariants(r, 'wc')).catch(() => setEnginePillState('wc', 'done', 0)),
+        delayedRun(620, () => runEngineCMangaKatanaAndBuddy(mangaObj)).then(r => mergeVariants(r, 'mk')).catch(() => setEnginePillState('mk', 'done', 0)),
+        delayedRun(680, () => runEngineHMadaraAndAdultManhwa(mangaObj)).then(r => mergeVariants(r, 'mh')).catch(() => setEnginePillState('mh', 'done', 0))
     ]);
 
     if (myToken === detailFetchToken) {
@@ -1262,35 +1264,50 @@ async function discoverOnDemandVariantsForChapter(mangaObj, chapNum, logFn) {
             chapterHash: savedHash,
             lang: 'it',
             engine: 'mangaworld',
-            engineLabel: (mangaObj?.is18 || mangaObj?.source === 'MangaWorldAdult') ? '🇮🇹 MangaWorldAdult' : `🇮🇹 MangaWorld (${getDomainShortSuffix(state.activeDomain)})`,
+            engineLabel: `🇮🇹 MangaWorld (${getDomainShortSuffix(state.activeDomain)})`,
             readUrl: buildMangaReadUrl(mangaObj, chapNum, savedHash)
         });
     }
 
-    logFn(`Gara parallela 7 motori (incluso Manhwa & 18+ Hub) per Cap. ${chapNum}...`);
-    const [mdRes, mwRes, mpRes, wcRes, mkRes, btRes, mhRes] = await Promise.allSettled([
+    const wantedLang = getPreferredTargetLang();
+    const ingestList = (arr) => {
+        if (!Array.isArray(arr)) return;
+        arr.forEach(v => {
+            const kn = Number(v.chapNum.toFixed(2));
+            if (!chapterBucketsByNum.has(kn)) chapterBucketsByNum.set(kn, []);
+            const b = chapterBucketsByNum.get(kn);
+            if (!b.some(x => x.uid === v.uid)) b.push(v);
+        });
+    };
+
+    // STADIO 1 TURBO (ITA-FIRST): interroga subito MangaWorld/Adult + MangaDex con 100% della banda!
+    logFn(`⚡ Turbo Stage 1: ricerca prioritaria ITA per Cap. ${chapNum}...`);
+    const [mdRes, mwRes] = await Promise.allSettled([
         !bucket.some(v => v.engine === 'mangadex') ? queryMangaDexExactChapter(mangaObj, chapNum) : Promise.resolve([]),
-        (!bucket.some(v => v.engine === 'mangaworld' && v.chapterHash) && !state.disabledSources['mangaworld']) ? runEngineBMangaWorld(mangaObj) : Promise.resolve([]),
+        (!bucket.some(v => v.engine === 'mangaworld' && v.chapterHash) && !(state.disabledSources['mangaworld'] && state.disabledSources['mangaworldadult'])) ? runEngineBMangaWorld(mangaObj) : Promise.resolve([])
+    ]);
+    if (mdRes.status === 'fulfilled') mdRes.value.forEach(v => { if (!bucket.some(x => x.uid === v.uid)) bucket.push(v); });
+    if (mwRes.status === 'fulfilled') ingestList(mwRes.value);
+    bucket = chapterBucketsByNum.get(keyNum) || bucket;
+
+    // Se abbiamo GIÀ trovato il capitolo nella lingua richiesta (es. Italiano su MangaWorld o MangaDex), APRI SUBITO A RAZZO senza aspettare i 5 siti inglesi!
+    if (bucket.some(v => v.lang === wantedLang)) {
+        chapterBucketsByNum.set(keyNum, bucket);
+        rebuildUnifiedChaptersList();
+        return sortVariantsByPreference(bucket);
+    }
+
+    // STADIO 2 (Solo se il capitolo non era su MangaWorld/MangaDex nella lingua richiesta): interroga Bato/NovelCool + gli hub internazionali ENG!
+    logFn(`Ricerca estesa su Bato/NovelCool + Hub Internazionali per Cap. ${chapNum}...`);
+    const [mpRes, wcRes, mkRes, btRes, mhRes] = await Promise.allSettled([
         !bucket.some(v => v.engine === 'mangapill') ? runEngineFMangaPill(mangaObj) : Promise.resolve([]),
         !bucket.some(v => v.engine === 'weebcentral') ? runEngineEWeebCentralAndNato(mangaObj) : Promise.resolve([]),
         !bucket.some(v => v.engine === 'mangakatana' || v.engine === 'mangabuddy') ? runEngineCMangaKatanaAndBuddy(mangaObj) : Promise.resolve([]),
         !bucket.some(v => v.engine === 'bato' || v.engine === 'novelcool') ? runEngineGBatoAndNovelCool(mangaObj) : Promise.resolve([]),
         !bucket.some(v => v.engine === 'madara') ? runEngineHMadaraAndAdultManhwa(mangaObj) : Promise.resolve([])
     ]);
-
-    if (mdRes.status === 'fulfilled') {
-        mdRes.value.forEach(v => { if (!bucket.some(x => x.uid === v.uid)) bucket.push(v); });
-    }
-
-    [mwRes, mpRes, wcRes, mkRes, btRes, mhRes].forEach(res => {
-        if (res.status === 'fulfilled' && Array.isArray(res.value)) {
-            res.value.forEach(v => {
-                const kn = Number(v.chapNum.toFixed(2));
-                if (!chapterBucketsByNum.has(kn)) chapterBucketsByNum.set(kn, []);
-                const b = chapterBucketsByNum.get(kn);
-                if (!b.some(x => x.uid === v.uid)) b.push(v);
-            });
-        }
+    [mpRes, wcRes, mkRes, btRes, mhRes].forEach(res => {
+        if (res.status === 'fulfilled') ingestList(res.value);
     });
 
     bucket = chapterBucketsByNum.get(keyNum) || bucket;
@@ -1302,7 +1319,7 @@ async function discoverOnDemandVariantsForChapter(mangaObj, chapNum, logFn) {
             chapNum: Number(chapNum),
             lang: 'it',
             engine: 'mangaworld',
-            engineLabel: (mangaObj?.is18 || mangaObj?.source === 'MangaWorldAdult') ? '🇮🇹 MangaWorldAdult' : `🇮🇹 MangaWorld (${getDomainShortSuffix(state.activeDomain)})`,
+            engineLabel: `🇮🇹 MangaWorld (${getDomainShortSuffix(state.activeDomain)})`,
             readUrl: buildMangaReadUrl(mangaObj, chapNum, '')
         });
     }
@@ -1406,7 +1423,7 @@ async function speculativeWarmChapter(mangaKey, chapNum) {
                 chapterHash: savedHash,
                 lang: 'it',
                 engine: 'mangaworld',
-                engineLabel: (item?.is18 || item?.source === 'MangaWorldAdult') ? '🇮🇹 MangaWorldAdult' : `🇮🇹 MangaWorld (${getDomainShortSuffix(state.activeDomain)})`,
+                engineLabel: `🇮🇹 MangaWorld (${getDomainShortSuffix(state.activeDomain)})`,
                 readUrl: buildMangaReadUrl(item, chapNum, savedHash)
             });
         }
@@ -1560,7 +1577,7 @@ async function openUniversalReaderForChapter(chapNum, forcedVariantUid = null) {
                 chapterHash: savedHash,
                 lang: 'it',
                 engine: 'mangaworld',
-                engineLabel: (activeDetailManga?.is18 || activeDetailManga?.source === 'MangaWorldAdult') ? '🇮🇹 MangaWorldAdult' : `🇮🇹 MangaWorld (${getDomainShortSuffix(state.activeDomain)})`,
+                engineLabel: `🇮🇹 MangaWorld (${getDomainShortSuffix(state.activeDomain)})`,
                 readUrl: buildMangaReadUrl(activeDetailManga, chapNum, savedHash)
             });
         }
@@ -1783,9 +1800,9 @@ function renderEmergencyExternalPanel(mangaObj, chapNum) {
             cls: 'bg-amber-500/20 hover:bg-amber-500/30 border-amber-500/50 text-amber-200'
         }] : []),
         {
-            title: `🇮🇹 Apri su MangaWorld (${(state.activeDomain || 'https://www.mangaworld.mx').replace('https://www.', '')})`,
+            title: mangaObj.is18 ? `🔞🇮🇹 Apri su MangaWorldAdult (mangaworldadult.org)` : `🇮🇹 Apri su MangaWorld (${(state.activeDomain || 'https://www.mangaworld.me').replace('https://www.', '')})`,
             sub: `${mangaObj.name} — Capitolo ${chapNum}`,
-            href: mwUrl,
+            href: mangaObj.is18 && lookupVerifiedMwAdultSlug(mangaObj.name) ? `https://www.mangaworldadult.org/manga/${lookupVerifiedMwAdultSlug(mangaObj.name)}` : mwUrl,
             cls: 'bg-emerald-500/20 hover:bg-emerald-500/30 border-emerald-500/50 text-emerald-200'
         },
         {

@@ -90,6 +90,43 @@ const MANGAPLUS_IDS = {
 };
 
 // Serie verificate su WeebCentral HD (5° Motore Parallelo per ultimi capitoli Shueisha/Seinen/Manhwa)
+
+// Serie 18+ verificate su MangaWorldAdult (.org) — risoluzione 0ms senza passare da /archive (aggira il bug dei titoli troncati a 23 caratteri nel DB MangaWorldAdult!)
+const VERIFIED_MWADULT_SLUGS = {
+    "hypnotist security guard": "4694/hypnotist-security-guar",
+    "hypnotist security guar": "4694/hypnotist-security-guar",
+    "absolute hypnosis in another world": "3242/absolute-hypnosis-in-another-world",
+    "someone stop her!": "3880/someone-stop-her",
+    "someone stop her": "3880/someone-stop-her",
+    "sextudy group": "2683/sextudy-group",
+    "the carry": "3161/the-carry",
+    "a pervert's daily life": "2643/a-pervert-s-daily-life",
+    "a pervert’s daily life": "2643/a-pervert-s-daily-life",
+    "learning the hard way": "2508/learning-the-hard-way",
+    "private tutoring in these trying times": "3251/private-tutoring-in-these-trying-times",
+    "love parameter": "1947/love-parameter",
+    "is there an empty room?": "2452/is-there-an-empty-room",
+    "is there an empty room": "2452/is-there-an-empty-room",
+    "collapse & rewind": "2704/collapse-and-rewind",
+    "collapse and rewind": "2704/collapse-and-rewind",
+    "his return": "2813/his-return",
+    "no escape": "4838/no-escape",
+    "in her place": "4996/in-her-place",
+    "analogue": "4596/analogue"
+};
+
+function lookupVerifiedMwAdultSlug(name) {
+    const clean = String(name || '').toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim();
+    if (!clean) return '';
+    if (VERIFIED_MWADULT_SLUGS[clean]) return VERIFIED_MWADULT_SLUGS[clean];
+    const noPunct = clean.replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ').trim();
+    for (const [k, v] of Object.entries(VERIFIED_MWADULT_SLUGS)) {
+        const kClean = k.replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ').trim();
+        if (noPunct === kClean) return v;
+    }
+    return '';
+}
+
 const VERIFIED_WEEBCENTRAL_SERIES = {
     "one piece": "01J76XY7E9FNDZ1DBBM6PBJPFK",
     "jujutsu kaisen": "01J76XYCERXE60T7FKM7Q0H72F",
@@ -182,7 +219,7 @@ const USER_MANGABENTO_RAW = [
 // 38+ Fonti Complete con toggle attivo/disattivo per influenzare la priorità nel motore universale
 const ALL_SOURCES_CATALOG = [
     { id: 'mangadex', name: 'MangaDex Universal API (IT/EN)', lang: 'it', flag: '🇮🇹', domain: 'api.mangadex.org', directScan: true, nsfw: false, searchUrl: 'https://mangadex.org/titles?q={q}' },
-    { id: 'mangaworld', name: 'MangaWorld ITA (?style=list)', lang: 'it', flag: '🇮🇹', domain: 'www.mangaworld.mx', directScan: true, nsfw: false, searchUrl: 'https://www.mangaworld.mx/archive?keyword={q}' },
+    { id: 'mangaworld', name: 'MangaWorld ITA (?style=list)', lang: 'it', flag: '🇮🇹', domain: 'www.mangaworld.me', directScan: true, nsfw: false, searchUrl: 'https://www.mangaworld.me/archive?keyword={q}' },
     { id: 'mangaworldadult', name: 'MangaworldAdult (?style=list)', lang: 'it', flag: '🇮🇹', domain: 'www.mangaworldadult.org', directScan: true, nsfw: true, searchUrl: 'https://www.mangaworldadult.org/archive?keyword={q}' },
     { id: 'mangadistrict', name: 'MangaDistrict HD (Manhwa & 18+ ENG)', lang: 'en', flag: '🇬🇧', domain: 'mangadistrict.com', directScan: true, nsfw: true, searchUrl: 'https://mangadistrict.com/?s={q}&post_type=wp-manga' },
     { id: 'manga18club', name: 'Manga18.club (Webtoon & Raw 18+)', lang: 'en', flag: '🇬🇧', domain: 'manga18.club', directScan: true, nsfw: true, searchUrl: 'https://manga18.club/list-manga/{q}' },

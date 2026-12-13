@@ -1321,9 +1321,20 @@ async function kfTrRunChapter() {
     let next = 0, done = 0, failed = 0, limitHit = false;
     const stillValid = () => kfTrActive && runId === kfTrRunId;
 
+    const donePages = new Set();
+    const pickNextPage = () => {
+        const cur = Math.min(Math.max(1, readerState.currentPage || 1), n);
+        for (const cand of [cur, cur + 1, ...order]) {
+            if (cand >= 1 && cand <= n && !donePages.has(cand)) {
+                donePages.add(cand);
+                return cand;
+            }
+        }
+        return undefined;
+    };
     const worker = async () => {
         while (stillValid() && !limitHit) {
-            const pg = order[next++];
+            const pg = pickNextPage();
             if (pg === undefined) return;
             const key = kfTrKey(chap, pg);
             if (!kfTrCache.has(key)) {

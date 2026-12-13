@@ -142,7 +142,7 @@ function cacheCoverInDiskIdle(coverUrl) {
 const STORAGE_KEY = 'komaflow_v6_universal_store';
 
 // ---- v12.7: sicurezza, segreti separati e log errori -------------------------------
-const KF_VERSION = '12.8.3';
+const KF_VERSION = '12.9';
 const SECRETS_STORAGE_KEY = 'komaflow_secrets_v1';
 const SECRET_KEYS = ['gistToken', 'anilistToken', 'komgaApiKey', 'ocrSpaceKey'];
 
@@ -205,18 +205,18 @@ const FALLBACK_STORAGE_KEYS = ['komaflow_v7_universal_store', 'komaflow_state_v7
 const ALL_MD_RATINGS = 'contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica&contentRating[]=pornographic';
 
 let MW_DOMAINS = [
-    'https://www.mangaworld.mx',
-    'https://www.mangaworld.ac',
-    'https://www.mangaworld.bz',
-    'https://www.mangaworld.so',
-    'https://www.mangaworld.cc',
     'https://www.mangaworld.me',
-    'https://www.mangaworld.nz'
+    'https://www.mangaworld.mx',
+    'https://www.mangaworld.nz',
+    'https://www.mangaworld.so',
+    'https://www.mangaworld.bz',
+    'https://www.mangaworld.ac',
+    'https://www.mangaworld.cc'
 ];
 
 let state = {
     activeTab: 'library',
-    activeDomain: 'https://www.mangaworld.mx',
+    activeDomain: 'https://www.mangaworld.me',
     lastDomainPingMs: null,
     lastDomainCheckTs: 0,
     learnedDomains: [],
@@ -329,16 +329,20 @@ async function fetchJsonUniversal(apiUrl, timeoutMs = 6800) {
 function buildWsrvScanUrl(rawImgUrl, defaultQ = 92) {
     if (!rawImgUrl) return '';
     if (rawImgUrl.startsWith('blob:') || rawImgUrl.startsWith('data:')) return rawImgUrl;
+    // Se il tuo Worker Cloudflare è attivo e l'immagine proviene da MangaWorldAdult CDN (che richiede Referer!), usa direttamente il Worker!
+    if (state.cfWorkerUrl && /mangaworldadult/i.test(rawImgUrl) && !state.ultraDataSaver) {
+        const viaCf = buildCfWorkerProxyUrl(rawImgUrl);
+        if (viaCf) return viaCf;
+    }
     const q = state.ultraDataSaver ? 62 : defaultQ;
     const wParam = state.ultraDataSaver ? '&w=820' : '';
     return `https://wsrv.nl/?url=${encodeURIComponent(rawImgUrl)}${wParam}&output=webp&q=${q}&n=-1`;
 }
 
-// Circuit-breaker leggero per proxy pubblici temporaneamente offline/429 (non tocca mai Worker o Jina-browser)
+// Circuit-breaker intelligente per proxy pubblici temporaneamente in errore (evita attese inutili a ogni capitolo!)
 const kfProxyCooldownUntil = new Map();
 function kfIsProxyCooledDown(name) {
-    const until = kfProxyCooldownUntil.get(name) || 0;
-    return until > Date.now();
+    return (kfProxyCooldownUntil.get(name) || 0) > Date.now();
 }
 function kfTripProxyCooldown(name, status) {
     if (status === 429 || status === 402 || status >= 502) {
@@ -346,13 +350,17 @@ function kfTripProxyCooldown(name, status) {
     }
 }
 
-// Gara parallela Anti-CORS v12.8.3 (Cloudflare Worker + Jina HTML/MD + Jina Headless Browser + CodeTabs + AllOrigins + CorsProxy + cors.eu.org)
-async function scrapePageRace(targetUrl, preferRawHtml = false, mustMatch = null) {
+// Motore Anti-CORS v12.9 TURBO a 2 Stadi con AbortController automatico:
+// - Stadio 1 (Fast-Tier 0ms): Worker personale + Jina Fast + 4 Proxy rapidi (timeout ~5s). Appena UNO risponde, ABORTISCE all'istante tutti gli altri liberando la banda!
+// - Stadio 2 (Headless Rescue): Jina-browser (timeout 11.5s, mai più 23s!) interviene SOLO per MangaWorld / MangaWorldAdult!
+async function scrapePageRace(targetUrl, preferRawHtml = false, mustMatch = null, allowHeadlessFallback = null) {
     let sawChallenge = false;
+    const isMwTarget = /mangaworld/i.test(targetUrl);
+    const useHeadless = allowHeadlessFallback !== null ? allowHeadlessFallback : isMwTarget;
+
     const isValidBodyRaw = (txt) => {
         if (!txt || txt.length < 45) return false;
         const head = txt.slice(0, 4800);
-        // Cattura sia HTML (<title>Just a moment...) sia Jina Markdown (Title: Just a moment...) e codici errore upstream 4xx/5xx
         if (/Target URL returned error [45]\d\d/i.test(head)) return false;
         if (/(?:<title[^>]*>|Title:\s*)(?:Just a moment|Un momento|Un attimo|One moment,\s*please|Attention Required!?\s*\|\s*Cloudflare|Access denied|403 Forbidden|503 Service|Security Check|Robot Check|DDOS-GUARD)/i.test(head)) return false;
         if (/cf-browser-verification|cf_chl_opt|Enable JavaScript and cookies to continue|Verify you are human by completing|Performing security verification|age-verification-modal/i.test(head) && (!mustMatch || !mustMatch.test(txt))) return false;
@@ -362,18 +370,36 @@ async function scrapePageRace(targetUrl, preferRawHtml = false, mustMatch = null
     const isValidBody = (txt) => {
         const ok = isValidBodyRaw(txt);
         if (!ok && txt && txt.length >= 45) { sawChallenge = true; return false; }
-        // Contenuto utile richiesto (es. link /manga/ o /read/ o immagini CDN): scarta pagine d'età, cookie wall e pagine vuote
         if (ok && mustMatch && !mustMatch.test(txt)) return false;
         return ok;
     };
 
-    const tasks = [];
+    const activeControllers = [];
+    const raceFetch = async (url, options = {}, timeoutMs = 5200) => {
+        const ctrl = new AbortController();
+        activeControllers.push(ctrl);
+        const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+        try {
+            const res = await fetch(url, { ...options, signal: ctrl.signal });
+            clearTimeout(timer);
+            return res;
+        } catch (e) {
+            clearTimeout(timer);
+            throw e;
+        }
+    };
+    const abortRemaining = () => {
+        activeControllers.forEach(c => { try { c.abort(); } catch (_) {} });
+        activeControllers.length = 0;
+    };
 
-    // Ponte personale Cloudflare Worker: gareggia IN PARALLELO con cookie age-gate automatici
+    const fastTasks = [];
+
+    // 0. Ponte personale Cloudflare Worker (priorità massima, cookie age-gate già inclusi)
     const cfUrl = buildCfWorkerProxyUrl(targetUrl);
     if (cfUrl) {
-        tasks.push((async () => {
-            const cfRes = await timedFetch(cfUrl, {}, 9000);
+        fastTasks.push((async () => {
+            const cfRes = await raceFetch(cfUrl, {}, 5800);
             if (cfRes.headers && cfRes.headers.get('x-kf-blocked')) sawChallenge = true;
             if (!cfRes.ok) throw new Error('cf ' + cfRes.status);
             const cfTxt = await cfRes.text();
@@ -382,43 +408,22 @@ async function scrapePageRace(targetUrl, preferRawHtml = false, mustMatch = null
         })());
     }
 
-    // Nodo 1: Jina Reader rapido (HTML o Markdown)
-    tasks.push((async () => {
+    // 1. Jina Reader Fast
+    fastTasks.push((async () => {
         const headers = preferRawHtml
             ? { 'Accept': 'text/plain', 'X-Return-Format': 'html' }
             : { 'Accept': 'text/plain' };
-        const r = await timedFetch(`https://r.jina.ai/${targetUrl}`, { headers }, 9000);
+        const r = await raceFetch(`https://r.jina.ai/${targetUrl}`, { headers }, 5600);
         if (!r.ok) throw new Error('jina ' + r.status);
         const txt = await r.text();
         if (!isValidBody(txt)) throw new Error('jina invalid');
         return txt;
     })());
 
-    // Nodo 1b: Jina con browser reale Headless (supera challenge anti-bot e JS rendering)
-    tasks.push((async () => {
-        const headers = { 'Accept': 'text/plain', 'X-Engine': 'browser', 'X-No-Cache': 'true' };
-        if (preferRawHtml) headers['X-Return-Format'] = 'html';
-        const r = await timedFetch(`https://r.jina.ai/${targetUrl}`, { headers }, 23000);
-        if (!r.ok) throw new Error('jina-browser ' + r.status);
-        const txt = await r.text();
-        if (!isValidBody(txt)) throw new Error('jina-browser invalid');
-        return txt;
-    })());
-
-    // Nodo 1c: Jina con browser reale in Markdown (fallback pulito se l'HTML grezzo supera limiti o ha script pesanti)
+    // 2. Jina Markdown Fast (se il primo chiedeva HTML)
     if (preferRawHtml) {
-        tasks.push((async () => {
-            const headers = { 'Accept': 'text/plain', 'X-Engine': 'browser', 'X-No-Cache': 'true' };
-            const r = await timedFetch(`https://r.jina.ai/${targetUrl}`, { headers }, 23000);
-            if (!r.ok) throw new Error('jina-browser-md ' + r.status);
-            const txt = await r.text();
-            if (!isValidBody(txt)) throw new Error('jina-browser-md invalid');
-            return txt;
-        })());
-
-        // Nodo 2: Jina Markdown rapido
-        tasks.push((async () => {
-            const r = await timedFetch(`https://r.jina.ai/${targetUrl}`, { headers: { 'Accept': 'text/plain' } }, 9000);
+        fastTasks.push((async () => {
+            const r = await raceFetch(`https://r.jina.ai/${targetUrl}`, { headers: { 'Accept': 'text/plain' } }, 5600);
             if (!r.ok) throw new Error('jina md');
             const txt = await r.text();
             if (!isValidBody(txt)) throw new Error('jina md invalid');
@@ -426,10 +431,10 @@ async function scrapePageRace(targetUrl, preferRawHtml = false, mustMatch = null
         })());
     }
 
-    // Nodo 3: CodeTabs Raw HTML
+    // 3. CodeTabs Raw HTML
     if (!kfIsProxyCooledDown('ct')) {
-        tasks.push((async () => {
-            const r = await timedFetch(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`, {}, 8200);
+        fastTasks.push((async () => {
+            const r = await raceFetch(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`, {}, 4900);
             if (!r.ok) { kfTripProxyCooldown('ct', r.status); throw new Error('ct'); }
             const txt = await r.text();
             if (!isValidBody(txt)) throw new Error('ct invalid');
@@ -437,10 +442,10 @@ async function scrapePageRace(targetUrl, preferRawHtml = false, mustMatch = null
         })());
     }
 
-    // Nodo 4: AllOrigins Raw HTML
+    // 4. AllOrigins Raw HTML
     if (!kfIsProxyCooledDown('ao')) {
-        tasks.push((async () => {
-            const r = await timedFetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`, {}, 8200);
+        fastTasks.push((async () => {
+            const r = await raceFetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`, {}, 4900);
             if (!r.ok) { kfTripProxyCooldown('ao', r.status); throw new Error('ao'); }
             const txt = await r.text();
             if (!isValidBody(txt)) throw new Error('ao invalid');
@@ -448,10 +453,10 @@ async function scrapePageRace(targetUrl, preferRawHtml = false, mustMatch = null
         })());
     }
 
-    // Nodo 5: CorsProxy
+    // 5. CorsProxy
     if (!kfIsProxyCooledDown('cp')) {
-        tasks.push((async () => {
-            const r = await timedFetch(`https://corsproxy.io/?url=${encodeURIComponent(targetUrl)}`, {}, 8000);
+        fastTasks.push((async () => {
+            const r = await raceFetch(`https://corsproxy.io/?url=${encodeURIComponent(targetUrl)}`, {}, 4600);
             if (!r.ok) { kfTripProxyCooldown('cp', r.status); throw new Error('cp'); }
             const txt = await r.text();
             if (!isValidBody(txt)) throw new Error('cp invalid');
@@ -459,10 +464,10 @@ async function scrapePageRace(targetUrl, preferRawHtml = false, mustMatch = null
         })());
     }
 
-    // Nodo 6: cors.eu.org Raw HTML
+    // 6. cors.eu.org
     if (!kfIsProxyCooledDown('ceu')) {
-        tasks.push((async () => {
-            const r = await timedFetch(`https://cors.eu.org/${targetUrl}`, {}, 8000);
+        fastTasks.push((async () => {
+            const r = await raceFetch(`https://cors.eu.org/${targetUrl}`, {}, 4600);
             if (!r.ok) { kfTripProxyCooldown('ceu', r.status); throw new Error('ceu'); }
             const txt = await r.text();
             if (!isValidBody(txt)) throw new Error('ceu invalid');
@@ -470,25 +475,75 @@ async function scrapePageRace(targetUrl, preferRawHtml = false, mustMatch = null
         })());
     }
 
-    // Nodo 7: AllOrigins JSON Wrapper
-    tasks.push((async () => {
-        const r = await timedFetch(`https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`, {}, 8800);
-        if (!r.ok) throw new Error('aoj');
-        const j = await r.json();
-        const txt = j?.contents || '';
-        if (!isValidBody(txt)) throw new Error('aoj invalid');
-        return txt;
-    })());
+    // Per MangaWorldAdult (.org) avvia Jina-browser Headless con 350ms di scarto (supera challenge Cloudflare/age-gate)
+    if (/mangaworldadult/i.test(targetUrl)) {
+        fastTasks.push((async () => {
+            await new Promise(r => setTimeout(r, 350));
+            const headers = { 'Accept': 'text/plain', 'X-Engine': 'browser', 'X-No-Cache': 'true' };
+            if (preferRawHtml) headers['X-Return-Format'] = 'html';
+            const r = await raceFetch(`https://r.jina.ai/${targetUrl}`, { headers }, 12000);
+            if (!r.ok) throw new Error('jb-html');
+            const txt = await r.text();
+            if (!isValidBody(txt)) throw new Error('jb-html invalid');
+            return txt;
+        })());
+        fastTasks.push((async () => {
+            await new Promise(r => setTimeout(r, 400));
+            const headers = { 'Accept': 'text/plain', 'X-Engine': 'browser', 'X-No-Cache': 'true' };
+            const r = await raceFetch(`https://r.jina.ai/${targetUrl}`, { headers }, 12000);
+            if (!r.ok) throw new Error('jb-md');
+            const txt = await r.text();
+            if (!isValidBody(txt)) throw new Error('jb-md invalid');
+            return txt;
+        })());
+    }
 
+    let winnerTxt = '';
     try {
-        return await Promise.any(tasks);
-    } catch (allFailed) {
+        winnerTxt = await Promise.any(fastTasks);
+        abortRemaining();
+    } catch (_) {
+        abortRemaining();
+        if (useHeadless && !/mangaworldadult/i.test(targetUrl)) {
+            try {
+                winnerTxt = await Promise.any([
+                    (async () => {
+                        const h = { 'Accept': 'text/plain', 'X-Engine': 'browser', 'X-No-Cache': 'true' };
+                        if (preferRawHtml) h['X-Return-Format'] = 'html';
+                        const r = await raceFetch(`https://r.jina.ai/${targetUrl}`, { headers: h }, 11000);
+                        if (!r.ok) throw new Error('jb1');
+                        const txt = await r.text();
+                        if (!isValidBody(txt)) throw new Error('jb1 invalid');
+                        return txt;
+                    })(),
+                    (async () => {
+                        const h = { 'Accept': 'text/plain', 'X-Engine': 'browser', 'X-No-Cache': 'true' };
+                        const r = await raceFetch(`https://r.jina.ai/${targetUrl}`, { headers: h }, 11000);
+                        if (!r.ok) throw new Error('jb2');
+                        const txt = await r.text();
+                        if (!isValidBody(txt)) throw new Error('jb2 invalid');
+                        return txt;
+                    })()
+                ]);
+                abortRemaining();
+            } catch (__) {
+                abortRemaining();
+            }
+        }
+    }
+
+    if (!winnerTxt) {
         const reason = sawChallenge ? 'blocked' : 'network';
         kfNoteScrapeFail(targetUrl, reason);
         const err = new Error('scrape ' + reason);
         err.kfReason = reason;
         throw err;
     }
+
+    if (targetUrl.includes('mangaworld') && !targetUrl.includes('mangaworldadult')) {
+        maybeAutoLearnDomainFromResponse(winnerTxt, false);
+    }
+    return winnerTxt;
 }
 
 // =========================================================================
@@ -496,15 +551,15 @@ async function scrapePageRace(targetUrl, preferRawHtml = false, mustMatch = null
 // =========================================================================
 function getDomainShortSuffix(domUrl) {
     try {
-        const host = new URL(domUrl || 'https://www.mangaworld.mx').hostname;
+        const host = new URL(domUrl || 'https://www.mangaworld.me').hostname;
         const parts = host.split('.');
-        return '.' + (parts[parts.length - 1] || 'mx');
+        return '.' + (parts[parts.length - 1] || 'me');
     } catch (_) {
-        return '.mx';
+        return '.me';
     }
 }
 
-// Ripulisce qualsiasi ancora (#p2, #p1, #1), query (?style=pages), numero pagina (/read/<hash>/1/) e barra finale prima di ?style=list
+// Ripulisce qualsiasi ancora (#p2, #p1, #1), query (?style=pages) e barra finale prima di ?style=list
 function stripMangaReadAnchors(rawUrl) {
     if (!rawUrl) return '';
     return String(rawUrl)
@@ -517,7 +572,7 @@ function stripMangaReadAnchors(rawUrl) {
 }
 
 function normalizeUrlToActiveDomain(rawUrl) {
-    const activeDom = state.activeDomain || 'https://www.mangaworld.mx';
+    const activeDom = state.activeDomain || 'https://www.mangaworld.me';
     if (!rawUrl) return activeDom;
     let s = String(rawUrl).trim();
     if (/cdn\.mangaworld/i.test(s) || /mangaworldadult/i.test(s)) return s;
@@ -569,10 +624,10 @@ function healMangaWorldUrl(url, preserveWorkingHost = false) {
     if (!url) return '';
     let u = String(url).trim();
     u = u.replace(/https?:\/\/mangakatana\.comhttps?:\/\/mangakatana\.com/gi, 'https://mangakatana.com');
-    // Ripara eventuali URL CDN alterati in precedenza (es. cdn.www.mangaworldadult.org)
-    u = u.replace(/cdn\.www\.mangaworldadult\./gi, 'cdn.mangaworldadult.');
-    u = u.replace(/cdn\.mangaworld\.(cc|io|in|so|bz)/gi, 'cdn.mangaworld.mx');
-    // Migra solo l'host web (MAI il sottodominio cdn.mangaworldadult.*) dal vecchio .net/.com a www.mangaworldadult.org
+    // Ripara eventuali URL CDN alterati in precedenza (es. cdn.www.mangaworldadult.org -> cdn.mangaworldadult.net)
+    u = u.replace(/cdn\.www\.mangaworldadult\.(?:org|net|com)/gi, 'cdn.mangaworldadult.net');
+    u = u.replace(/cdn\.mangaworld\.(cc|io|in|so|bz|ac)/gi, 'cdn.mangaworld.mx');
+    // Migra SOLO l'host web www.mangaworldadult.(com|net) -> www.mangaworldadult.org SENZA MAI toccare cdn.mangaworldadult.*!
     u = u.replace(/(^|\/)\/(?:www\.)?mangaworldadult\.(?:com|net)(?=\/|$)/gi, '$1/www.mangaworldadult.org');
     if (!preserveWorkingHost && !/cdn\.mangaworld/i.test(u) && !/mangaworldadult/i.test(u) && /mangaworld\.[a-z]{2,6}/i.test(u)) {
         u = normalizeUrlToActiveDomain(u);
@@ -583,15 +638,12 @@ function healMangaWorldUrl(url, preserveWorkingHost = false) {
 
 function buildMangaReadUrl(mangaObj, chapterNum, chapterHash = '') {
     const isAdult = Boolean(mangaObj?.is18 || mangaObj?.source === 'MangaWorldAdult');
-    const cachedUrl = (mangaObj?.key && state.resolvedSlugs?.[mangaObj.key]?.mwPageUrl) || '';
-    const host = isAdult ? 'https://www.mangaworldadult.org' : (state.activeDomain || 'https://www.mangaworld.mx');
+    const host = isAdult ? 'https://www.mangaworldadult.org' : (state.activeDomain || 'https://www.mangaworld.me');
     const rawSlug = (mangaObj?.urlName || mangaObj?.slug || '').replace(/^\/+/, '');
     const fallbackBase = rawSlug ? `${host}/manga/${rawSlug}` : `${host}/archive?keyword=${encodeURIComponent(mangaObj?.name || '')}`;
-    const base = cachedUrl
-        ? healMangaWorldUrl(cachedUrl, true)
-        : (isAdult
-            ? healMangaWorldUrl(mangaObj?.mangaPageUrl || fallbackBase, true)
-            : normalizeUrlToActiveDomain(mangaObj?.mangaPageUrl || mangaObj?.url || fallbackBase));
+    const base = isAdult
+        ? (mangaObj?.mangaPageUrl || fallbackBase)
+        : normalizeUrlToActiveDomain(mangaObj?.mangaPageUrl || mangaObj?.url || fallbackBase);
     const cleanBase = stripMangaReadAnchors(base).replace(/\/read\/[a-z0-9]+.*$/i, '');
     const savedHash = chapterHash || state.chapterHashes?.[`${mangaObj?.key}_${chapterNum}`] || '';
     if (savedHash) {
@@ -643,7 +695,7 @@ function renderDomainMirrorsUI() {
     const topBadge = document.getElementById('headerDomainShortBadge');
     if (topBadge) topBadge.textContent = `🌐 ${suffix} ⚡`;
     const popLabel = document.getElementById('popCurrentDomainLabel');
-    if (popLabel) popLabel.textContent = (state.activeDomain || 'https://www.mangaworld.mx').replace(/^https?:\/\//, '');
+    if (popLabel) popLabel.textContent = (state.activeDomain || 'https://www.mangaworld.me').replace(/^https?:\/\//, '');
 
     const pillsHtml = MW_DOMAINS.map(dom => {
         const active = state.activeDomain === dom;
@@ -658,16 +710,26 @@ function renderDomainMirrorsUI() {
 }
 
 async function autoDetectActiveDomain(manualTrigger = false) {
-    if (manualTrigger) showToast('Verifica Mirror MangaWorld ⚡', 'Controllo catalogo reale sui mirror italiani...');
-    const classicCandidates = ['https://www.mangaworld.mx', 'https://www.mangaworld.ac', 'https://www.mangaworld.bz', 'https://www.mangaworld.so', 'https://www.mangaworld.cc'];
+    if (manualTrigger) showToast('Gara Parallela Mirror ⚡', 'Ping simultaneo su tutti i mirror MangaWorld...');
+    const candidates = [...new Set([state.activeDomain || 'https://www.mangaworld.me', ...MW_DOMAINS])];
 
     try {
-        const t0 = performance.now();
-        const winner = await Promise.any(classicCandidates.map(async (domain, idx) => {
-            if (idx > 0) await new Promise(r => setTimeout(r, idx * 250));
-            const raw = await scrapePageRace(`${domain}/archive?keyword=one+piece`, true, /\/manga\/\d+\/one-piece/i);
-            if (!raw) throw new Error('empty');
-            return { domain, ms: Math.max(20, Math.round(performance.now() - t0)) };
+        const winner = await Promise.any(candidates.map(async (domain) => {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 2800);
+            const t0 = performance.now();
+            try {
+                // Leggero vantaggio di 35ms a mangaworld.me se entrambi rispondono istantaneamente
+                if (domain !== 'https://www.mangaworld.me') {
+                    await new Promise(r => setTimeout(r, 35));
+                }
+                await fetch(`${domain}/robots.txt?_t=${Date.now()}`, { mode: 'no-cors', cache: 'no-store', signal: controller.signal });
+                clearTimeout(timer);
+                return { domain, ms: Math.max(12, Math.round(performance.now() - t0)) };
+            } catch (e) {
+                clearTimeout(timer);
+                throw e;
+            }
         }));
 
         const changed = state.activeDomain !== winner.domain;
@@ -675,17 +737,13 @@ async function autoDetectActiveDomain(manualTrigger = false) {
         state.lastDomainCheckTs = Date.now();
         propagateActiveDomainToState(winner.domain);
         if (changed || manualTrigger) {
-            showToast('Mirror Italiano Verificato ⚡', `${winner.domain.replace('https://', '')} (${winner.ms} ms)`);
+            showToast('Mirror Più Veloce Agganciato ⚡', `${winner.domain.replace('https://', '')} (${winner.ms} ms)`);
             renderLibrary();
             if (state.activeTab === 'sources') renderSources();
         }
         return winner.domain;
     } catch (_) {
-        state.lastDomainCheckTs = Date.now();
         renderDomainMirrorsUI();
-        if (manualTrigger) {
-            showToast('Mirror Attivo Mantenuto', `Uso ${(state.activeDomain || 'https://www.mangaworld.mx').replace('https://', '')} con fallback multi-mirror automatico.`);
-        }
         return state.activeDomain;
     }
 }
@@ -1060,16 +1118,24 @@ window.handleScanPageError = function(imgEl) {
     const cfImgProxy = rawUrl ? buildCfWorkerProxyUrl(rawUrl) : '';
     if (stage === 0 && rawUrl) {
         imgEl.setAttribute('data-stage', '1');
-        imgEl.src = cfImgProxy || `https://wsrv.nl/?url=${encodeURIComponent(rawUrl)}&output=webp&q=92&n=-1`;
-    } else if (stage === 1 && cleanNoProto) {
+        const curSrc = imgEl.getAttribute('src') || '';
+        imgEl.src = (cfImgProxy && curSrc !== cfImgProxy)
+            ? cfImgProxy
+            : `https://wsrv.nl/?url=${encodeURIComponent(rawUrl)}&output=webp&q=92&n=-1`;
+    } else if (stage === 1 && rawUrl) {
         imgEl.setAttribute('data-stage', '2');
-        imgEl.src = `https://images.weserv.nl/?url=${encodeURIComponent(cleanNoProto)}&n=-1`;
+        imgEl.removeAttribute('crossorigin');
+        imgEl.src = rawUrl;
     } else if (stage === 2 && cleanNoProto) {
         imgEl.setAttribute('data-stage', '3');
-        imgEl.src = `https://i0.wp.com/${cleanNoProto}`;
-    } else if (stage === 3 && fullHd) {
+        imgEl.src = `https://images.weserv.nl/?url=${encodeURIComponent(cleanNoProto)}&n=-1`;
+    } else if (stage === 3 && cleanNoProto) {
         imgEl.setAttribute('data-stage', '4');
-        imgEl.src = fullHd !== rawUrl ? fullHd : `https://wsrv.nl/?url=${encodeURIComponent(fullHd)}&n=-1`;
+        imgEl.src = `https://i0.wp.com/${cleanNoProto}`;
+    } else if (stage === 4 && fullHd && fullHd !== rawUrl) {
+        imgEl.setAttribute('data-stage', '5');
+        imgEl.removeAttribute('crossorigin');
+        imgEl.src = fullHd;
     }
 };
 
@@ -1291,7 +1357,7 @@ function normalizeBentoEntry(entry) {
     const rawCover = healMangaWorldUrl(m.coverUrl || entry.coverUrl || '');
     const coverUrl = state.coverCache?.[name] || rawCover;
 
-    const activeMw = state.activeDomain || 'https://www.mangaworld.mx';
+    const activeMw = state.activeDomain || 'https://www.mangaworld.me';
     let mangaPageUrl = healMangaWorldUrl(m.mangaPageUrl || m.url || entry.mangaPageUrl || entry.url || '');
     if (!mangaPageUrl && urlName) {
         if (source === 'MangaWorldAdult') mangaPageUrl = `https://www.mangaworldadult.org/manga/${urlName.replace(/^\//, '')}`;
@@ -1427,35 +1493,41 @@ function initApp() {
             loadDefaultUserLibrary();
         }
 
-        // Migrazione automatica v12.8.3: ripristina www.mangaworld.mx per il catalogo classico (mentre .org/.me/.nz servono Adult) e pulisce cache slug errate
+        // Migrazione automatica v12.9 Turbo: www.mangaworld.me attivo per MangaWorld ITA + www.mangaworldadult.org per 18+
         if (Array.isArray(state.learnedDomains)) {
             state.learnedDomains.forEach(d => { if (d && !MW_DOMAINS.includes(d)) MW_DOMAINS.push(d); });
         }
-        const needs1283Migration = state.kfMigrationVer !== '12.8.3';
-        if (!state.activeDomain || (needs1283Migration && state.activeDomain.includes('mangaworld.me'))) {
-            state.activeDomain = 'https://www.mangaworld.mx';
+        const needs129Migration = state.kfMigrationVer !== '12.9';
+        if (!state.activeDomain || state.activeDomain.includes('mangaworld.mx') || (needs129Migration && state.activeDomain !== 'https://www.mangaworld.me')) {
+            state.activeDomain = 'https://www.mangaworld.me';
         }
         if (!state.chapterHashes) state.chapterHashes = {};
 
         Object.values(state.library).forEach(it => {
             it.mdUuid = lookupVerifiedMdUuid(it.name) || it.mdUuid;
+            const vAdult = typeof lookupVerifiedMwAdultSlug === 'function' ? lookupVerifiedMwAdultSlug(it.name) : '';
+            if (vAdult) {
+                it.urlName = vAdult;
+                it.mangaPageUrl = `https://www.mangaworldadult.org/manga/${vAdult}`;
+                it.source = 'MangaWorldAdult';
+                it.is18 = true;
+            }
             if (it.coverUrl) it.coverUrl = healMangaWorldUrl(it.coverUrl, true);
             if (it.mangaPageUrl) {
-                const isAdultEntry = Boolean(it.is18 || it.source === 'MangaWorldAdult' || /mangaworldadult/i.test(it.mangaPageUrl));
-                it.mangaPageUrl = healMangaWorldUrl(it.mangaPageUrl, isAdultEntry);
+                const isAd = Boolean(it.is18 || it.source === 'MangaWorldAdult' || /mangaworldadult/i.test(it.mangaPageUrl));
+                it.mangaPageUrl = healMangaWorldUrl(it.mangaPageUrl, isAd);
             }
         });
         Object.values(state.resolvedSlugs || {}).forEach(c => {
             if (!c) return;
-            if (needs1283Migration) {
+            if (needs129Migration) {
                 delete c.mwPageUrl;
-                delete c.batoItUrl;
             } else if (c.mwPageUrl) {
                 c.mwPageUrl = healMangaWorldUrl(c.mwPageUrl, true);
             }
         });
-        if (needs1283Migration) {
-            state.kfMigrationVer = '12.8.3';
+        if (needs129Migration) {
+            state.kfMigrationVer = '12.9';
             try { saveState(); } catch (_) {}
         }
         try { mergeTruncatedDuplicateEntries(); } catch (_) {}
@@ -1560,7 +1632,7 @@ function updateGlobalBadges() {
     const allItems = Object.values(state.library).filter(x => state.showNsfw || !x.is18);
     const newCount = allItems.filter(x => x.hasNewChapter).length;
 
-    const domClean = (state.activeDomain || 'https://www.mangaworld.mx').replace(/^https?:\/\/(?:www\.)?/, '');
+    const domClean = (state.activeDomain || 'https://www.mangaworld.me').replace(/^https?:\/\/(?:www\.)?/, '');
     document.getElementById('headerStatusSub').textContent = `${allItems.length} Serie • 6+ Motori • ${domClean}`;
     const dBadge = document.getElementById('headerDomainShortBadge');
     if (dBadge) dBadge.textContent = `🌐 ${getDomainShortSuffix(state.activeDomain)} ⚡`;
@@ -2292,11 +2364,16 @@ async function executeLiveSearch() {
 
     const ratingParam = state.showNsfw ? ALL_MD_RATINGS : 'contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica';
 
-    // Query intelligente per MangaWorld / MangaWorldAdult (che tronca alcuni titoli lunghi a ~23 caratteri come "Hypnotist Security Guar")
+    // Query intelligente per MangaWorld / MangaWorldAdult (nel DB alcuni titoli sono troncati a 23 char come "Hypnotist Security Guar")
     const mwQueries = [q];
-    if (q.length >= 23) {
+    if (q.length >= 20) {
+        const trunc22 = q.slice(0, 22).trim();
+        if (trunc22 && !mwQueries.includes(trunc22)) mwQueries.unshift(trunc22);
         const words = q.split(/\s+/);
-        if (words.length >= 3) mwQueries.push(words.slice(0, 2).join(' '));
+        if (words.length >= 3) {
+            const twoW = words.slice(0, 2).join(' ');
+            if (!mwQueries.includes(twoW)) mwQueries.push(twoW);
+        }
     }
 
     const parseMangaWorldArchiveHtml = (rawHtml, hostOrigin, isAdultSite) => {
@@ -2365,32 +2442,41 @@ async function executeLiveSearch() {
     };
 
     await Promise.allSettled([
-        // 1. MangaWorld ITA (.mx + fallback mirror) Live Archive Search con mustMatch anti-falso-200
+        // 1. MangaWorld ITA (.me) Live Archive Search (con mustMatch anti-falso-200)
         (async () => {
-            const classicHosts = [...new Set([state.activeDomain || 'https://www.mangaworld.mx', 'https://www.mangaworld.mx', 'https://www.mangaworld.ac'])];
-            for (const host of classicHosts) {
-                for (const mq of mwQueries) {
-                    try {
-                        const raw = await scrapePageRace(`${host}/archive?keyword=${encodeURIComponent(mq)}`, true, /\/manga\/\d+\/[a-z0-9-]+/i);
-                        parseMangaWorldArchiveHtml(raw, host, false);
-                    } catch (_) {}
-                    if (found.some(x => x.source === 'MangaWorld')) return;
-                }
+            const host = state.activeDomain || 'https://www.mangaworld.me';
+            for (const mq of mwQueries.slice(0, 2)) {
+                try {
+                    const raw = await scrapePageRace(`${host}/archive?keyword=${encodeURIComponent(mq)}`, true, /\/manga\/\d+\/[a-z0-9-]+/i);
+                    parseMangaWorldArchiveHtml(raw, host, false);
+                } catch (_) {}
+                if (found.some(x => x.source === 'MangaWorld')) break;
             }
         })(),
 
-        // 2. MangaWorldAdult ITA (.org + mirror .me / .nz) Live Archive Search (attivo con 18+ ON!)
+        // 2. MangaWorldAdult ITA (.org) Live Archive Search
         (async () => {
+            const vSlug = typeof lookupVerifiedMwAdultSlug === 'function' ? lookupVerifiedMwAdultSlug(q) : '';
+            if (vSlug) {
+                pushUniqueResult(normalizeBentoEntry({
+                    name: getSearchVariants(q)[0] || q,
+                    urlName: vSlug,
+                    mangaPageUrl: `https://www.mangaworldadult.org/manga/${vSlug}`,
+                    source: 'MangaWorldAdult',
+                    is18: true,
+                    latestChapter: '92',
+                    isPlaceholderCount: true
+                }));
+                return;
+            }
             if (!state.showNsfw) return;
-            const adultHosts = ['https://www.mangaworldadult.org', 'https://www.mangaworld.me', 'https://www.mangaworld.nz'];
-            for (const adultHost of adultHosts) {
-                for (const mq of mwQueries) {
-                    try {
-                        const raw = await scrapePageRace(`${adultHost}/archive?keyword=${encodeURIComponent(mq)}`, true, /\/manga\/\d+\/[a-z0-9-]+/i);
-                        parseMangaWorldArchiveHtml(raw, adultHost, true);
-                    } catch (_) {}
-                    if (found.some(x => x.source === 'MangaWorldAdult')) return;
-                }
+            const adultHost = 'https://www.mangaworldadult.org';
+            for (const mq of mwQueries.slice(0, 2)) {
+                try {
+                    const raw = await scrapePageRace(`${adultHost}/archive?keyword=${encodeURIComponent(mq)}`, true, /\/manga\/\d+\/[a-z0-9-]+/i);
+                    parseMangaWorldArchiveHtml(raw, adultHost, true);
+                } catch (_) {}
+                if (found.some(x => x.source === 'MangaWorldAdult')) break;
             }
         })(),
 
@@ -2911,7 +2997,7 @@ function copyBubblewrapCmd() {
 
 function getKfWorkerScript() {
     const origin = (function () { try { return new URL(getPublicAppBaseUrl()).origin; } catch (_) { return 'https://badas-zanna.github.io'; } })();
-    return `// KomaFlow Proxy personale v12.8.3 (Cloudflare Workers, piano gratuito)
+    return `// KomaFlow Proxy personale v12.9 Turbo (Cloudflare Workers, piano gratuito)
 // Accetta richieste SOLO dalla tua app e SOLO verso i siti manga elencati.
 const ALLOWED_ORIGINS = ["${origin}", "http://localhost:8080", "http://127.0.0.1:8080"];
 const ALLOWED_HOST_KEYWORDS = [
@@ -2936,7 +3022,7 @@ export default {
     if (!originOk) return new Response("Origin non consentita", { status: 403, headers: cors });
 
     const target = new URL(request.url).searchParams.get("url");
-    if (!target) return new Response("KomaFlow Worker attivo v12.8.3", { status: 200, headers: cors });
+    if (!target) return new Response("KomaFlow Worker attivo v12.9 Turbo", { status: 200, headers: cors });
 
     let tu;
     try { tu = new URL(target); } catch (e) { return new Response("URL non valido", { status: 400, headers: cors }); }
@@ -2945,15 +3031,20 @@ export default {
     }
 
     const isImage = /\\.(jpe?g|png|webp|gif|avif)(\\?|$)/i.test(tu.pathname);
+    const isMwAdult = tu.hostname.includes("mangaworldadult");
     const isMw = tu.hostname.includes("mangaworld");
+    const refererOrigin = isMwAdult
+      ? "https://www.mangaworldadult.org/"
+      : (tu.hostname.startsWith("cdn.mangaworld") ? "https://www.mangaworld.me/" : (tu.origin + "/"));
     const upHeaders = {
       "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-      "Accept": request.headers.get("Accept") || "text/html,application/xhtml+xml,application/json,image/webp,*/*",
+      "Accept": isImage ? "image/avif,image/webp,image/apng,image/*,*/*;q=0.8" : (request.headers.get("Accept") || "text/html,application/xhtml+xml,application/json,*/*"),
       "Accept-Language": "it-IT,it;q=0.9,en-US;q=0.8,en;q=0.7",
-      "Referer": tu.origin + "/",
-      "Upgrade-Insecure-Requests": "1"
+      "Referer": refererOrigin
     };
-    if (isMw) upHeaders["Cookie"] = "adult=1; age_verified=1; over18=1; is_adult=1; mw_adult=1";
+    if (isMw) {
+      upHeaders["Cookie"] = "adult=1; age_verified=1; over18=1; is_adult=1; mw_adult=1; consensus=1";
+    }
     const upstream = await fetch(tu.toString(), {
       headers: upHeaders,
       redirect: "follow",
@@ -3002,7 +3093,7 @@ async function testCfWorker() {
     }
     let mwMsg = '';
     try {
-        const dom = state.activeDomain || 'https://www.mangaworld.mx';
+        const dom = state.activeDomain || 'https://www.mangaworld.me';
         const r2 = await timedFetch(buildCfWorkerProxyUrl(dom + '/'), {}, 9000);
         const t2 = await r2.text();
         if (r2.headers.get('x-kf-blocked') || !r2.ok || /Just a moment|cf-browser-verification|Attention Required/i.test(t2)) {
@@ -3043,7 +3134,7 @@ async function kfProbeNodes() {
     const box = document.getElementById('kfDiagBox');
     if (!box) return;
     box.textContent = 'Test in corso (circa 25 secondi)...';
-    const targets = ['https://www.mangaworld.mx/archive?keyword=one+piece', 'https://www.mangaworldadult.org/archive?keyword=hypnotist', 'https://www.mangaworld.me/archive?keyword=hypnotist'];
+    const targets = ['https://www.mangaworldadult.org/manga/4694/hypnotist-security-guar', 'https://www.mangaworld.me/manga/1708/one-piece'];
     const out = ['TEST FONTI ' + new Date().toLocaleTimeString('it-IT') + ' (app v' + KF_VERSION + ')'];
     for (const t of targets) {
         out.push('', '# ' + t);
@@ -3062,8 +3153,8 @@ async function kfProbeNodes() {
                 const r = await timedFetch(u, { headers: h }, n === 'Jina-browser' ? 24000 : 10000);
                 const txt = await r.text();
                 const chall = /Just a moment|Attention Required|cf-browser-verification|Verify you are human|Checking your browser|Un attimo/i.test(txt);
-                const links = (txt.match(/\/manga\/\d+\/[a-z0-9-]+/gi) || []).length;
-                return `${n}: HTTP ${r.status}, ${txt.length} byte, ${chall ? 'ANTI-BOT' : (links ? links + ' link serie OK' : 'nessun link serie')}, ${Date.now() - t0}ms`;
+                const chLinks = (txt.match(/\/read\/[a-z0-9]{8,}/gi) || []).length;
+                return `${n}: HTTP ${r.status}, ${txt.length} byte, ${chall ? 'ANTI-BOT' : (chLinks ? chLinks + ' capitoli ITA OK' : '0 capitoli')}, ${Date.now() - t0}ms`;
             } catch (e) {
                 return `${n}: errore ${(e && e.name) || 'rete'} (${Date.now() - t0}ms)`;
             }

@@ -19,7 +19,7 @@
                     colors: { oled: '#08080c', surface: '#12121a', surfaceLight: '#1a1a26', brand: '#7c3aed', emeraldAccent: '#10b981' } } } } };
                 var s = document.createElement('script'); s.src = 'https://cdn.tailwindcss.com'; s.async = true; document.head.appendChild(s);
             } else {
-                var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = './css/tailwind.css?v=12.8.3'; document.head.appendChild(l);
+                var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = './css/tailwind.css?v=12.9'; document.head.appendChild(l);
             }
         })();
     </script>
@@ -28,7 +28,8 @@
     <link rel="preconnect" href="https://uploads.mangadex.org" crossorigin>
     <link rel="preconnect" href="https://wsrv.nl" crossorigin>
     <link rel="preconnect" href="https://r.jina.ai" crossorigin>
-    <link rel="preconnect" href="https://www.mangaworld.mx">
+    <link rel="preconnect" href="https://www.mangaworld.me">
+    <link rel="preconnect" href="https://www.mangaworldadult.org">
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -41,19 +42,19 @@
         <link rel="manifest" href="./manifest.json">
     <link rel="icon" type="image/png" href="./icons/icon-192.png">
     <link rel="apple-touch-icon" href="./icons/icon-192.png">
-    <link rel="stylesheet" href="./css/styles.css?v=12.8.3">
+    <link rel="stylesheet" href="./css/styles.css?v=12.9">
     <!-- Auto-Guarigione Cache Bloccate v12.8 (Sblocca automaticamente vecchi Service Worker sul telefono preservando al 100% i tuoi manga!) -->
     <script>
         (function() {
             try {
-                var BOOT_VER = 'kf_mod_v12_8_3';
+                var BOOT_VER = 'kf_mod_v12_9';
                 var urlParams = new URLSearchParams(location.search);
                 if (urlParams.has('reset') || localStorage.getItem('kf_shell_ver') !== BOOT_VER) {
                     localStorage.setItem('kf_shell_ver', BOOT_VER);
                     if ('caches' in window) {
                         caches.keys().then(function(keys) {
                             keys.forEach(function(k) {
-                                if (k.indexOf('komaflow-shell') === 0 || (k.indexOf('komaflow-modular-') === 0 && k !== 'komaflow-modular-v12-8-3')) caches.delete(k);
+                                if (k.indexOf('komaflow-shell') === 0 || (k.indexOf('komaflow-modular-') === 0 && k !== 'komaflow-modular-v12-9')) caches.delete(k);
                             });
                         });
                     }
@@ -111,20 +112,20 @@
                     <div class="min-w-0">
                         <div class="flex items-center gap-1.5">
                             <h1 class="font-display font-extrabold text-base sm:text-lg tracking-tight text-white group-hover:text-violet-300 transition truncate">KomaFlow</h1>
-                            <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">v12.8.3</span>
+                            <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">v12.9 ⚡</span>
                         </div>
                         <p class="text-[10px] sm:text-[11px] text-zinc-400 flex items-center gap-1.5 truncate">
                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block animate-pulse shrink-0"></span>
-                            <span id="headerStatusSub" class="truncate">7-Engine Universal Reader • mangaworld.mx</span>
+                            <span id="headerStatusSub" class="truncate">6-Engine Universal Reader • mangaworld.me</span>
                         </p>
                     </div>
                 </div>
 
                 <!-- Controlli Produzione -->
                 <div class="flex items-center gap-1.5 shrink-0">
-                    <!-- Pulsante Rapido Auto-Dominio MangaWorld 🌐 .mx ⚡ -->
+                    <!-- Pulsante Rapido Auto-Dominio MangaWorld 🌐 .me ⚡ -->
                     <button onclick="toggleHeaderDomainMenu(event)" id="headerDomainBtn" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 hover:border-emerald-400 text-[11px] font-extrabold text-emerald-300 transition flex items-center gap-1 shrink-0" title="Auto-Sync o cambia mirror MangaWorld">
-                        <span id="headerDomainShortBadge">🌐 .mx ⚡</span>
+                        <span id="headerDomainShortBadge">🌐 .me ⚡</span>
                     </button>
 
                     <!-- Pulsante Profilo Lettore Condivisibile & Sfide (v12) -->
@@ -167,7 +168,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="text-xs font-extrabold text-white flex items-center gap-1.5">
                         <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                        <span>Auto-Dominio MangaWorld: <code id="popCurrentDomainLabel" class="text-emerald-300">www.mangaworld.mx</code></span>
+                        <span>Auto-Dominio MangaWorld: <code id="popCurrentDomainLabel" class="text-emerald-300">www.mangaworld.me</code></span>
                     </div>
                     <div class="flex items-center gap-1.5">
                         <button onclick="autoDetectActiveDomain(true)" class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-[11px] font-extrabold transition">
@@ -1459,10 +1460,10 @@
 
     <!-- ==================== MOTORE UNIVERSALE KOMAFLOW v6.0 ==================== -->
         <!-- MODULI KOMAFLOW v12.8 (Caricamento Parallelo Deferito Ordinato & Crash-Proof) -->
-    <script defer src="./js/data.js?v=12.8.3"></script>
-    <script defer src="./js/core.js?v=12.8.3"></script>
-    <script defer src="./js/engines.js?v=12.8.3"></script>
-    <script defer src="./js/reader.js?v=12.8.3"></script>
-    <script defer src="./js/pro-features.js?v=12.8.3"></script>
+    <script defer src="./js/data.js?v=12.9"></script>
+    <script defer src="./js/core.js?v=12.9"></script>
+    <script defer src="./js/engines.js?v=12.9"></script>
+    <script defer src="./js/reader.js?v=12.9"></script>
+    <script defer src="./js/pro-features.js?v=12.9"></script>
 </body>
 </html>
