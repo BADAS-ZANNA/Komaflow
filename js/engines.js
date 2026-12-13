@@ -848,7 +848,7 @@ async function extractPagesFromSourceVariant(variant, logFn) {
         const full = atHome?.chapter?.data || [];
 
         if (hash && (saver.length > 0 || full.length > 0)) {
-            const useSaver = state.ultraDataSaver || saver.length > 0;
+            const useSaver = Boolean(state.ultraDataSaver) && saver.length > 0; // HD di default: il risparmio dati solo se attivato
             const arr = (useSaver && saver.length > 0) ? saver : full;
             const modePath = (useSaver && saver.length > 0) ? 'data-saver' : 'data';
             return arr.map((f, idx) => {

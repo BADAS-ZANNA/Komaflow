@@ -142,9 +142,9 @@ function cacheCoverInDiskIdle(coverUrl) {
 const STORAGE_KEY = 'komaflow_v6_universal_store';
 
 // ---- v12.7: sicurezza, segreti separati e log errori -------------------------------
-const KF_VERSION = '12.7';
+const KF_VERSION = '12.8';
 const SECRETS_STORAGE_KEY = 'komaflow_secrets_v1';
-const SECRET_KEYS = ['gistToken', 'anilistToken', 'komgaApiKey'];
+const SECRET_KEYS = ['gistToken', 'anilistToken', 'komgaApiKey', 'ocrSpaceKey'];
 
 // Escape HTML per qualsiasi dato esterno inserito in innerHTML
 function kfEsc(v) {
@@ -379,6 +379,17 @@ async function scrapePageRace(targetUrl, preferRawHtml = false, mustMatch = null
         if (!r.ok) throw new Error('jina ' + r.status);
         const txt = await r.text();
         if (!isValidBody(txt)) throw new Error('jina invalid');
+        return txt;
+    })());
+
+    // Nodo 1b: Jina con browser reale (renderizza la pagina: supera molti controlli anti-bot / pagine d'età)
+    tasks.push((async () => {
+        const headers = { 'Accept': 'text/plain', 'X-Engine': 'browser', 'X-No-Cache': 'true' };
+        if (preferRawHtml) headers['X-Return-Format'] = 'html';
+        const r = await timedFetch(`https://r.jina.ai/${targetUrl}`, { headers }, 22000);
+        if (!r.ok) throw new Error('jina-browser ' + r.status);
+        const txt = await r.text();
+        if (!isValidBody(txt)) throw new Error('jina-browser invalid');
         return txt;
     })());
 
@@ -2960,6 +2971,8 @@ function openWorkerSetup() {
 function renderDiagnostics() {
     const box = document.getElementById('kfDiagBox');
     if (!box) return;
+    const okInp = document.getElementById('ocrKeyInput');
+    if (okInp && document.activeElement !== okInp) okInp.value = state.ocrSpaceKey || '';
     const f = window.kfLastScrapeFail;
     let used = 0;
     try { used = (localStorage.getItem(STORAGE_KEY) || '').length; } catch (_) {}
@@ -2972,6 +2985,47 @@ function renderDiagnostics() {
         ...(kfErrorLog.length ? kfErrorLog.slice(-20).reverse().map(e => `${e.t} [${e.where}] ${e.msg}`) : ['Nessun errore registrato.'])
     ];
     box.textContent = lines.join('\n');
+}
+
+async function kfProbeNodes() {
+    const box = document.getElementById('kfDiagBox');
+    if (!box) return;
+    box.textContent = 'Test in corso (circa 25 secondi)...';
+    const targets = ['https://www.mangaworldadult.org/archive?keyword=hypnotist', 'https://www.mangaworld.me/archive?keyword=one+piece'];
+    const out = ['TEST FONTI ' + new Date().toLocaleTimeString('it-IT') + ' (app v' + KF_VERSION + ')'];
+    for (const t of targets) {
+        out.push('', '# ' + t);
+        const nodes = [];
+        const cf = buildCfWorkerProxyUrl(t);
+        if (cf) nodes.push(['Worker', cf, {}]);
+        nodes.push(['Jina', 'https://r.jina.ai/' + t, { 'Accept': 'text/plain' }]);
+        nodes.push(['Jina-browser', 'https://r.jina.ai/' + t, { 'Accept': 'text/plain', 'X-Engine': 'browser', 'X-No-Cache': 'true' }]);
+        nodes.push(['CodeTabs', 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(t), {}]);
+        nodes.push(['AllOrigins', 'https://api.allorigins.win/raw?url=' + encodeURIComponent(t), {}]);
+        nodes.push(['CorsProxy', 'https://corsproxy.io/?url=' + encodeURIComponent(t), {}]);
+        nodes.push(['cors.eu.org', 'https://cors.eu.org/' + t, {}]);
+        const res = await Promise.all(nodes.map(async ([n, u, h]) => {
+            const t0 = Date.now();
+            try {
+                const r = await timedFetch(u, { headers: h }, n === 'Jina-browser' ? 24000 : 10000);
+                const txt = await r.text();
+                const chall = /Just a moment|Attention Required|cf-browser-verification|Verify you are human|Checking your browser|Un attimo/i.test(txt);
+                const links = (txt.match(/\/manga\/\d+\/[a-z0-9-]+/gi) || []).length;
+                return `${n}: HTTP ${r.status}, ${txt.length} byte, ${chall ? 'ANTI-BOT' : (links ? links + ' link serie OK' : 'nessun link serie')}, ${Date.now() - t0}ms`;
+            } catch (e) {
+                return `${n}: errore ${(e && e.name) || 'rete'} (${Date.now() - t0}ms)`;
+            }
+        }));
+        out.push(...res);
+    }
+    box.textContent = out.join('\n');
+}
+
+function saveOcrKey() {
+    const v = (document.getElementById('ocrKeyInput')?.value || '').trim();
+    state.ocrSpaceKey = v;
+    saveState();
+    showToast(v ? 'Chiave OCR salvata' : 'Chiave OCR rimossa', v ? 'La traduzione del capitolo userà la tua chiave personale.' : 'Uso la chiave pubblica di prova (più lenta, con limiti).');
 }
 
 function copyDiagnostics() {
@@ -3065,6 +3119,7 @@ async function pushStateToGithubGist(manualToast = true) {
         gistToken: '',
         anilistToken: '',
         komgaApiKey: '',
+        ocrSpaceKey: '',
         cloudSyncedAt: new Date().toISOString()
     };
 
@@ -3137,6 +3192,7 @@ async function pullStateFromGithubGist() {
             const keepGistId = state.gistId;
             const keepAnilist = state.anilistToken;
             const keepKomgaKey = state.komgaApiKey;
+            const keepOcrKey = state.ocrSpaceKey;
             const keepOffline = state.offlineIndex;
             state = {
                 ...state,
@@ -3145,6 +3201,7 @@ async function pullStateFromGithubGist() {
                 gistId: keepGistId,
                 anilistToken: keepAnilist,
                 komgaApiKey: keepKomgaKey,
+                ocrSpaceKey: keepOcrKey,
                 offlineIndex: keepOffline
             };
             saveState();

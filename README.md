@@ -1,4 +1,4 @@
-# KomaFlow v12.7 — Universal Manga & Webtoon Reader (Edizione Modulare GitHub Pages)
+# KomaFlow v12.8 — Universal Manga & Webtoon Reader (Edizione Modulare GitHub Pages)
 
 Lettore Manga, Manhwa & Webtoon OLED Multi-Motore, Offline-First e Zero-Server per **GitHub Pages** e **Chrome WebAPK / PWABuilder**.
 
@@ -42,3 +42,9 @@ Lettore Manga, Manhwa & Webtoon OLED Multi-Motore, Offline-First e Zero-Server p
 
 ### Rigenerare Tailwind (solo se aggiungi nuove classi)
 `npm i tailwindcss@3.4.17` e poi `npx tailwindcss -c tailwind.config.js -i in.css -o css/tailwind.css --minify` (config e `in.css` sono nella cartella `tools/`).
+
+
+## Novità v12.8
+- **🌐 Capitolo ITA**: traduce l'intero capitolo (non più una pagina alla volta). Parte dalla pagina che stai leggendo, lavora in background su tutte le tavole e passa da sola al capitolo successivo finché non la spegni. Per capitoli lunghi conviene una chiave gratuita personale di ocr.space (campo in *App/JSON*).
+- **HD di default**: MangaDex non usa più il formato "risparmio dati" a meno che non attivi Ultra Data Saver.
+- **Fonti italiane**: nuovo nodo Jina con browser reale per superare controlli anti-bot e pagine d'età; in *App/JSON → Diagnostica* il pulsante **Testa fonti** mostra, nodo per nodo, cosa risponde ogni sito.

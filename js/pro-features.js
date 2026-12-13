@@ -1143,3 +1143,245 @@ async function searchChapterBySceneMemory() {
         </div>
     `).join('');
 }
+
+
+// =========================================================================
+// 12.8 TRADUZIONE DELL'INTERO CAPITOLO (🌐 Capitolo ITA)
+// Traduce TUTTE le tavole del capitolo in background (partendo dalla pagina corrente),
+// con overlay applicati man mano e ricordati finché resti nel capitolo. Passa da solo al capitolo successivo.
+// =========================================================================
+const kfTrCache = new Map();   // "mangaKey#cap|pagina" -> [{l,t,w,mh,txt,orig}] in percentuali
+let kfTrActive = false;
+let kfTrRunId = 0;
+let kfTrRunKey = '';
+let kfTrTimer = null;
+let kfTrRunning = false;
+
+function kfTrKey(chap, pg) { return `${readerState.manga?.key || ''}#${chap}|${pg}`; }
+function kfTrSleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function kfTrSetBtn(txt, active) {
+    const b = document.getElementById('readerFullPageTransBtn');
+    if (!b) return;
+    b.textContent = txt;
+    b.classList.toggle('bg-sky-900/50', Boolean(active));
+}
+
+async function kfTrLoadImage(pageObj) {
+    const load = (src) => new Promise((res, rej) => {
+        const im = new Image();
+        im.crossOrigin = 'anonymous';
+        im.referrerPolicy = 'no-referrer';
+        im.onload = () => res(im);
+        im.onerror = () => rej(new Error('img'));
+        im.src = src;
+    });
+    const canDraw = (im) => {
+        try {
+            const tc = document.createElement('canvas'); tc.width = 2; tc.height = 2;
+            const x = tc.getContext('2d'); x.drawImage(im, 0, 0, 2, 2); x.getImageData(0, 0, 1, 1);
+            return true;
+        } catch (_) { return false; }
+    };
+    const primary = pageObj.displayUrl || pageObj.rawUrl;
+    try {
+        const im = await load(primary);
+        if (canDraw(im)) return im;
+    } catch (_) {}
+    const raw = pageObj.rawUrl || pageObj.fullHd || primary;
+    return await load(raw.startsWith('blob:') ? raw : `https://wsrv.nl/?url=${encodeURIComponent(raw)}&output=jpg&q=90&n=-1`);
+}
+
+async function kfTrTranslatePage(pageObj) {
+    const img = await kfTrLoadImage(pageObj);
+    const maxW = 1050;
+    const scale = Math.min(1, maxW / Math.max(1, img.naturalWidth));
+    const cw = Math.max(200, Math.round(img.naturalWidth * scale));
+    const ch = Math.max(200, Math.round(img.naturalHeight * scale));
+    const cv = document.createElement('canvas');
+    cv.width = cw; cv.height = ch;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cw, ch);
+    ctx.drawImage(img, 0, 0, cw, ch);
+    const b64 = cv.toDataURL('image/jpeg', 0.84);
+
+    let lines = null;
+    for (let attempt = 0; attempt < 3 && lines === null; attempt++) {
+        const fd = new FormData();
+        fd.append('apikey', state.ocrSpaceKey || 'helloworld');
+        fd.append('base64Image', b64);
+        fd.append('language', 'eng');
+        fd.append('isOverlayRequired', 'true');
+        fd.append('OCREngine', '2');
+        try {
+            const r = await timedFetch('https://api.ocr.space/parse/image', { method: 'POST', body: fd }, 20000);
+            if (r.status === 429 || r.status === 403) throw Object.assign(new Error('ocr-limit'), { limit: true });
+            const j = await r.json();
+            const msg = [].concat(j?.ErrorMessage || []).join(' ');
+            if (j?.IsErroredOnProcessing) {
+                if (/limit|quota|rate/i.test(msg)) throw Object.assign(new Error('ocr-limit'), { limit: true });
+                throw new Error('ocr ' + msg);
+            }
+            lines = j?.ParsedResults?.[0]?.TextOverlay?.Lines || [];
+        } catch (e) {
+            if (e.limit) throw e;
+            await kfTrSleep(1200 * (attempt + 1));
+        }
+    }
+    if (lines === null) throw new Error('ocr-fail');
+    if (!lines.length) return [];
+
+    const rawBoxes = lines.map(ln => {
+        const words = ln.Words || [];
+        if (!words.length) return null;
+        return {
+            text: ln.LineText || '',
+            left: Math.min(...words.map(w => w.Left)), top: Math.min(...words.map(w => w.Top)),
+            right: Math.max(...words.map(w => w.Left + w.Width)), bottom: Math.max(...words.map(w => w.Top + w.Height))
+        };
+    }).filter(b => b && b.text.replace(/[^a-zA-Z]/g, '').length >= 2);
+
+    const clusters = [];
+    rawBoxes.forEach(box => {
+        const match = clusters.find(cl => {
+            const horiz = Math.min(cl.right, box.right) - Math.max(cl.left, box.left) > -28;
+            const vert = Math.abs(box.top - cl.bottom) < 36 || Math.abs(cl.top - box.bottom) < 36;
+            return horiz && vert;
+        });
+        if (match) {
+            match.text += ' ' + box.text;
+            match.left = Math.min(match.left, box.left); match.top = Math.min(match.top, box.top);
+            match.right = Math.max(match.right, box.right); match.bottom = Math.max(match.bottom, box.bottom);
+        } else clusters.push({ ...box });
+    });
+    clusters.sort((a, b) => (Math.abs(a.top - b.top) > 60 ? a.top - b.top : b.left - a.left));
+    const lim = clusters.slice(0, 16);
+    if (!lim.length) return [];
+
+    const joined = lim.map(c2 => { const t = c2.text.trim(); return t === t.toUpperCase() ? t.toLowerCase() : t; }).join(' \n ');
+    let split = [];
+    try {
+        const gRes = await timedFetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=it&dt=t&q=${encodeURIComponent(joined)}`, {}, 9000);
+        const gJson = await gRes.json();
+        const full = Array.isArray(gJson?.[0]) ? gJson[0].map(s => s[0]).join('') : joined;
+        split = full.split(/\n/).map(s => s.trim());
+    } catch (_) { split = []; }
+
+    const padX = 0.6, padY = 0.4;
+    return lim.map((cl, idx) => ({
+        l: Math.max(0, (cl.left / cw) * 100 - padX),
+        t: Math.max(0, (cl.top / ch) * 100 - padY),
+        w: Math.min(96, ((cl.right - cl.left) / cw) * 100 + padX * 2),
+        mh: Math.min(45, ((cl.bottom - cl.top) / ch) * 100 + padY * 2),
+        txt: split[idx] || cl.text,
+        orig: cl.text
+    }));
+}
+
+function kfTrApplyVisible() {
+    if (!kfTrActive) return;
+    const webtoon = state.readerMode === 'webtoon';
+    const wraps = webtoon
+        ? [...document.querySelectorAll('.kf-page-scan-wrap[data-wrap-pg]')]
+        : [document.getElementById('readerSingleWrap')].filter(Boolean);
+    wraps.forEach(w => {
+        const pg = webtoon ? Number(w.dataset.wrapPg) : (readerState.currentPage || 1);
+        const chap = (webtoon && w.dataset.chap) ? w.dataset.chap : readerState.chapNum;
+        const key = kfTrKey(chap, pg);
+        if (w.dataset.kfTr === key) return;
+        if (w.dataset.kfTr) { w.querySelectorAll('.kf-auto-balloon-box').forEach(el => el.remove()); delete w.dataset.kfTr; }
+        const data = kfTrCache.get(key);
+        if (!data) return;
+        data.forEach(d => {
+            const div = document.createElement('div');
+            div.className = 'kf-auto-balloon-box';
+            div.style.left = d.l + '%'; div.style.top = d.t + '%';
+            div.style.width = d.w + '%'; div.style.minHeight = d.mh + '%';
+            div.textContent = d.txt;
+            div.title = 'Originale: ' + d.orig + ' (tocca per nascondere)';
+            div.onclick = (ev) => { ev.stopPropagation(); div.remove(); };
+            w.appendChild(div);
+        });
+        w.dataset.kfTr = key;
+    });
+}
+
+async function kfTrRunChapter() {
+    if (kfTrRunning || !kfTrActive) return;
+    const pages = readerState.pages || [];
+    if (!pages.length) return;
+    kfTrRunning = true;
+    const runId = ++kfTrRunId;
+    const chap = readerState.chapNum;
+    kfTrRunKey = kfTrKey(chap, 0);
+    const n = pages.length;
+    const start = Math.min(Math.max(1, readerState.currentPage || 1), n);
+    const order = [];
+    for (let i = 0; i < n; i++) order.push(((start - 1 + i) % n) + 1);
+    let next = 0, done = 0, failed = 0, limitHit = false;
+    const stillValid = () => kfTrActive && runId === kfTrRunId;
+
+    const worker = async () => {
+        while (stillValid() && !limitHit) {
+            const pg = order[next++];
+            if (pg === undefined) return;
+            const key = kfTrKey(chap, pg);
+            if (!kfTrCache.has(key)) {
+                try {
+                    kfTrCache.set(key, await kfTrTranslatePage(pages[pg - 1]));
+                } catch (e) {
+                    kfLog('translate-p' + pg, e);
+                    if (e && e.limit) { limitHit = true; return; }
+                    failed++;
+                    kfTrCache.set(key, []);
+                }
+            }
+            done++;
+            if (stillValid()) { kfTrSetBtn(`🌐 ${done}/${n}`, true); kfTrApplyVisible(); }
+            await kfTrSleep(350);
+        }
+    };
+    kfTrSetBtn(`🌐 0/${n}`, true);
+    await Promise.all([worker(), worker()]);
+    kfTrRunning = false;
+    if (!stillValid()) return;
+    kfTrApplyVisible();
+    if (limitHit) {
+        kfTrSetBtn('🌐 Limite OCR', true);
+        showToast('Limite gratuito OCR raggiunto', `Tradotte ${done}/${n} tavole. Inserisci una chiave gratuita personale di ocr.space in App/JSON per continuare senza limiti.`);
+    } else {
+        kfTrSetBtn('🌐 Capitolo ITA ✓', true);
+        showToast('✓ Capitolo tradotto in italiano', failed ? `${n - failed}/${n} tavole tradotte (${failed} senza testo leggibile). Tocca un riquadro per nasconderlo.` : `Tutte le ${n} tavole sono pronte. Tocca un riquadro per nasconderlo.`);
+    }
+}
+
+function kfTrTick() {
+    if (!kfTrActive) return;
+    if (!readerState.pages || !readerState.pages.length) return;
+    kfTrApplyVisible();
+    // cambio capitolo mentre la traduzione è attiva: riparte da sola sul nuovo capitolo
+    if (!kfTrRunning && kfTrRunKey !== kfTrKey(readerState.chapNum, 0)) kfTrRunChapter();
+}
+
+function toggleChapterTranslation(ev) {
+    if (ev) ev.stopPropagation();
+    if (kfTrActive) {
+        kfTrActive = false; kfTrRunId++; kfTrRunning = false;
+        clearInterval(kfTrTimer); kfTrTimer = null;
+        document.querySelectorAll('.kf-auto-balloon-box').forEach(el => el.remove());
+        document.querySelectorAll('[data-kf-tr]').forEach(el => { delete el.dataset.kfTr; });
+        kfTrSetBtn('🌐 Capitolo ITA', false);
+        showToast('Traduzione disattivata', 'Tavole originali ripristinate.');
+        return;
+    }
+    if (!readerState.pages || !readerState.pages.length) return;
+    const v = (readerState.availableVariants || []).find(x => x.uid === readerState.activeVariantUid);
+    if (v && v.lang === 'it') {
+        showToast('Già in italiano', 'Questo capitolo è già in italiano: la traduzione serve per le fonti inglesi.');
+        return;
+    }
+    kfTrActive = true;
+    showToast('🌐 Traduzione dell’intero capitolo', 'Parto dalla pagina corrente: i riquadri compaiono man mano su tutte le tavole.');
+    kfTrTimer = setInterval(kfTrTick, 700);
+    kfTrRunChapter();
+}

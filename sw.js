@@ -1,5 +1,5 @@
-// KomaFlow v12.7 — Service Worker: network-first con timeout (aggiornamenti immediati da GitHub, avvio rapido anche con rete lenta)
-const VERSION = '12.7';
+// KomaFlow v12.8 — Service Worker: network-first con timeout (aggiornamenti immediati da GitHub, avvio rapido anche con rete lenta)
+const VERSION = '12.8';
 const SHELL_CACHE = 'komaflow-modular-v' + VERSION.replace('.', '-');
 const MEDIA_CACHE = 'komaflow-covers-v1';
 const NETWORK_TIMEOUT_MS = 3500;
