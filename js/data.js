@@ -182,7 +182,7 @@ const USER_MANGABENTO_RAW = [
 // 38+ Fonti Complete con toggle attivo/disattivo per influenzare la priorità nel motore universale
 const ALL_SOURCES_CATALOG = [
     { id: 'mangadex', name: 'MangaDex Universal API (IT/EN)', lang: 'it', flag: '🇮🇹', domain: 'api.mangadex.org', directScan: true, nsfw: false, searchUrl: 'https://mangadex.org/titles?q={q}' },
-    { id: 'mangaworld', name: 'MangaWorld ITA (?style=list)', lang: 'it', flag: '🇮🇹', domain: 'www.mangaworld.me', directScan: true, nsfw: false, searchUrl: 'https://www.mangaworld.me/archive?keyword={q}' },
+    { id: 'mangaworld', name: 'MangaWorld ITA (?style=list)', lang: 'it', flag: '🇮🇹', domain: 'www.mangaworld.mx', directScan: true, nsfw: false, searchUrl: 'https://www.mangaworld.mx/archive?keyword={q}' },
     { id: 'mangaworldadult', name: 'MangaworldAdult (?style=list)', lang: 'it', flag: '🇮🇹', domain: 'www.mangaworldadult.org', directScan: true, nsfw: true, searchUrl: 'https://www.mangaworldadult.org/archive?keyword={q}' },
     { id: 'mangadistrict', name: 'MangaDistrict HD (Manhwa & 18+ ENG)', lang: 'en', flag: '🇬🇧', domain: 'mangadistrict.com', directScan: true, nsfw: true, searchUrl: 'https://mangadistrict.com/?s={q}&post_type=wp-manga' },
     { id: 'manga18club', name: 'Manga18.club (Webtoon & Raw 18+)', lang: 'en', flag: '🇬🇧', domain: 'manga18.club', directScan: true, nsfw: true, searchUrl: 'https://manga18.club/list-manga/{q}' },

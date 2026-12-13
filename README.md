@@ -1,4 +1,4 @@
-# KomaFlow v12.8 — Universal Manga & Webtoon Reader (Edizione Modulare GitHub Pages)
+# KomaFlow v12.8.3 — Universal Manga & Webtoon Reader (Edizione Modulare GitHub Pages)
 
 Lettore Manga, Manhwa & Webtoon OLED Multi-Motore, Offline-First e Zero-Server per **GitHub Pages** e **Chrome WebAPK / PWABuilder**.
 
@@ -48,3 +48,12 @@ Lettore Manga, Manhwa & Webtoon OLED Multi-Motore, Offline-First e Zero-Server p
 - **🌐 Capitolo ITA**: traduce l'intero capitolo (non più una pagina alla volta). Parte dalla pagina che stai leggendo, lavora in background su tutte le tavole e passa da sola al capitolo successivo finché non la spegni. Per capitoli lunghi conviene una chiave gratuita personale di ocr.space (campo in *App/JSON*).
 - **HD di default**: MangaDex non usa più il formato "risparmio dati" a meno che non attivi Ultra Data Saver.
 - **Fonti italiane**: nuovo nodo Jina con browser reale per superare controlli anti-bot e pagine d'età; in *App/JSON → Diagnostica* il pulsante **Testa fonti** mostra, nodo per nodo, cosa risponde ogni sito.
+
+
+## Novità v12.8.3 (Ripristino Completo Fonti Italiane)
+- **Ripristino domini MangaWorld & MangaWorldAdult**: `www.mangaworld.mx` (con fallback automatico `.ac` / `.bz` / `.so`) ripristinato come mirror principale per il catalogo classico, mentre `www.mangaworldadult.org` + i mirror `.me` e `.nz` vengono usati in catena per il catalogo 18+. Migrazione automatica delle vecchie URL salvate in `localStorage` senza perdere alcun capitolo letto.
+- **Fix parser capitoli MangaWorld (`/read/<hash>/1` e multi-strato)**: corretta l'espressione regolare che scartava i link capitolo terminanti con `/1`, `/` o `?style=...`; aggiunto estrattore a 3 strati (HTML, Jina Markdown e prossimità) + auto-guarigione live tramite `/archive?keyword=...` se un vecchio ID non risponde.
+- **Fix CDN immagini MangaWorldAdult**: corretta la normalizzazione URL che trasformava `cdn.mangaworldadult.*` in un dominio non valido (`cdn.www.mangaworldadult.org`).
+- **Filtro Anti-Falso-200 su `scrapePageRace`**: ora intercetta le pagine challenge Cloudflare sia in HTML (`<title>Just a moment...`) sia in Jina Markdown (`Title: Just a moment...` / `Un momento...` / errori upstream 4xx-5xx), impedendo ai nodi bloccati di battere `Jina-browser` o il tuo Cloudflare Worker.
+- **Ripristino NovelCool ITA, Bato.to ITA e MangaDex ITA**: rimosso il filtro slug errato che bloccava i capitoli `/chapter/Capitolo-X/...` su `it.novelcool.com`, aggiunta ricerca dedicata `&lang=it` su Bato.to e feed italiano dedicato (`includeExternalUrl=0`) su MangaDex.
+- **Worker Cloudflare v12.8.3**: aggiunti cookie automatici di superamento gate 18+ per i domini MangaWorld.

@@ -1262,7 +1262,7 @@ async function discoverOnDemandVariantsForChapter(mangaObj, chapNum, logFn) {
             chapterHash: savedHash,
             lang: 'it',
             engine: 'mangaworld',
-            engineLabel: `🇮🇹 MangaWorld (${getDomainShortSuffix(state.activeDomain)})`,
+            engineLabel: (mangaObj?.is18 || mangaObj?.source === 'MangaWorldAdult') ? '🇮🇹 MangaWorldAdult' : `🇮🇹 MangaWorld (${getDomainShortSuffix(state.activeDomain)})`,
             readUrl: buildMangaReadUrl(mangaObj, chapNum, savedHash)
         });
     }
@@ -1302,7 +1302,7 @@ async function discoverOnDemandVariantsForChapter(mangaObj, chapNum, logFn) {
             chapNum: Number(chapNum),
             lang: 'it',
             engine: 'mangaworld',
-            engineLabel: `🇮🇹 MangaWorld (${getDomainShortSuffix(state.activeDomain)})`,
+            engineLabel: (mangaObj?.is18 || mangaObj?.source === 'MangaWorldAdult') ? '🇮🇹 MangaWorldAdult' : `🇮🇹 MangaWorld (${getDomainShortSuffix(state.activeDomain)})`,
             readUrl: buildMangaReadUrl(mangaObj, chapNum, '')
         });
     }
@@ -1406,7 +1406,7 @@ async function speculativeWarmChapter(mangaKey, chapNum) {
                 chapterHash: savedHash,
                 lang: 'it',
                 engine: 'mangaworld',
-                engineLabel: `🇮🇹 MangaWorld (${getDomainShortSuffix(state.activeDomain)})`,
+                engineLabel: (item?.is18 || item?.source === 'MangaWorldAdult') ? '🇮🇹 MangaWorldAdult' : `🇮🇹 MangaWorld (${getDomainShortSuffix(state.activeDomain)})`,
                 readUrl: buildMangaReadUrl(item, chapNum, savedHash)
             });
         }
@@ -1560,7 +1560,7 @@ async function openUniversalReaderForChapter(chapNum, forcedVariantUid = null) {
                 chapterHash: savedHash,
                 lang: 'it',
                 engine: 'mangaworld',
-                engineLabel: `🇮🇹 MangaWorld (${getDomainShortSuffix(state.activeDomain)})`,
+                engineLabel: (activeDetailManga?.is18 || activeDetailManga?.source === 'MangaWorldAdult') ? '🇮🇹 MangaWorldAdult' : `🇮🇹 MangaWorld (${getDomainShortSuffix(state.activeDomain)})`,
                 readUrl: buildMangaReadUrl(activeDetailManga, chapNum, savedHash)
             });
         }
@@ -1783,7 +1783,7 @@ function renderEmergencyExternalPanel(mangaObj, chapNum) {
             cls: 'bg-amber-500/20 hover:bg-amber-500/30 border-amber-500/50 text-amber-200'
         }] : []),
         {
-            title: `🇮🇹 Apri su MangaWorld (${(state.activeDomain || 'https://www.mangaworld.me').replace('https://www.', '')})`,
+            title: `🇮🇹 Apri su MangaWorld (${(state.activeDomain || 'https://www.mangaworld.mx').replace('https://www.', '')})`,
             sub: `${mangaObj.name} — Capitolo ${chapNum}`,
             href: mwUrl,
             cls: 'bg-emerald-500/20 hover:bg-emerald-500/30 border-emerald-500/50 text-emerald-200'
@@ -2915,7 +2915,7 @@ async function captureAndTranslateBalloonRegion(imgEl, screenRect) {
         // Motore OCR 1: API OCR.space gratuita (ultra-veloce <800ms per balloon manga in ENG)
         try {
             const fd = new FormData();
-            fd.append('apikey', 'helloworld');
+            fd.append('apikey', state.ocrSpaceKey || 'helloworld');
             fd.append('base64Image', base64Png);
             fd.append('language', 'eng');
             fd.append('OCREngine', '2');

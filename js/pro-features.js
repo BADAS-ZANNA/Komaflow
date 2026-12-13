@@ -713,7 +713,7 @@ async function autoTranslateCurrentFullPage(ev, silentForTts = false) {
         const b64 = cv.toDataURL('image/jpeg', 0.84);
 
         const fd = new FormData();
-        fd.append('apikey', 'helloworld');
+        fd.append('apikey', state.ocrSpaceKey || 'helloworld');
         fd.append('base64Image', b64);
         fd.append('language', 'eng');
         fd.append('isOverlayRequired', 'true');
