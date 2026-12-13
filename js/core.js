@@ -983,6 +983,109 @@ function makeMangaKey(name) {
     return 'mb_' + String(name || '').toLowerCase().replace(/卍/g, ' ').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
 }
 
+// Trova una serie già presente in libreria anche se aveva il titolo troncato da MangaWorld (es. "Guar" vs "Guard") o stesso urlName!
+function findExistingLibraryItem(nameOrObj) {
+    const lib = state.library || {};
+    const name = typeof nameOrObj === 'string' ? nameOrObj : (nameOrObj?.name || '');
+    const slug = typeof nameOrObj === 'object' ? (nameOrObj?.urlName || '') : '';
+    const directKey = makeMangaKey(name);
+    if (lib[directKey]) return lib[directKey];
+
+    if (slug) {
+        const bySlug = Object.values(lib).find(it => it.urlName && it.urlName.toLowerCase() === slug.toLowerCase());
+        if (bySlug) return bySlug;
+    }
+
+    const variants = getSearchVariants(name).map(v => makeMangaKey(v));
+    for (const vk of variants) {
+        if (lib[vk]) return lib[vk];
+    }
+
+    for (const it of Object.values(lib)) {
+        const itVars = getSearchVariants(it.name).map(v => makeMangaKey(v));
+        if (itVars.includes(directKey) || variants.some(v => itVars.includes(v))) {
+            return it;
+        }
+    }
+    return null;
+}
+
+// Auto-Fusione & Recupero Progresso: unisce eventuali doppioni "Titolo Mozzato (Cap. 91)" + "Titolo Intero (Cap. 1)" preservando SEMPRE il capitolo più alto!
+function mergeTruncatedDuplicateEntries() {
+    const lib = state.library || {};
+    const keys = Object.keys(lib);
+    let changed = false;
+
+    for (let i = 0; i < keys.length; i++) {
+        const kA = keys[i];
+        const itA = lib[kA];
+        if (!itA) continue;
+
+        const repairedName = getSearchVariants(itA.name)[0] || itA.name;
+        const kCanonical = makeMangaKey(repairedName);
+
+        if (kCanonical !== kA && lib[kCanonical]) {
+            const itB = lib[kCanonical];
+            const bestRead = Math.max(Number(itA.lastReadNum || 0), Number(itB.lastReadNum || 0));
+            const bestPage = (Number(itA.lastReadNum || 0) >= Number(itB.lastReadNum || 0)) ? (itA.lastPage || 1) : (itB.lastPage || 1);
+            const bestPageChap = (Number(itA.lastReadNum || 0) >= Number(itB.lastReadNum || 0)) ? (itA.lastPageChap || bestRead) : (itB.lastPageChap || bestRead);
+
+            itB.name = repairedName;
+            itB.lastReadNum = bestRead;
+            itB.lastPage = bestPage;
+            itB.lastPageChap = bestPageChap;
+            itB.latestNum = Math.max(Number(itA.latestNum || 0), Number(itB.latestNum || 0), bestRead);
+            itB.urlName = itA.urlName || itB.urlName || '';
+            itB.mangaPageUrl = healMangaWorldUrl(itA.mangaPageUrl || itB.mangaPageUrl || '');
+            itB.coverUrl = itB.coverUrl || itA.coverUrl || '';
+            itB.is18 = Boolean(itA.is18 || itB.is18 || /mangaworldadult/i.test(itB.mangaPageUrl));
+            if (itB.is18 && (!itB.source || itB.source === 'Multi-Source')) itB.source = 'MangaWorldAdult';
+            itB.notes = [itB.notes, itA.notes].filter(Boolean).join('\n').trim();
+            itB.tags = [...new Set([...(itB.tags || []), ...(itA.tags || [])])];
+            if (itA.status === 'reading' || itB.status === 'reading') {
+                itB.status = 'reading';
+                itB.isReading = true;
+            }
+
+            Object.keys(state.chapterHashes || {}).forEach(hk => {
+                if (hk.startsWith(kA + '_')) {
+                    const suffix = hk.slice(kA.length + 1);
+                    state.chapterHashes[`${kCanonical}_${suffix}`] = state.chapterHashes[hk];
+                }
+            });
+            if (state.resolvedSlugs?.[kA] && !state.resolvedSlugs[kCanonical]) {
+                state.resolvedSlugs[kCanonical] = state.resolvedSlugs[kA];
+            }
+
+            delete lib[kA];
+            changed = true;
+        } else if (repairedName.length > itA.name.length && !lib[kCanonical]) {
+            itA.name = repairedName;
+            changed = true;
+        }
+    }
+
+    if (Array.isArray(state.recentHistory)) {
+        const seenHist = new Set();
+        state.recentHistory = state.recentHistory.map(h => {
+            if (!lib[h.key]) {
+                const match = findExistingLibraryItem(h.name);
+                if (match) return { ...h, key: match.key, name: match.name, chapNum: Math.max(h.chapNum || 0, match.lastReadNum || 0) };
+            } else {
+                const it = lib[h.key];
+                if ((it.lastReadNum || 0) > (h.chapNum || 0)) h.chapNum = it.lastReadNum;
+            }
+            return h;
+        }).filter(h => {
+            if (!lib[h.key] || seenHist.has(h.key)) return false;
+            seenHist.add(h.key);
+            return true;
+        });
+    }
+
+    if (changed) saveState();
+}
+
 const TRUNCATED_WORD_FIXES = {
     "guar": "guard",
     "worl": "world",
@@ -1217,6 +1320,7 @@ function initApp() {
         Object.values(state.resolvedSlugs || {}).forEach(c => {
             if (c && c.mwPageUrl) c.mwPageUrl = healMangaWorldUrl(c.mwPageUrl);
         });
+        try { mergeTruncatedDuplicateEntries(); } catch (_) {}
     } else {
         loadDefaultUserLibrary();
     }
@@ -1916,9 +2020,19 @@ function renderExploreCards(containerId, items) {
 function openExploreCard(enc) {
     try {
         const parsed = JSON.parse(decodeURIComponent(enc));
-        const existing = state.library[parsed.key];
-        if (existing && parsed.mdUuid && !existing.mdUuid) existing.mdUuid = parsed.mdUuid;
-        openMangaDetail(existing || parsed);
+        const existing = findExistingLibraryItem(parsed);
+        if (existing) {
+            if (parsed.mdUuid && !existing.mdUuid) existing.mdUuid = parsed.mdUuid;
+            if (parsed.urlName && !existing.urlName) existing.urlName = parsed.urlName;
+            if (parsed.mangaPageUrl && (!existing.mangaPageUrl || existing.source === 'Multi-Source')) {
+                existing.mangaPageUrl = parsed.mangaPageUrl;
+            }
+            if (parsed.is18) existing.is18 = true;
+            if (parsed.coverUrl && !existing.coverUrl) existing.coverUrl = parsed.coverUrl;
+            openMangaDetail(existing);
+            return;
+        }
+        openMangaDetail(parsed);
     } catch (_) {}
 }
 
@@ -2132,7 +2246,7 @@ async function executeLiveSearch() {
         (async () => {
             if (!state.showNsfw) return;
             const raw = await scrapePageRace(`https://mangadistrict.com/?s=${encodeURIComponent(q)}&post_type=wp-manga`, true);
-            const rx = /href=["'](https?:\/\/mangadistrict\.com\/(?:title|read-manga|manga)\/([a-z0-9-_]+)\/?)["'][^>]*>([\s\S]{0,300}?)<\/a>/gi;
+            const rx = /href=["'](https?:\/\/mangadistrict\.com\/(?:series|title|read-manga|manga)\/([a-z0-9-_]+)\/?)["'][^>]*>([\s\S]{0,300}?)<\/a>/gi;
             let m;
             const seenMdSlug = new Set();
             while ((m = rx.exec(raw)) !== null) {

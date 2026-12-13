@@ -45,12 +45,12 @@
 
 
         <link rel="manifest" href="./manifest.json">
-    <link rel="stylesheet" href="./css/styles.css?v=12.5">
-    <!-- Auto-Guarigione Cache Bloccate v12.5 (Sblocca automaticamente vecchi Service Worker sul telefono preservando al 100% i tuoi manga!) -->
+    <link rel="stylesheet" href="./css/styles.css?v=12.6">
+    <!-- Auto-Guarigione Cache Bloccate v12.6 (Sblocca automaticamente vecchi Service Worker sul telefono preservando al 100% i tuoi manga!) -->
     <script>
         (function() {
             try {
-                var BOOT_VER = 'kf_mod_v12_5';
+                var BOOT_VER = 'kf_mod_v12_6';
                 var urlParams = new URLSearchParams(location.search);
                 if (urlParams.has('reset') || localStorage.getItem('kf_shell_ver') !== BOOT_VER) {
                     localStorage.setItem('kf_shell_ver', BOOT_VER);
@@ -115,7 +115,7 @@
                     <div class="min-w-0">
                         <div class="flex items-center gap-1.5">
                             <h1 class="font-display font-extrabold text-base sm:text-lg tracking-tight text-white group-hover:text-violet-300 transition truncate">KomaFlow</h1>
-                            <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">v12.5</span>
+                            <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">v12.6</span>
                         </div>
                         <p class="text-[10px] sm:text-[11px] text-zinc-400 flex items-center gap-1.5 truncate">
                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block animate-pulse shrink-0"></span>
@@ -891,7 +891,7 @@
                     <div class="flex-1 min-w-0 space-y-2">
                         <h3 id="detTitleText" class="font-display font-extrabold text-lg sm:text-2xl text-white leading-tight">Titolo</h3>
                         <div class="flex flex-wrap items-center gap-1.5">
-                            <span id="detProgressTag" class="px-2.5 py-1 rounded-lg bg-violet-500/20 text-violet-300 border border-violet-500/30 text-xs font-extrabold">Segno: Cap. 0</span>
+                            <span id="detProgressTag" onclick="promptSetManualChapterProgress()" class="cursor-pointer px-2.5 py-1 rounded-lg bg-violet-500/20 hover:bg-violet-500/35 text-violet-300 border border-violet-500/40 text-xs font-extrabold transition" title="Tocca per impostare manualmente il capitolo a cui sei arrivato">Segno: Cap. 0 ✏️</span>
                             <span id="detEngineStatusPill" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-xs font-extrabold">Ricerca capitoli...</span>
                         </div>
                         <p id="detSubInfo" class="text-[11px] text-zinc-400 leading-relaxed"></p>
@@ -1416,11 +1416,11 @@
     <script id="bakedAppState" type="application/json">null</script>
 
     <!-- ==================== MOTORE UNIVERSALE KOMAFLOW v6.0 ==================== -->
-        <!-- MODULI KOMAFLOW v12.5 (Caricamento Parallelo Deferito Ordinato & Crash-Proof) -->
-    <script defer src="./js/data.js?v=12.5"></script>
-    <script defer src="./js/core.js?v=12.5"></script>
-    <script defer src="./js/engines.js?v=12.5"></script>
-    <script defer src="./js/reader.js?v=12.5"></script>
-    <script defer src="./js/pro-features.js?v=12.5"></script>
+        <!-- MODULI KOMAFLOW v12.6 (Caricamento Parallelo Deferito Ordinato & Crash-Proof) -->
+    <script defer src="./js/data.js?v=12.6"></script>
+    <script defer src="./js/core.js?v=12.6"></script>
+    <script defer src="./js/engines.js?v=12.6"></script>
+    <script defer src="./js/reader.js?v=12.6"></script>
+    <script defer src="./js/pro-features.js?v=12.6"></script>
 </body>
 </html>

@@ -140,11 +140,15 @@ async function resolveMangaWorldPageUrl(mangaObj) {
     const host = isAdult ? 'https://www.mangaworldadult.org' : (state.activeDomain || 'https://www.mangaworld.me');
 
     if (cache.mwPageUrl) {
-        cache.mwPageUrl = isAdult ? cache.mwPageUrl : normalizeUrlToActiveDomain(cache.mwPageUrl);
+        cache.mwPageUrl = cache.mwPageUrl.includes('mangaworldadult')
+            ? healMangaWorldUrl(cache.mwPageUrl)
+            : normalizeUrlToActiveDomain(cache.mwPageUrl);
         return cache.mwPageUrl;
     }
     if (mangaObj.mangaPageUrl && mangaObj.mangaPageUrl.includes('mangaworld')) {
-        cache.mwPageUrl = isAdult ? healMangaWorldUrl(mangaObj.mangaPageUrl) : normalizeUrlToActiveDomain(mangaObj.mangaPageUrl);
+        cache.mwPageUrl = mangaObj.mangaPageUrl.includes('mangaworldadult')
+            ? healMangaWorldUrl(mangaObj.mangaPageUrl)
+            : normalizeUrlToActiveDomain(mangaObj.mangaPageUrl);
         return cache.mwPageUrl;
     }
     if (mangaObj.urlName && /^\d+\//.test(mangaObj.urlName)) {
@@ -152,21 +156,36 @@ async function resolveMangaWorldPageUrl(mangaObj) {
         return cache.mwPageUrl;
     }
 
-    const tryHosts = isAdult
-        ? [host, state.activeDomain || 'https://www.mangaworld.me']
+    // Include ANCHE le prime 2 parole quando il titolo supera 21 caratteri (perché MangaWorldAdult tronca titoli lunghi come "Hypnotist Security Guar" e cercare "Guard" intero darebbe 0 risultati!)
+    const baseVariants = getSearchVariants(mangaObj.name);
+    const mwQueries = [...baseVariants];
+    baseVariants.forEach(v => {
+        const w = v.split(/\s+/);
+        if (v.length >= 21 && w.length >= 3) {
+            const twoWords = w.slice(0, 2).join(' ');
+            if (!mwQueries.includes(twoWords)) mwQueries.push(twoWords);
+        }
+    });
+
+    const tryHosts = (isAdult || state.showNsfw)
+        ? [...new Set(['https://www.mangaworldadult.org', host, 'https://www.mangaworld.me'])]
         : [...new Set([host, 'https://www.mangaworld.me', 'https://www.mangaworld.mx', 'https://www.mangaworldadult.org'])];
+
     for (const h of tryHosts) {
-        for (const variant of getSearchVariants(mangaObj.name)) {
+        for (const qStr of mwQueries) {
             try {
-                const searchUrl = `${h}/archive?keyword=${encodeURIComponent(variant)}`;
+                const searchUrl = `${h}/archive?keyword=${encodeURIComponent(qStr)}`;
                 const raw = await scrapePageRace(searchUrl, false);
-                const match = raw.match(/https?:\/\/(?:www\.)?mangaworld[a-z.]*\/manga\/\d+\/[a-z0-9-]+/i)
-                    || raw.match(/\/manga\/\d+\/[a-z0-9-]+/i);
-                if (match && doesSlugMatchMangaTitle(mangaObj.name, match[0])) {
-                    const full = match[0].startsWith('http') ? healMangaWorldUrl(match[0]) : `${h}${match[0]}`;
-                    cache.mwPageUrl = full;
-                    if (full.includes('mangaworldadult')) mangaObj.is18 = true;
-                    return full;
+                const rxAll = /(?:https?:\/\/(?:www\.)?mangaworld[a-z.]*)?(\/manga\/\d+\/[a-z0-9-]+)/gi;
+                let m;
+                while ((m = rxAll.exec(raw)) !== null) {
+                    if (doesSlugMatchMangaTitle(mangaObj.name, m[1])) {
+                        const full = `${h}${m[1]}`;
+                        cache.mwPageUrl = healMangaWorldUrl(full);
+                        mangaObj.urlName = m[1].replace(/^\/manga\//i, '');
+                        if (full.includes('mangaworldadult')) mangaObj.is18 = true;
+                        return cache.mwPageUrl;
+                    }
                 }
             } catch (_) {}
         }
@@ -672,7 +691,7 @@ async function runEngineEWeebCentralAndNato(mangaObj) {
 // ---------------- ENGINE H: UNIVERSAL MADARA, MANHWA & 18+ MULTI-HUB (MangaDistrict, Manga18, Manhwa18, Toonily, MangaRead, HariManga) ----------------
 const MADARA_HUB_SITES = [
     // Portali Manhwa & Webtoon 18+ (attivi quando 18+ è ON o la serie è 18+)
-    { id: 'mangadistrict', label: '🇬🇧 MangaDistrict 18+', host: 'https://mangadistrict.com', pathPrefix: '(?:title|read-manga|manga)', searchTpl: 'https://mangadistrict.com/?s={q}&post_type=wp-manga', nsfw: true },
+    { id: 'mangadistrict', label: '🇬🇧 MangaDistrict 18+', host: 'https://mangadistrict.com', pathPrefix: '(?:series|title|read-manga|manga)', searchTpl: 'https://mangadistrict.com/?s={q}&post_type=wp-manga', nsfw: true },
     { id: 'manga18club', label: '🇬🇧 Manga18.club 18+', host: 'https://manga18.club', pathPrefix: 'manhwa', searchTpl: 'https://manga18.club/list-manga/{q_Path}', nsfw: true },
     { id: 'manhwa18', label: '🇬🇧 Manhwa18.cc 18+', host: 'https://manhwa18.cc', pathPrefix: 'webtoon', searchTpl: 'https://manhwa18.cc/search?q={q}', nsfw: true },
     { id: 'toonily', label: '🇬🇧 Toonily Manhwa', host: 'https://toonily.com', pathPrefix: '(?:webtoon|serie)', searchTpl: 'https://toonily.com/?s={q}&post_type=wp-manga', nsfw: true },
@@ -721,7 +740,7 @@ async function scrapeSingleMadaraSite(mangaObj, siteCfg) {
 
             // Fallback probe diretto URL slug per siti Madara che bloccano `/?s=` ma servono la scheda diretta (es. MangaDistrict `/title/hypnotist-security-guard/`)
             if (!seriesUrl && siteCfg.id === 'mangadistrict') {
-                seriesUrl = `https://mangadistrict.com/title/${guessSlug}/`;
+                seriesUrl = `https://mangadistrict.com/series/${guessSlug}/`;
             } else if (!seriesUrl && siteCfg.id === 'mangaread') {
                 seriesUrl = `https://www.mangaread.org/manga/${guessSlug}/`;
             }

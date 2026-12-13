@@ -860,8 +860,8 @@ async function openMangaDetail(mangaObj, forceNetworkRefresh = false) {
     document.getElementById('detTitleText').textContent = mangaObj.name;
     document.getElementById('detSourceTag').textContent = mangaObj.source || 'Universale';
     document.getElementById('detProgressTag').textContent = mangaObj.lastReadNum > 0
-        ? `Ultimo letto: Cap. ${mangaObj.lastReadNum}`
-        : 'Da iniziare';
+        ? `Ultimo letto: Cap. ${mangaObj.lastReadNum} ✏️`
+        : 'Imposta Cap. letto ✏️';
     document.getElementById('detEngineStatusPill').textContent = '⚡ Ricerca multi-motore...';
     document.getElementById('detSubInfo').textContent = mangaObj.latestNum > 0
         ? `Ultimo capitolo registrato: Cap. ${mangaObj.latestNum}`
@@ -3093,12 +3093,27 @@ setInterval(() => {
     }
 }, 15000);
 
+function promptSetManualChapterProgress() {
+    if (!activeDetailManga) return;
+    const curr = activeDetailManga.lastReadNum || 0;
+    const ans = prompt(`A quale capitolo sei arrivato di "${activeDetailManga.name}"?`, String(curr > 0 ? curr : 91));
+    if (ans === null) return;
+    const num = parseFloat(String(ans).replace(',', '.'));
+    if (isNaN(num) || num < 0) return;
+    recordRealProgress(activeDetailManga, num, 1);
+    document.getElementById('detProgressTag').textContent = num > 0 ? `Ultimo letto: Cap. ${num} ✏️` : 'Imposta Cap. letto ✏️';
+    updatePrimaryResumeButton();
+    renderDetailChaptersList();
+    showToast('Segnalibro Ripristinato! ✓', `${activeDetailManga.name} impostato al Capitolo ${num}.`);
+}
+
 function recordRealProgress(mangaObj, chapNum, pageNum) {
     if (state.incognitoMode) return;
     updateReadingStreakAndPages(1);
     if (!mangaObj || mangaObj.source === 'Locale .CBZ') return;
-    const key = mangaObj.key || makeMangaKey(mangaObj.name);
-    const item = state.library[key] || normalizeBentoEntry(mangaObj);
+    const existingMatch = typeof findExistingLibraryItem === 'function' ? findExistingLibraryItem(mangaObj) : null;
+    const key = existingMatch ? existingMatch.key : (mangaObj.key || makeMangaKey(mangaObj.name));
+    const item = existingMatch || state.library[key] || normalizeBentoEntry(mangaObj);
     const prevChap = item.lastReadNum || 0;
 
     if (chapNum > 0) {
