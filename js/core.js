@@ -623,6 +623,22 @@ async function openDirectChapterUrlFromInput(inputId) {
     if (!targetManga) {
         targetManga = normalizeBentoEntry({ name: 'Capitolo Diretto', source: 'Direct Link' });
     }
+    if (isAdultLink && !state.showNsfw) {
+        state.showNsfw = true;
+    }
+    // Ripara eventuale titolo troncato nello slug (es. "Hypnotist Security Guar" -> "Hypnotist Security Guard") e salvalo subito in libreria!
+    if (targetManga.name) {
+        const repaired = getSearchVariants(targetManga.name)[0];
+        if (repaired && repaired.length > targetManga.name.length) {
+            targetManga.name = repaired;
+        }
+    }
+    if (!state.incognitoMode && targetManga.key && !state.library[targetManga.key]) {
+        targetManga.status = 'reading';
+        targetManga.isReading = true;
+        state.library[targetManga.key] = targetManga;
+        saveState();
+    }
     activeDetailManga = targetManga;
 
     // 4. Determina numero capitolo e variante motore
@@ -1437,6 +1453,16 @@ function renderLibrary() {
     const sortBy = document.getElementById('libSortSelect').value;
 
     let filtered = visibleItems.filter(item => {
+        // Quando l'utente scrive nella barra "Filtra manga...", cerca in TUTTA la libreria visibile (ignorando eventuali filtri "Nuovi Cap" / "Quasi in Pari" rimasti attivi) e tollera i titoli troncati da MangaWorld (es. "Guard" trova anche "Guar")!
+        if (q) {
+            const allItemTitles = getSearchVariants(item.name).map(v => v.toLowerCase());
+            const qTrim = q.replace(/[^a-z0-9\s]/g, ' ').trim();
+            const qShort = qTrim.length > 5 ? qTrim.slice(0, -1) : qTrim;
+            const inName = allItemTitles.some(t => t.includes(q) || t.includes(qShort) || q.includes(t));
+            const inSrc = (item.source || '').toLowerCase().includes(q);
+            const inTags = (item.tags || []).some(t => t.toLowerCase().includes(q));
+            return inName || inSrc || inTags;
+        }
         if (state.libCategory === 'new' && !item.hasNewChapter) return false;
         if (state.libCategory === 'almost' && !(item.latestNum > item.lastReadNum && (item.latestNum - item.lastReadNum) <= 5 && item.lastReadNum > 0)) return false;
         if (state.libCategory === 'offline' && !hasMangaAnyOfflineChapter(item.key)) return false;
@@ -1445,12 +1471,6 @@ function renderLibrary() {
             if (!(item.tags || []).includes(wantedTag)) return false;
         } else if (['reading', 'plan', 'completed'].includes(state.libCategory) && item.status !== state.libCategory) {
             return false;
-        }
-        if (q) {
-            const inName = item.name.toLowerCase().includes(q);
-            const inSrc = (item.source || '').toLowerCase().includes(q);
-            const inTags = (item.tags || []).some(t => t.toLowerCase().includes(q));
-            if (!inName && !inSrc && !inTags) return false;
         }
         return true;
     });
@@ -1931,7 +1951,9 @@ async function quickGenreSearch(catId = '', pageNum = 1) {
     }
 
     try {
-        const args = ['type: MANGA', `sort: [${sortVal}]`, `isAdult: ${Boolean(state.showNsfw)}`];
+        const isExplicitAdultCat = catObj && ['Hentai', 'Smut', 'Erotica'].includes(catObj.id);
+        const adultArg = isExplicitAdultCat ? 'isAdult: true' : (state.showNsfw ? '' : 'isAdult: false');
+        const args = ['type: MANGA', `sort: [${sortVal}]`, adultArg].filter(Boolean);
         const vars = { p: pageNum };
         const varDefs = ['$p: Int'];
 
@@ -1982,65 +2004,237 @@ async function executeLiveSearch() {
     if (!q) return;
 
     document.getElementById('exploreHomeRows').classList.add('hidden');
+    document.getElementById('btnExploreLoadMore')?.classList.add('hidden');
     const sec = document.getElementById('exploreSearchSection');
     const grid = document.getElementById('exploreSearchGrid');
     sec.classList.remove('hidden');
     document.getElementById('exploreSearchHeading').textContent = `Risultati per "${q}"`;
-    grid.innerHTML = `<div class="col-span-full py-12 text-center text-xs text-zinc-400">Ricerca universale su MangaDex + MangaWorld + AniList...</div>`;
+    grid.innerHTML = `<div class="col-span-full py-12 text-center text-xs text-zinc-400">Ricerca universale su MangaWorld${state.showNsfw ? ' + MangaWorldAdult (.org) + MangaDistrict 18+' : ''} + MangaDex + WeebCentral + AniList...</div>`;
 
     const found = [];
     const seen = new Set();
+    const pushUniqueResult = (entryObj) => {
+        if (!entryObj || !entryObj.name) return;
+        const normKey = makeMangaKey(entryObj.name).replace(/guar$/, 'guard');
+        if (seen.has(normKey)) return;
+        seen.add(normKey);
+        found.push(entryObj);
+    };
+
+    // 0. Se il manga esiste già nella tua libreria locale (anche se col titolo troncato tipo "Guar"), mostralo subito in cima!
+    const qLow = q.toLowerCase();
+    const qShort = qLow.length > 6 ? qLow.slice(0, -1) : qLow;
+    Object.values(state.library || {}).forEach(libIt => {
+        if (!state.showNsfw && libIt.is18) return;
+        const vars = getSearchVariants(libIt.name).map(v => v.toLowerCase());
+        if (vars.some(v => v.includes(qLow) || v.includes(qShort) || qLow.includes(v))) {
+            pushUniqueResult(libIt);
+        }
+    });
+
     const ratingParam = state.showNsfw ? ALL_MD_RATINGS : 'contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica';
 
+    // Query intelligente per MangaWorld / MangaWorldAdult (che tronca alcuni titoli lunghi a ~23 caratteri come "Hypnotist Security Guar")
+    const mwQueries = [q];
+    if (q.length >= 23) {
+        const words = q.split(/\s+/);
+        if (words.length >= 3) mwQueries.push(words.slice(0, 2).join(' '));
+    }
+
+    const parseMangaWorldArchiveHtml = (rawHtml, hostOrigin, isAdultSite) => {
+        if (!rawHtml) return;
+        // Estrae card HTML o Markdown da `/archive?keyword=...`
+        const cardRx = /<a[^>]+href=["']((?:https?:\/\/(?:www\.)?mangaworld[a-z.]*)?\/manga\/(\d+\/[a-z0-9-]+))["'][^>]*>([\s\S]{0,600}?)<\/a>/gi;
+        let m;
+        const localSeenSlug = new Set();
+        while ((m = cardRx.exec(rawHtml)) !== null) {
+            const slug = m[2];
+            if (localSeenSlug.has(slug)) continue;
+            const inner = m[3];
+            const imgMatch = inner.match(/src=["'](https?:\/\/cdn\.mangaworld[^"']+)["']/i);
+            const titleAttr = (m[0].match(/title=["']([^"']+)["']/i)?.[1] || '').trim();
+            const cleanInner = inner.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+            const rawTitle = titleAttr || cleanInner || slug.split('/')[1].replace(/-/g, ' ');
+            if (!rawTitle || rawTitle.length < 2 || /^(?:leggi|capitolo|manga)$/i.test(rawTitle)) continue;
+
+            // Se abbiamo usato una query accorciata (2 parole), verifica che combaci con la ricerca dell'utente
+            if (!doesSlugMatchMangaTitle(rawTitle, slug) && !slug.includes(qLow.split(/\s+/)[0])) continue;
+            localSeenSlug.add(slug);
+
+            // Ripara eventuale titolo troncato da MangaWorld (es. "Hypnotist Security Guar" -> "Hypnotist Security Guard")
+            const repairedTitle = getSearchVariants(rawTitle)[0] || rawTitle;
+            // Cerca anche la cover nelle vicinanze dello slug se l'<a> del titolo era separato dall'<a> dell'immagine
+            let coverUrl = imgMatch ? healMangaWorldUrl(imgMatch[1]) : '';
+            if (!coverUrl) {
+                const pos = Math.max(0, m.index - 700);
+                const near = rawHtml.slice(pos, m.index + 700);
+                const nearImg = near.match(/https?:\/\/cdn\.mangaworld[a-z.]*\/(?:mangas|volumes)\/[^"'\s<>)]+\.(?:jpg|jpeg|png|webp)/i);
+                if (nearImg) coverUrl = healMangaWorldUrl(nearImg[0]);
+            }
+
+            pushUniqueResult(normalizeBentoEntry({
+                name: repairedTitle,
+                urlName: slug,
+                mangaPageUrl: `${hostOrigin}/manga/${slug}`,
+                coverUrl,
+                source: isAdultSite ? 'MangaWorldAdult' : 'MangaWorld',
+                is18: isAdultSite,
+                latestChapter: '1',
+                isPlaceholderCount: true
+            }));
+        }
+
+        // Fallback formato Jina Markdown `[Titolo](https://www.mangaworld.../manga/1234/slug)`
+        const mdRx = /\[([^\]]{2,90})\]\((https?:\/\/(?:www\.)?mangaworld[a-z.]*\/manga\/(\d+\/[a-z0-9-]+))\)/gi;
+        while ((m = mdRx.exec(rawHtml)) !== null) {
+            const slug = m[3];
+            if (localSeenSlug.has(slug)) continue;
+            const rawTitle = m[1].replace(/!\[[^\]]*\]\([^)]*\)/g, '').trim() || slug.split('/')[1].replace(/-/g, ' ');
+            if (/^capitolo\s*\d+/i.test(rawTitle)) continue;
+            localSeenSlug.add(slug);
+            const repairedTitle = getSearchVariants(rawTitle)[0] || rawTitle;
+            pushUniqueResult(normalizeBentoEntry({
+                name: repairedTitle,
+                urlName: slug,
+                mangaPageUrl: `${hostOrigin}/manga/${slug}`,
+                coverUrl: '',
+                source: isAdultSite ? 'MangaWorldAdult' : 'MangaWorld',
+                is18: isAdultSite,
+                latestChapter: '1',
+                isPlaceholderCount: true
+            }));
+        }
+    };
+
     await Promise.allSettled([
+        // 1. MangaWorld ITA (.me) Live Archive Search
+        (async () => {
+            const host = state.activeDomain || 'https://www.mangaworld.me';
+            for (const mq of mwQueries) {
+                const raw = await scrapePageRace(`${host}/archive?keyword=${encodeURIComponent(mq)}`, true);
+                parseMangaWorldArchiveHtml(raw, host, false);
+                if (found.some(x => x.source === 'MangaWorld')) break;
+            }
+        })(),
+
+        // 2. MangaWorldAdult ITA (.org) Live Archive Search (attivo con 18+ ON!)
+        (async () => {
+            if (!state.showNsfw) return;
+            const adultHost = 'https://www.mangaworldadult.org';
+            for (const mq of mwQueries) {
+                const raw = await scrapePageRace(`${adultHost}/archive?keyword=${encodeURIComponent(mq)}`, true);
+                parseMangaWorldArchiveHtml(raw, adultHost, true);
+                if (found.some(x => x.source === 'MangaWorldAdult')) break;
+            }
+        })(),
+
+        // 3. MangaDistrict HD & Toonily Manhwa 18+ Search (attivo con 18+ ON — trova tutti i Pornhwa/Manhwa 18+ ENG!)
+        (async () => {
+            if (!state.showNsfw) return;
+            const raw = await scrapePageRace(`https://mangadistrict.com/?s=${encodeURIComponent(q)}&post_type=wp-manga`, true);
+            const rx = /href=["'](https?:\/\/mangadistrict\.com\/(?:title|read-manga|manga)\/([a-z0-9-_]+)\/?)["'][^>]*>([\s\S]{0,300}?)<\/a>/gi;
+            let m;
+            const seenMdSlug = new Set();
+            while ((m = rx.exec(raw)) !== null) {
+                const slug = m[2];
+                if (seenMdSlug.has(slug) || /^(?:page|genre|tag|author)/i.test(slug)) continue;
+                seenMdSlug.add(slug);
+                const imgM = m[3].match(/(?:data-src|src)=["'](https?:\/\/[^"']+\.(?:jpg|jpeg|png|webp)[^"']*)["']/i);
+                const pretty = m[3].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() || slug.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+                if (pretty.length < 3) continue;
+                pushUniqueResult(normalizeBentoEntry({
+                    name: pretty,
+                    mangaPageUrl: m[1],
+                    coverUrl: imgM ? imgM[1] : '',
+                    source: 'MangaDistrict 18+',
+                    is18: true,
+                    latestChapter: '1',
+                    isPlaceholderCount: true
+                }));
+            }
+        })(),
+
+        // 4. MangaDex Universal API
         (async () => {
             const md = await fetchJsonUniversal(`https://api.mangadex.org/manga?title=${encodeURIComponent(q)}&limit=14&includes[]=cover_art&order[relevance]=desc&${ratingParam}`, 6000);
             (md?.data || []).forEach(item => {
                 const titles = item.attributes?.title || {};
                 const name = titles.en || titles.it || titles['ja-ro'] || Object.values(titles)[0] || 'Manga';
-                if (seen.has(name.toLowerCase())) return;
-                seen.add(name.toLowerCase());
                 const covRel = (item.relationships || []).find(r => r.type === 'cover_art');
                 const fileName = covRel?.attributes?.fileName;
                 const coverUrl = fileName ? `https://wsrv.nl/?url=${encodeURIComponent(`https://uploads.mangadex.org/covers/${item.id}/${fileName}.256.jpg`)}&output=webp` : '';
+                const isEr = ['erotica', 'pornographic'].includes(item.attributes?.contentRating);
                 const entry = normalizeBentoEntry({
                     name,
                     coverUrl,
                     source: 'MangaDex',
-                    latestChapter: item.attributes?.lastChapter || 50
+                    is18: isEr,
+                    latestChapter: item.attributes?.lastChapter || 1,
+                    isPlaceholderCount: !item.attributes?.lastChapter
                 });
                 entry.mdUuid = item.id;
-                found.push(entry);
+                pushUniqueResult(entry);
             });
         })(),
+
+        // 5. AniList GraphQL (FIX CRITICO: quando 18+ è ON, NON filtrare `isAdult: true` che nascondeva i non-adult, ma ometti il filtro così trova SIA normali SIA 18+!)
         (async () => {
+            const adultFilterArg = state.showNsfw ? '' : ',isAdult:false';
             const r = await timedFetch('https://graphql.anilist.co', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    query: `query($s:String){Page(page:1,perPage:12){media(type:MANGA,search:$s,isAdult:${Boolean(state.showNsfw)}){title{english romaji} coverImage{large} chapters}}}}`,
+                    query: `query($s:String){Page(page:1,perPage:14){media(type:MANGA,search:$s${adultFilterArg}){title{english romaji} coverImage{large} chapters isAdult}}}`,
                     variables: { s: q }
                 })
             }, 5000);
             const j = await r.json();
             (j?.data?.Page?.media || []).forEach(m => {
                 const t = m.title?.english || m.title?.romaji;
-                if (t && !seen.has(t.toLowerCase())) {
-                    seen.add(t.toLowerCase());
-                    found.push(normalizeBentoEntry({
+                if (t) {
+                    pushUniqueResult(normalizeBentoEntry({
                         name: t,
                         coverUrl: m.coverImage?.large || '',
                         source: 'Multi-Source',
+                        is18: Boolean(m.isAdult),
                         latestChapter: m.chapters || 1,
                         isPlaceholderCount: !m.chapters
                     }));
                 }
             });
+        })(),
+
+        // 6. WeebCentral HD Live Search
+        (async () => {
+            const raw = await scrapePageRace(`https://weebcentral.com/search/data?author=&text=${encodeURIComponent(q)}&sort=Best+Match&order=Descending&official=Any&anime=Any&adult=Any&display_mode=Full+Display`, true);
+            const rx = /href=["'](?:https?:\/\/weebcentral\.com)?\/series\/([0-9A-Z]{26})\/([a-z0-9-]+)["'][\s\S]{0,240}?<\/a>/gi;
+            let m;
+            const seenWc = new Set();
+            while ((m = rx.exec(raw)) !== null && seenWc.size < 8) {
+                const wcId = m[1];
+                if (seenWc.has(wcId)) continue;
+                seenWc.add(wcId);
+                const pretty = m[2].replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+                const entry = normalizeBentoEntry({
+                    name: pretty,
+                    coverUrl: `https://temp.compsci88.com/cover/normal/${wcId}.webp`,
+                    source: 'WeebCentral HD',
+                    latestChapter: '1',
+                    isPlaceholderCount: true
+                });
+                pushUniqueResult(entry);
+            }
         })()
     ]);
 
-    if (found.length) renderExploreCards('exploreSearchGrid', found);
-    else grid.innerHTML = `<div class="col-span-full py-10 text-center text-xs text-zinc-400">Nessun manga trovato per "${q}".</div>`;
+    if (found.length) {
+        renderExploreCards('exploreSearchGrid', found);
+    } else {
+        const hint18 = !state.showNsfw
+            ? `<div class="mt-3"><button onclick="toggleNsfwGlobal(); executeLiveSearch();" class="px-4 py-2 rounded-xl bg-rose-500/20 border border-rose-500/50 text-rose-300 font-extrabold text-xs">🔞 Attiva 18+ ON e Riprova Ricerca (include MangaWorldAdult & MangaDistrict)</button></div>`
+            : '';
+        grid.innerHTML = `<div class="col-span-full py-10 text-center text-xs text-zinc-400">Nessun manga trovato per "${q}".${hint18}</div>`;
+    }
 }
 
 function clearExploreSearch() {

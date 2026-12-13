@@ -1,5 +1,5 @@
-// KomaFlow v12.4 Modular — Network-First Smart Service Worker (Zero Blocchi Cache su GitHub Pages!)
-const SHELL_CACHE = 'komaflow-modular-v12-4';
+// KomaFlow v12.5 Modular — Network-First Smart Service Worker (Zero Blocchi Cache su GitHub Pages!)
+const SHELL_CACHE = 'komaflow-modular-v12-5';
 const MEDIA_CACHE = 'komaflow-covers-v1';
 const CORE_ASSETS = [
   './',
