@@ -183,7 +183,12 @@ const USER_MANGABENTO_RAW = [
 const ALL_SOURCES_CATALOG = [
     { id: 'mangadex', name: 'MangaDex Universal API (IT/EN)', lang: 'it', flag: '🇮🇹', domain: 'api.mangadex.org', directScan: true, nsfw: false, searchUrl: 'https://mangadex.org/titles?q={q}' },
     { id: 'mangaworld', name: 'MangaWorld ITA (?style=list)', lang: 'it', flag: '🇮🇹', domain: 'www.mangaworld.me', directScan: true, nsfw: false, searchUrl: 'https://www.mangaworld.me/archive?keyword={q}' },
-    { id: 'mangaworldadult', name: 'MangaworldAdult (?style=list)', lang: 'it', flag: '🇮🇹', domain: 'www.mangaworldadult.net', directScan: true, nsfw: true, searchUrl: 'https://www.mangaworldadult.net/archive?keyword={q}' },
+    { id: 'mangaworldadult', name: 'MangaworldAdult (?style=list)', lang: 'it', flag: '🇮🇹', domain: 'www.mangaworldadult.org', directScan: true, nsfw: true, searchUrl: 'https://www.mangaworldadult.org/archive?keyword={q}' },
+    { id: 'mangadistrict', name: 'MangaDistrict HD (Manhwa & 18+ ENG)', lang: 'en', flag: '🇬🇧', domain: 'mangadistrict.com', directScan: true, nsfw: true, searchUrl: 'https://mangadistrict.com/?s={q}&post_type=wp-manga' },
+    { id: 'manga18club', name: 'Manga18.club (Webtoon & Raw 18+)', lang: 'en', flag: '🇬🇧', domain: 'manga18.club', directScan: true, nsfw: true, searchUrl: 'https://manga18.club/list-manga/{q}' },
+    { id: 'manhwa18', name: 'Manhwa18.cc (Uncensored Manhwa 18+)', lang: 'en', flag: '🇬🇧', domain: 'manhwa18.cc', directScan: true, nsfw: true, searchUrl: 'https://manhwa18.cc/search?q={q}' },
+    { id: 'toonily', name: 'Toonily (Korean Manhwa & 18+)', lang: 'en', flag: '🇬🇧', domain: 'toonily.com', directScan: true, nsfw: true, searchUrl: 'https://toonily.com/?s={q}&post_type=wp-manga' },
+    { id: 'harimanga', name: 'HariManga (Action & Fantasy Manhwa)', lang: 'en', flag: '🇬🇧', domain: 'harimanga.me', directScan: true, nsfw: false, searchUrl: 'https://harimanga.me/?s={q}&post_type=wp-manga' },
     { id: 'mangakatana', name: 'MangaKatana ENG', lang: 'en', flag: '🇬🇧', domain: 'mangakatana.com', directScan: true, nsfw: false, searchUrl: 'https://mangakatana.com/?search={q}&search_by=book_name' },
     { id: 'mangabuddy', name: 'MangaBuddy ENG', lang: 'en', flag: '🇬🇧', domain: 'mangabuddy.com', directScan: true, nsfw: false, searchUrl: 'https://mangabuddy.com/search?q={q}' },
     { id: 'comick', name: 'ComicK Public API', lang: 'en', flag: '🇬🇧', domain: 'api.comick.fun', directScan: true, nsfw: false, searchUrl: 'https://comick.io/search?q={q}' },
@@ -205,20 +210,20 @@ const ALL_SOURCES_CATALOG = [
     { id: 'manganelo_m', name: 'Manganelo (mirror)', lang: 'en', flag: '🇬🇧', domain: 'manganato.gg', directScan: false, nsfw: false, searchUrl: 'https://www.manganato.gg/search/story/{q_slug}' },
     { id: 'mangasee', name: 'MangaSee', lang: 'en', flag: '🇬🇧', domain: 'weebcentral.com', directScan: true, nsfw: false, searchUrl: 'https://weebcentral.com/search?text={q}' },
     { id: 'mangalife', name: 'MangaLife', lang: 'en', flag: '🇬🇧', domain: 'weebcentral.com', directScan: true, nsfw: false, searchUrl: 'https://weebcentral.com/search?text={q}' },
-    { id: 'mangaread', name: 'Mangaread', lang: 'en', flag: '🇬🇧', domain: 'mangaread.org', directScan: false, nsfw: false, searchUrl: 'https://www.mangaread.org/?s={q}&post_type=wp-manga' },
-    { id: 'manhwafull', name: 'Manhwafull', lang: 'en', flag: '🇬🇧', domain: 'manhwafull.com', directScan: false, nsfw: false, searchUrl: 'https://manhwafull.com/search?q={q}' },
+    { id: 'mangaread', name: 'Mangaread', lang: 'en', flag: '🇬🇧', domain: 'mangaread.org', directScan: true, nsfw: false, searchUrl: 'https://www.mangaread.org/?s={q}&post_type=wp-manga' },
+    { id: 'manhwafull', name: 'Manhwafull', lang: 'en', flag: '🇬🇧', domain: 'manhwafull.com', directScan: true, nsfw: false, searchUrl: 'https://manhwafull.com/search?q={q}' },
     { id: 'aquascans', name: 'AquaScans', lang: 'en', flag: '🇬🇧', domain: 'aquascans.com', directScan: false, nsfw: false, searchUrl: 'https://aquascans.com/?s={q}&post_type=wp-manga' },
-    { id: 'aquamanga', name: 'AquaManga', lang: 'en', flag: '🇬🇧', domain: 'aquamanga.org', directScan: false, nsfw: false, searchUrl: 'https://aquamanga.org/?s={q}&post_type=wp-manga' },
+    { id: 'aquamanga', name: 'AquaManga', lang: 'en', flag: '🇬🇧', domain: 'aquamanga.org', directScan: true, nsfw: false, searchUrl: 'https://aquamanga.org/?s={q}&post_type=wp-manga' },
     { id: 'novelmic', name: 'Novelmic', lang: 'en', flag: '🇬🇧', domain: 'novelmic.com', directScan: false, nsfw: false, searchUrl: 'https://novelmic.com/?s={q}&post_type=wp-manga' },
     { id: 'kissmanga', name: 'Kissmanga', lang: 'en', flag: '🇬🇧', domain: 'kissmanga.in', directScan: false, nsfw: false, searchUrl: 'https://kissmanga.in/?s={q}&post_type=wp-manga' },
     { id: 'asurascans', name: 'Asura Scans', lang: 'en', flag: '🇬🇧', domain: 'asuracomic.net', directScan: false, nsfw: false, searchUrl: 'https://asuracomic.net/series?name={q}' },
     { id: 'flamecomics', name: 'Flame Comics', lang: 'en', flag: '🇬🇧', domain: 'flamecomics.xyz', directScan: false, nsfw: false, searchUrl: 'https://flamecomics.xyz/?s={q}' },
     { id: 'reaperscans', name: 'Reaper Scans', lang: 'en', flag: '🇬🇧', domain: 'reaperscans.com', directScan: false, nsfw: false, searchUrl: 'https://reaperscans.com/series?title={q}' },
-    { id: 'manhuaplus', name: 'ManhuaPlus', lang: 'en', flag: '🇬🇧', domain: 'manhuaplus.org', directScan: false, nsfw: false, searchUrl: 'https://manhuaplus.org/?s={q}&post_type=wp-manga' },
+    { id: 'manhuaplus', name: 'ManhuaPlus', lang: 'en', flag: '🇬🇧', domain: 'manhuaplus.org', directScan: true, nsfw: false, searchUrl: 'https://manhuaplus.org/?s={q}&post_type=wp-manga' },
     { id: 'mangapark', name: 'MangaPark v5', lang: 'en', flag: '🇬🇧', domain: 'mangapark.net', directScan: true, nsfw: false, searchUrl: 'https://mangapark.net/search?word={q}' },
     { id: 'webtoons', name: 'Webtoons', lang: 'en', flag: '🇬🇧', domain: 'webtoons.com', directScan: false, nsfw: false, searchUrl: 'https://www.webtoons.com/en/search?keyword={q}' },
-    { id: 'mangaforfree', name: 'MangaForFree 18+', lang: 'en', flag: '🇬🇧', domain: 'mangaforfree.net', directScan: false, nsfw: true, searchUrl: 'https://mangaforfree.net/?s={q}&post_type=wp-manga' },
-    { id: 'yaoiscan', name: 'YaoiScan 18+', lang: 'en', flag: '🇬🇧', domain: 'yaoiscan.com', directScan: false, nsfw: true, searchUrl: 'https://yaoiscan.com/?s={q}&post_type=wp-manga' }
+    { id: 'mangaforfree', name: 'MangaForFree 18+', lang: 'en', flag: '🇬🇧', domain: 'mangaforfree.net', directScan: true, nsfw: true, searchUrl: 'https://mangaforfree.net/?s={q}&post_type=wp-manga' },
+    { id: 'yaoiscan', name: 'YaoiScan 18+', lang: 'en', flag: '🇬🇧', domain: 'yaoiscan.com', directScan: true, nsfw: true, searchUrl: 'https://yaoiscan.com/?s={q}&post_type=wp-manga' }
 ];
 
 

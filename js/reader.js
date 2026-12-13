@@ -830,7 +830,8 @@ function setEnginePillState(engineCode, status, count = 0) {
         mp: 'MangaPill HD',
         wc: 'WeebCentral/Nato',
         mk: 'Katana/Buddy',
-        bt: 'Bato/NovelCool'
+        bt: 'Bato/NovelCool',
+        mh: 'Manhwa & 18+ Hub'
     };
     if (status === 'loading') {
         el.className = 'px-2 py-0.5 rounded bg-oled border border-zinc-800 text-zinc-400 font-semibold';
@@ -886,7 +887,7 @@ async function openMangaDetail(mangaObj, forceNetworkRefresh = false) {
         renderDetailChaptersList();
         const directCnt = unifiedChaptersList.filter(c => c.variants.length > 0).length;
         document.getElementById('detEngineStatusPill').textContent = `⚡ Cache Istantanea (${directCnt || unifiedChaptersList.length} Cap.)`;
-        ['md', 'mw', 'mp', 'wc', 'mk', 'bt'].forEach(c => setEnginePillState(c, 'ok', cachedSession.counts?.[c] || 0));
+        ['md', 'mw', 'mp', 'wc', 'mk', 'bt', 'mh'].forEach(c => setEnginePillState(c, 'ok', cachedSession.counts?.[c] || 0));
         refreshIconsFast(document.getElementById('detailModal'));
         return;
     }
@@ -904,8 +905,8 @@ async function openMangaDetail(mangaObj, forceNetworkRefresh = false) {
     document.getElementById('detSceneResultsList').innerHTML = '';
 
     // 2. Avvia in parallelo TUTTI i 6 Gruppi di Motori Indipendenti!
-    ['md', 'mw', 'mp', 'wc', 'mk', 'bt'].forEach(c => setEnginePillState(c, 'loading'));
-    const engineCounts = { md: 0, mw: 0, mp: 0, wc: 0, mk: 0, bt: 0 };
+    ['md', 'mw', 'mp', 'wc', 'mk', 'bt', 'mh'].forEach(c => setEnginePillState(c, 'loading'));
+    const engineCounts = { md: 0, mw: 0, mp: 0, wc: 0, mk: 0, bt: 0, mh: 0 };
     let renderDebounceTimer = null;
 
     const mergeVariants = (arr, code) => {
@@ -937,22 +938,27 @@ async function openMangaDetail(mangaObj, forceNetworkRefresh = false) {
         runEngineFMangaPill(mangaObj).then(r => mergeVariants(r, 'mp')).catch(() => setEnginePillState('mp', 'done', 0)),
         runEngineEWeebCentralAndNato(mangaObj).then(r => mergeVariants(r, 'wc')).catch(() => setEnginePillState('wc', 'done', 0)),
         runEngineCMangaKatanaAndBuddy(mangaObj).then(r => mergeVariants(r, 'mk')).catch(() => setEnginePillState('mk', 'done', 0)),
-        runEngineGBatoAndNovelCool(mangaObj).then(r => mergeVariants(r, 'bt')).catch(() => setEnginePillState('bt', 'done', 0))
+        runEngineGBatoAndNovelCool(mangaObj).then(r => mergeVariants(r, 'bt')).catch(() => setEnginePillState('bt', 'done', 0)),
+        runEngineHMadaraAndAdultManhwa(mangaObj).then(r => mergeVariants(r, 'mh')).catch(() => setEnginePillState('mh', 'done', 0))
     ]);
 
     if (myToken === detailFetchToken) {
         clearTimeout(renderDebounceTimer);
-        // Rimuovi eventuali capitoli segnaposto vuoti superiori all'ultimo capitolo reale trovato dai motori!
+        // ZERO CAPITOLI FANTASMA: non appena i motori restituiscono i capitoli reali, elimina TUTTI i bucket vuoti privi di fonte!
         const realScrapedNums = [...chapterBucketsByNum.entries()].filter(([, arr]) => arr.length > 0).map(([k]) => k);
         if (realScrapedNums.length > 0) {
             const maxReal = Math.max(...realScrapedNums);
             for (const [k, arr] of chapterBucketsByNum.entries()) {
-                if (arr.length === 0 && k > maxReal + 0.001) {
+                if (arr.length === 0 && !isChapterSavedOffline(mangaObj.key, k)) {
                     chapterBucketsByNum.delete(k);
                 }
             }
             mangaObj.latestNum = maxReal;
             mangaObj.isPlaceholderCount = false;
+            if (state.library[mangaObj.key]) {
+                state.library[mangaObj.key].latestNum = maxReal;
+                saveState();
+            }
         }
         rebuildUnifiedChaptersList();
         updatePrimaryResumeButton();
@@ -970,17 +976,43 @@ async function openMangaDetail(mangaObj, forceNetworkRefresh = false) {
 }
 
 function seedInitialKnownChapters(mangaObj) {
-    if (mangaObj.isPlaceholderCount && !(mangaObj.lastReadNum > 0)) {
-        chapterBucketsByNum.set(1, []);
-        return;
-    }
-    const top = Math.max(mangaObj.latestNum || 0, mangaObj.lastReadNum || 0, 1);
-    if (top % 1 !== 0) {
-        chapterBucketsByNum.set(Number(top.toFixed(2)), []);
-    }
-    const maxInt = Math.min(Math.floor(top), 2000);
-    for (let n = maxInt; n >= 1; n--) {
-        if (!chapterBucketsByNum.has(n)) chapterBucketsByNum.set(n, []);
+    // ZERO CAPITOLI FANTASMA (v12.4): carica subito solo gli hash reali già salvati in cache o i capitoli Offline,
+    // più al massimo l'ultimo capitolo letto per il pulsante Riprendi mentre i 7 motori rispondono in tempo reale!
+    const mKey = mangaObj.key || '';
+    Object.entries(state.chapterHashes || {}).forEach(([hk, rHash]) => {
+        if (hk.startsWith(mKey + '_') && rHash) {
+            const cNum = parseFloat(hk.slice(mKey.length + 1));
+            if (!isNaN(cNum)) {
+                const kn = Number(cNum.toFixed(2));
+                if (!chapterBucketsByNum.has(kn)) chapterBucketsByNum.set(kn, []);
+                const b = chapterBucketsByNum.get(kn);
+                const isAdult = Boolean(mangaObj.is18 || mangaObj.source === 'MangaWorldAdult');
+                if (!b.some(x => x.chapterHash === rHash)) {
+                    b.push({
+                        uid: `mw_${rHash}`,
+                        chapNum: cNum,
+                        chapterHash: rHash,
+                        title: `Capitolo ${cNum}`,
+                        lang: 'it',
+                        engine: 'mangaworld',
+                        engineLabel: isAdult ? '🇮🇹 MangaWorldAdult (.org)' : `🇮🇹 MangaWorld (${getDomainShortSuffix(state.activeDomain)})`,
+                        readUrl: buildMangaReadUrl(mangaObj, cNum, rHash)
+                    });
+                }
+            }
+        }
+    });
+
+    Object.values(state.offlineIndex || {}).forEach(off => {
+        if (off.mangaKey === mKey && !isNaN(off.chapNum)) {
+            const kn = Number(Number(off.chapNum).toFixed(2));
+            if (!chapterBucketsByNum.has(kn)) chapterBucketsByNum.set(kn, []);
+        }
+    });
+
+    if (chapterBucketsByNum.size === 0) {
+        const startC = mangaObj.lastReadNum > 0 ? Number(mangaObj.lastReadNum.toFixed(2)) : 1;
+        chapterBucketsByNum.set(startC, []);
     }
 }
 
@@ -993,7 +1025,7 @@ function sortVariantsByPreference(variants) {
     const currMangaKey = readerState.manga?.key || activeDetailManga?.key || '';
     const hasSticky = readerState.stickyMangaKey === currMangaKey && readerState.stickyEngine;
     // Per l'Italiano diamo leggera priorità a MangaWorld (.me) e MangaDex ITA, più +45 punti alla fonte che stai già leggendo (Sticky Lock)!
-    const engineRank = { komga: 52, mangaworld: 46, mangadex: 44, mangapill: 38, weebcentral: 36, bato: 34, novelcool: 32, natomanga: 30, mangakatana: 28, mangabuddy: 26 };
+    const engineRank = { komga: 52, mangaworld: 46, mangadex: 44, mangapill: 38, madara: 37, weebcentral: 36, bato: 34, novelcool: 32, natomanga: 30, mangakatana: 28, mangabuddy: 26 };
     return [...variants].sort((a, b) => {
         const langScoreA = a.lang === wantedLang ? 200 : 20;
         const langScoreB = b.lang === wantedLang ? 200 : 20;
@@ -1007,7 +1039,13 @@ function sortVariantsByPreference(variants) {
 
 function rebuildUnifiedChaptersList() {
     const out = [];
+    const mKey = activeDetailManga?.key || readerState.manga?.key || '';
+    const hasRealScraped = [...chapterBucketsByNum.values()].some(arr => arr && arr.length > 0);
     for (const [chapNum, rawVariants] of chapterBucketsByNum.entries()) {
+        // Non mostrare MAI righe fantasma vuote (senza IT/EN) quando abbiamo già capitoli reali!
+        if (hasRealScraped && (!rawVariants || rawVariants.length === 0) && !isChapterSavedOffline(mKey, chapNum)) {
+            continue;
+        }
         const sortedVars = sortVariantsByPreference(rawVariants);
         const hasIt = sortedVars.some(v => v.lang === 'it');
         const hasEn = sortedVars.some(v => v.lang === 'en');
@@ -1229,21 +1267,22 @@ async function discoverOnDemandVariantsForChapter(mangaObj, chapNum, logFn) {
         });
     }
 
-    logFn(`Gara parallela 6 motori per Cap. ${chapNum}...`);
-    const [mdRes, mwRes, mpRes, wcRes, mkRes, btRes] = await Promise.allSettled([
+    logFn(`Gara parallela 7 motori (incluso Manhwa & 18+ Hub) per Cap. ${chapNum}...`);
+    const [mdRes, mwRes, mpRes, wcRes, mkRes, btRes, mhRes] = await Promise.allSettled([
         !bucket.some(v => v.engine === 'mangadex') ? queryMangaDexExactChapter(mangaObj, chapNum) : Promise.resolve([]),
         (!bucket.some(v => v.engine === 'mangaworld' && v.chapterHash) && !state.disabledSources['mangaworld']) ? runEngineBMangaWorld(mangaObj) : Promise.resolve([]),
         !bucket.some(v => v.engine === 'mangapill') ? runEngineFMangaPill(mangaObj) : Promise.resolve([]),
         !bucket.some(v => v.engine === 'weebcentral') ? runEngineEWeebCentralAndNato(mangaObj) : Promise.resolve([]),
         !bucket.some(v => v.engine === 'mangakatana' || v.engine === 'mangabuddy') ? runEngineCMangaKatanaAndBuddy(mangaObj) : Promise.resolve([]),
-        !bucket.some(v => v.engine === 'bato' || v.engine === 'novelcool') ? runEngineGBatoAndNovelCool(mangaObj) : Promise.resolve([])
+        !bucket.some(v => v.engine === 'bato' || v.engine === 'novelcool') ? runEngineGBatoAndNovelCool(mangaObj) : Promise.resolve([]),
+        !bucket.some(v => v.engine === 'madara') ? runEngineHMadaraAndAdultManhwa(mangaObj) : Promise.resolve([])
     ]);
 
     if (mdRes.status === 'fulfilled') {
         mdRes.value.forEach(v => { if (!bucket.some(x => x.uid === v.uid)) bucket.push(v); });
     }
 
-    [mwRes, mpRes, wcRes, mkRes, btRes].forEach(res => {
+    [mwRes, mpRes, wcRes, mkRes, btRes, mhRes].forEach(res => {
         if (res.status === 'fulfilled' && Array.isArray(res.value)) {
             res.value.forEach(v => {
                 const kn = Number(v.chapNum.toFixed(2));
@@ -1604,7 +1643,7 @@ async function openUniversalReaderForChapter(chapNum, forcedVariantUid = null) {
         finishReaderLoadSuccess(winningVariant, loadedPages);
     } else {
         const realChaps = unifiedChaptersList.filter(c => c.variants && c.variants.length > 0).map(c => c.chapNum);
-        const maxReal = realChaps.length > 0 ? Math.max(...realChaps) : 0;
+        const maxReal = realChaps.length >= 3 ? Math.max(...realChaps, Number(activeDetailManga.latestNum || 0)) : 0;
         if (maxReal > 0 && Number(chapNum) > maxReal + 0.001) {
             if (activeDetailManga && !state.incognitoMode) {
                 recordRealProgress(activeDetailManga, maxReal, 1);
@@ -1618,6 +1657,9 @@ async function openUniversalReaderForChapter(chapNum, forcedVariantUid = null) {
 }
 
 function finishReaderLoadSuccess(winningVariant, pages) {
+    if (readerState.manga) {
+        setTimeout(() => ensureFullChapterIndexInBackground(readerState.manga), 350);
+    }
     // Memorizza la fonte e la lingua con cui stai leggendo ("Sticky Lock"), così i capitoli successivi restano coerenti sulla stessa fonte!
     if (winningVariant && winningVariant.engine && readerState.manga?.key) {
         readerState.stickyMangaKey = readerState.manga.key;
@@ -1963,22 +2005,89 @@ function onReaderDropdownChange(chapVal) {
 
 // Selezione Sequenziale Intelligente del prossimo capitolo:
 // Evita che extra decimali solo-ENG (es. 42.5 ENG) interrompano la tua lettura in Italiano quando il Cap. 43 è regolarmente in ITA!
+let bgIndexInFlightKey = '';
+async function ensureFullChapterIndexInBackground(mangaObj) {
+    if (!mangaObj || !mangaObj.key || mangaObj.source === 'Locale .CBZ') return;
+    const scrapedChapters = unifiedChaptersList.filter(c => c.variants && c.variants.length > 0);
+    // Se abbiamo già indicizzato la lista completa (>= 3 capitoli con varianti reali), non serve rifarlo!
+    if (scrapedChapters.length >= 3 || bgIndexInFlightKey === mangaObj.key) return;
+
+    bgIndexInFlightKey = mangaObj.key;
+    try {
+        const nextProbe = Math.floor(Number(readerState.chapNum || mangaObj.lastReadNum || 1)) + 1;
+        await discoverOnDemandVariantsForChapter(mangaObj, nextProbe, () => {});
+        // Pulisci solo i segnaposto superiori al vero ultimo capitolo trovato (se la scansione completa ha restituito >= 3 capitoli)
+        const realNums = [...chapterBucketsByNum.entries()].filter(([, arr]) => arr.length > 0).map(([k]) => k);
+        if (realNums.length >= 3) {
+            const maxReal = Math.max(...realNums);
+            for (const [k, arr] of chapterBucketsByNum.entries()) {
+                if (arr.length === 0 && !isChapterSavedOffline(mangaObj.key, k)) chapterBucketsByNum.delete(k);
+            }
+            mangaObj.latestNum = Math.max(mangaObj.latestNum || 0, maxReal);
+            rebuildUnifiedChaptersList();
+        }
+        if (!document.getElementById('readerOverlay')?.classList.contains('hidden') && readerState.manga?.key === mangaObj.key) {
+            populateReaderChapterDropdown(readerState.chapNum);
+            updateWebtoonEndFooterButton();
+        }
+    } catch (_) {
+    } finally {
+        if (bgIndexInFlightKey === mangaObj.key) bgIndexInFlightKey = '';
+    }
+}
+
+function updateWebtoonEndFooterButton() {
+    if (state.readerMode !== 'webtoon' || !readerState.pages.length) return;
+    const stream = document.getElementById('readerWebtoonStream');
+    const footer = stream?.lastElementChild;
+    if (!footer || footer.classList.contains('kf-page-scan-wrap')) return;
+    const tailWraps = stream.querySelectorAll('.kf-page-scan-wrap[data-chap]');
+    const tailChap = tailWraps.length ? parseFloat(tailWraps[tailWraps.length - 1].getAttribute('data-chap')) : readerState.chapNum;
+    const nextAvail = getNextAvailableChapterObj(tailChap);
+    footer.innerHTML = `
+        <p class="text-xs font-bold text-emerald-400">✓ Capitolo ${tailChap} Completato (${readerState.pages.length} tavole)</p>
+        ${nextAvail
+            ? `<button onclick="stepChapter(1, event)" class="px-7 py-3.5 rounded-2xl bg-gradient-to-r from-violet-600 to-emerald-500 hover:from-violet-500 hover:to-emerald-400 text-white font-extrabold text-xs sm:text-sm shadow-xl transition">
+                Prossimo: Capitolo ${nextAvail.chapNum} ➔
+               </button>`
+            : `<button onclick="finishAndExitReader(event)" class="px-7 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs sm:text-sm shadow-xl transition">
+                ✓ Capitoli Terminati (Sei in Pari!) — Esci dal Lettore ✕
+               </button>`
+        }
+    `;
+}
+
 function getNextAvailableChapterObj(currChapNum) {
     const curr = Number(currChapNum);
-    const mKey = readerState.manga?.key || activeDetailManga?.key || '';
+    const mObj = readerState.manga || activeDetailManga;
+    const mKey = mObj?.key || '';
     const wantedLang = readerState.stickyLang || getPreferredTargetLang();
 
-    const hasAnyRealVars = unifiedChaptersList.some(c => c.variants && c.variants.length > 0);
-    const pool = hasAnyRealVars
-        ? unifiedChaptersList.filter(c => (c.variants && c.variants.length > 0) || isChapterSavedOffline(mKey, c.chapNum))
-        : unifiedChaptersList;
+    // Conta quanti capitoli hanno effettivamente le varianti caricate:
+    // FIX CRITICO: se solo 1-2 capitoli hanno varianti (perché aperti in Fast-Track dalla card Home o link incollato!),
+    // NON escludere gli altri capitoli (es. Cap. 90..100 presenti nel menu a tendina)!
+    const scrapedList = unifiedChaptersList.filter(c => c.variants && c.variants.length > 0);
+    const fullListWasScraped = scrapedList.length >= 3 && scrapedList.length >= unifiedChaptersList.length * 0.4;
+
+    let pool;
+    if (fullListWasScraped) {
+        const maxScraped = Math.max(...scrapedList.map(c => c.chapNum));
+        const knownLatest = Number(mObj?.latestNum || 0);
+        // Se la libreria sa già che esistono capitoli più avanti (es. latestNum = 100), mantieni visibili anche i capitoli fino a knownLatest!
+        pool = unifiedChaptersList.filter(c =>
+            (c.variants && c.variants.length > 0) ||
+            isChapterSavedOffline(mKey, c.chapNum) ||
+            (knownLatest > maxScraped && c.chapNum <= knownLatest + 0.001)
+        );
+    } else {
+        pool = unifiedChaptersList;
+    }
 
     const asc = [...pool].filter(c => c.chapNum > curr + 0.001).sort((a, b) => a.chapNum - b.chapNum);
     if (!asc.length) return null;
 
     const firstCand = asc[0];
-    // Se il primo candidato è un capitolo frazionario/extra (es. .1, .5) privo della tua lingua, ma il capitolo intero successivo ha la tua lingua, vai dritto al capitolo intero nella tua lingua!
-    if (hasAnyRealVars && firstCand.chapNum % 1 !== 0) {
+    if (fullListWasScraped && firstCand.chapNum % 1 !== 0) {
         const firstHasWanted = wantedLang === 'it' ? firstCand.hasIt : firstCand.hasEn;
         if (!firstHasWanted) {
             const nextIntInWanted = asc.find(c =>

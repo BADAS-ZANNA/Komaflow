@@ -137,7 +137,7 @@ async function queryMangaDexExactChapter(mangaObj, chapNum) {
 async function resolveMangaWorldPageUrl(mangaObj) {
     const cache = getCachedSlugObj(mangaObj);
     const isAdult = Boolean(mangaObj.is18 || mangaObj.source === 'MangaWorldAdult');
-    const host = isAdult ? 'https://www.mangaworldadult.net' : (state.activeDomain || 'https://www.mangaworld.me');
+    const host = isAdult ? 'https://www.mangaworldadult.org' : (state.activeDomain || 'https://www.mangaworld.me');
 
     if (cache.mwPageUrl) {
         cache.mwPageUrl = isAdult ? cache.mwPageUrl : normalizeUrlToActiveDomain(cache.mwPageUrl);
@@ -152,7 +152,9 @@ async function resolveMangaWorldPageUrl(mangaObj) {
         return cache.mwPageUrl;
     }
 
-    const tryHosts = isAdult ? [host] : [...new Set([host, 'https://www.mangaworld.me', 'https://www.mangaworld.mx'])];
+    const tryHosts = isAdult
+        ? [host, state.activeDomain || 'https://www.mangaworld.me']
+        : [...new Set([host, 'https://www.mangaworld.me', 'https://www.mangaworld.mx', 'https://www.mangaworldadult.org'])];
     for (const h of tryHosts) {
         for (const variant of getSearchVariants(mangaObj.name)) {
             try {
@@ -160,9 +162,10 @@ async function resolveMangaWorldPageUrl(mangaObj) {
                 const raw = await scrapePageRace(searchUrl, false);
                 const match = raw.match(/https?:\/\/(?:www\.)?mangaworld[a-z.]*\/manga\/\d+\/[a-z0-9-]+/i)
                     || raw.match(/\/manga\/\d+\/[a-z0-9-]+/i);
-                if (match) {
-                    const full = match[0].startsWith('http') ? healMangaWorldUrl(match[0]) : `${host}${match[0]}`;
+                if (match && doesSlugMatchMangaTitle(mangaObj.name, match[0])) {
+                    const full = match[0].startsWith('http') ? healMangaWorldUrl(match[0]) : `${h}${match[0]}`;
                     cache.mwPageUrl = full;
+                    if (full.includes('mangaworldadult')) mangaObj.is18 = true;
                     return full;
                 }
             } catch (_) {}
@@ -177,7 +180,7 @@ async function runEngineBMangaWorld(mangaObj) {
     if (!pageUrl) return [];
 
     const isAdult = pageUrl.includes('mangaworldadult');
-    const host = isAdult ? 'https://www.mangaworldadult.net' : (state.activeDomain || 'https://www.mangaworld.me');
+    const host = isAdult ? 'https://www.mangaworldadult.org' : (state.activeDomain || 'https://www.mangaworld.me');
     // Isola rigorosamente il path `/manga/1234/slug` della serie corrente per ignorare al 100% sidebar "Ultimi capitoli"!
     const seriesPathMatch = pageUrl.match(/(\/manga\/\d+\/[a-z0-9-]+)/i);
     const requiredPathLower = seriesPathMatch ? seriesPathMatch[1].toLowerCase() : '';
@@ -270,7 +273,7 @@ async function resolveMangaKatanaPageUrl(mangaObj) {
             const sUrl = `https://mangakatana.com/?search=${encodeURIComponent(variant)}&search_by=book_name`;
             const raw = await scrapePageRace(sUrl, true);
             const m = raw.match(/(?:https?:\/\/mangakatana\.com)?\/manga\/([a-z0-9-]+\.\d+)/i);
-            if (m && m[1]) {
+            if (m && m[1] && doesSlugMatchMangaTitle(mangaObj.name, m[1])) {
                 cache.mkPageUrl = `https://mangakatana.com/manga/${m[1]}`;
                 return cache.mkPageUrl;
             }
@@ -325,7 +328,7 @@ async function runEngineCMangaKatanaAndBuddy(mangaObj) {
                         const sRaw = await scrapePageRace(`https://mangabuddy.com/search?q=${encodeURIComponent(variant)}`, true);
                         const sm = sRaw.match(/href=["'](?:https?:\/\/mangabuddy\.com)?\/([a-z0-9][a-z0-9-]{2,80})["']/i);
                         const bad = new Set(['search', 'home', 'latest', 'popular', 'genres', 'login', 'register', 'az-list', 'manga-list', 'completed', 'users', 'top', 'novel-list']);
-                        if (sm && sm[1] && !bad.has(sm[1].toLowerCase()) && !sm[1].includes('/')) {
+                        if (sm && sm[1] && !bad.has(sm[1].toLowerCase()) && !sm[1].includes('/') && doesSlugMatchMangaTitle(mangaObj.name, sm[1])) {
                             mbSlug = sm[1];
                             cache.mbSlug = mbSlug;
                             break;
@@ -376,7 +379,7 @@ async function resolveMangaPillUrl(mangaObj) {
         try {
             const raw = await scrapePageRace(`https://mangapill.com/search?q=${encodeURIComponent(variant)}&type=&status=`, true);
             const m = raw.match(/(?:https?:\/\/mangapill\.com)?(\/manga\/\d+\/[a-z0-9-]+)/i);
-            if (m && m[1]) {
+            if (m && m[1] && doesSlugMatchMangaTitle(mangaObj.name, m[1])) {
                 cache.mpPageUrl = `https://mangapill.com${m[1]}`;
                 return cache.mpPageUrl;
             }
@@ -457,7 +460,7 @@ async function runEngineGBatoAndNovelCool(mangaObj) {
                         const q = getSearchVariants(mangaObj.name)[0];
                         const sRaw = await scrapePageRace(`${hObj.host}/search/?name=${encodeURIComponent(q)}`, true);
                         const sm = sRaw.match(/(\/novel\/[A-Za-z0-9_-]+\.html)/i);
-                        if (sm && sm[1]) pageUrl = `${hObj.host}${sm[1]}`;
+                        if (sm && sm[1] && doesSlugMatchMangaTitle(mangaObj.name, sm[1])) pageUrl = `${hObj.host}${sm[1]}`;
                     }
                     if (!pageUrl) continue;
                     const ncSlugMatch = pageUrl.match(/\/novel\/([A-Za-z0-9_-]+)\.html/i);
@@ -493,7 +496,7 @@ async function runEngineGBatoAndNovelCool(mangaObj) {
                 if (!seriesUrl) {
                     const sRaw = await scrapePageRace(`${batoHost}/v3x-search?word=${encodeURIComponent(q)}`, true);
                     const sm = sRaw.match(/(?:https?:\/\/(?:xbato\.com|bato\.to|mangatoto\.com))?(\/title\/\d+[a-z0-9-]*)/i);
-                    if (sm && sm[1]) {
+                    if (sm && sm[1] && doesSlugMatchMangaTitle(mangaObj.name, sm[1])) {
                         seriesUrl = `${batoHost}${sm[1]}`;
                         cache.batoUrl = seriesUrl;
                     }
@@ -632,7 +635,7 @@ async function runEngineEWeebCentralAndNato(mangaObj) {
                             const sRaw = await scrapePageRace(`${mHost}/search/story/${qSlug}`, true);
                             const sm = sRaw.match(/(https?:\/\/(?:www\.)?(?:natomanga|mangakakalot|manganato|nelomanga)\.[a-z]+\/manga\/[a-z0-9_-]+)/i)
                                 || sRaw.match(/href=["'](\/manga\/[a-z0-9_-]+)["']/i);
-                            if (sm && sm[1]) {
+                            if (sm && sm[1] && doesSlugMatchMangaTitle(mangaObj.name, sm[1])) {
                                 natoSeriesUrl = sm[1].startsWith('http') ? sm[1] : `${mHost}${sm[1]}`;
                                 cache.natoUrl = natoSeriesUrl;
                                 break;
@@ -664,6 +667,138 @@ async function runEngineEWeebCentralAndNato(mangaObj) {
     ]);
 
     return out;
+}
+
+// ---------------- ENGINE H: UNIVERSAL MADARA, MANHWA & 18+ MULTI-HUB (MangaDistrict, Manga18, Manhwa18, Toonily, MangaRead, HariManga) ----------------
+const MADARA_HUB_SITES = [
+    // Portali Manhwa & Webtoon 18+ (attivi quando 18+ è ON o la serie è 18+)
+    { id: 'mangadistrict', label: '🇬🇧 MangaDistrict 18+', host: 'https://mangadistrict.com', pathPrefix: '(?:title|read-manga|manga)', searchTpl: 'https://mangadistrict.com/?s={q}&post_type=wp-manga', nsfw: true },
+    { id: 'manga18club', label: '🇬🇧 Manga18.club 18+', host: 'https://manga18.club', pathPrefix: 'manhwa', searchTpl: 'https://manga18.club/list-manga/{q_Path}', nsfw: true },
+    { id: 'manhwa18', label: '🇬🇧 Manhwa18.cc 18+', host: 'https://manhwa18.cc', pathPrefix: 'webtoon', searchTpl: 'https://manhwa18.cc/search?q={q}', nsfw: true },
+    { id: 'toonily', label: '🇬🇧 Toonily Manhwa', host: 'https://toonily.com', pathPrefix: '(?:webtoon|serie)', searchTpl: 'https://toonily.com/?s={q}&post_type=wp-manga', nsfw: true },
+    { id: 'mangaforfree', label: '🇬🇧 MangaForFree 18+', host: 'https://mangaforfree.net', pathPrefix: 'manga', searchTpl: 'https://mangaforfree.net/?s={q}&post_type=wp-manga', nsfw: true },
+    { id: 'yaoiscan', label: '🇬🇧 YaoiScan 18+', host: 'https://yaoiscan.com', pathPrefix: 'read', searchTpl: 'https://yaoiscan.com/?s={q}&post_type=wp-manga', nsfw: true },
+    // Portali Manhwa Action, Fantasy & Manga Generalisti (sempre attivi)
+    { id: 'mangaread', label: '🇬🇧 MangaRead HD', host: 'https://www.mangaread.org', pathPrefix: 'manga', searchTpl: 'https://www.mangaread.org/?s={q}&post_type=wp-manga', nsfw: false },
+    { id: 'harimanga', label: '🇬🇧 HariManga', host: 'https://harimanga.me', pathPrefix: 'manga', searchTpl: 'https://harimanga.me/?s={q}&post_type=wp-manga', nsfw: false },
+    { id: 'manhuaplus', label: '🇬🇧 ManhuaPlus', host: 'https://manhuaplus.org', pathPrefix: 'manga', searchTpl: 'https://manhuaplus.org/?s={q}&post_type=wp-manga', nsfw: false },
+    { id: 'aquamanga', label: '🇬🇧 AquaManga', host: 'https://aquamanga.org', pathPrefix: 'manga', searchTpl: 'https://aquamanga.org/?s={q}&post_type=wp-manga', nsfw: false },
+    { id: 'manhwafull', label: '🇬🇧 ManhwaFull', host: 'https://manhwafull.com', pathPrefix: 'manga', searchTpl: 'https://manhwafull.com/search?q={q}', nsfw: false }
+];
+
+async function scrapeSingleMadaraSite(mangaObj, siteCfg) {
+    if (state.disabledSources[siteCfg.id]) return [];
+    if (siteCfg.nsfw && !state.showNsfw && !mangaObj.is18) return [];
+
+    const cache = getCachedSlugObj(mangaObj);
+    if (!cache.madaraUrls) cache.madaraUrls = {};
+    let seriesUrl = cache.madaraUrls[siteCfg.id] || '';
+    const variants = getSearchVariants(mangaObj.name);
+    const hostClean = siteCfg.host.replace(/^https?:\/\//i, '');
+
+    if (!seriesUrl) {
+        // 1. Tentativo diretto sullo slug canonico riparato (es. `hypnotist-security-guard`) + ricerca live in parallelo!
+        for (const v of variants.slice(0, 2)) {
+            const guessSlug = v.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+            const sUrl = siteCfg.searchTpl
+                .replace('{q}', encodeURIComponent(v))
+                .replace('{q_Path}', encodeURIComponent(guessSlug));
+            try {
+                const sRaw = await scrapePageRace(sUrl, true);
+                const linkRx = new RegExp(`(?:https?:\\/\\/${escapeRegExp(hostClean)})?(\\/${siteCfg.pathPrefix}\\/([a-z0-9][a-z0-9-_]{2,90}))\\/?["')\\s<>]`, 'gi');
+                let lm;
+                while ((lm = linkRx.exec(sRaw)) !== null) {
+                    const slugPart = lm[2];
+                    if (/^(?:page|genre|tag|author|artist|status|type|chapter)/i.test(slugPart)) continue;
+                    if (doesSlugMatchMangaTitle(mangaObj.name, slugPart)) {
+                        seriesUrl = `${siteCfg.host}${lm[1].replace(/\/+$/, '')}/`;
+                        cache.madaraUrls[siteCfg.id] = seriesUrl;
+                        break;
+                    }
+                }
+                if (seriesUrl) break;
+            } catch (_) {}
+
+            // Fallback probe diretto URL slug per siti Madara che bloccano `/?s=` ma servono la scheda diretta (es. MangaDistrict `/title/hypnotist-security-guard/`)
+            if (!seriesUrl && siteCfg.id === 'mangadistrict') {
+                seriesUrl = `https://mangadistrict.com/title/${guessSlug}/`;
+            } else if (!seriesUrl && siteCfg.id === 'mangaread') {
+                seriesUrl = `https://www.mangaread.org/manga/${guessSlug}/`;
+            }
+            if (seriesUrl) break;
+        }
+    }
+
+    if (!seriesUrl) return [];
+
+    try {
+        let raw = await scrapePageRace(seriesUrl, true);
+        // Alcuni temi Madara caricano la lista capitoli via endpoint AJAX `/ajax/chapters/`
+        const slugMatch = seriesUrl.match(/\/([a-z0-9-_]+)\/?$/i);
+        if (!slugMatch || !doesSlugMatchMangaTitle(mangaObj.name, slugMatch[1])) return [];
+        const exactSlug = escapeRegExp(slugMatch[1]);
+
+        const parseChaptersFromBody = (bodyTxt) => {
+            const list = [];
+            const seen = new Set();
+            const chRx = new RegExp(`((?:https?:\\/\\/${escapeRegExp(hostClean)})?\\/[^"'\\s<>)]*?${exactSlug}\\/(?:chapter|ch|ep|episode)[-_]?(\\d+(?:[._-]\\d+)?)(?:[-_/a-z0-9]*?)\\/?)(?=["'\\s<>)]|$)`, 'gi');
+            let m;
+            while ((m = chRx.exec(bodyTxt)) !== null) {
+                const cUrl = m[1].startsWith('http') ? m[1] : `${siteCfg.host}${m[1]}`;
+                const num = parseFloat(m[2].replace(/[_-]/g, '.'));
+                if (!seen.has(cUrl) && !isNaN(num) && num >= 0) {
+                    seen.add(cUrl);
+                    list.push({
+                        uid: `${siteCfg.id}_${num}`,
+                        chapNum: num,
+                        title: `Capitolo ${num}`,
+                        lang: 'en',
+                        engine: 'madara',
+                        sourceId: siteCfg.id,
+                        engineLabel: siteCfg.label,
+                        readUrl: cUrl
+                    });
+                }
+            }
+            return list;
+        };
+
+        let found = parseChaptersFromBody(raw);
+        if (found.length === 0) {
+            try {
+                const ajaxRaw = await scrapePageRace(`${seriesUrl.replace(/\/+$/, '')}/ajax/chapters/`, true);
+                found = parseChaptersFromBody(ajaxRaw);
+            } catch (_) {}
+        }
+        if (found.length > 0) {
+            cache.madaraUrls[siteCfg.id] = seriesUrl;
+        }
+        return found;
+    } catch (_) {
+        return [];
+    }
+}
+
+async function runEngineHMadaraAndAdultManhwa(mangaObj, forcedSiteId = '') {
+    let activeSites = MADARA_HUB_SITES;
+    if (forcedSiteId) {
+        activeSites = MADARA_HUB_SITES.filter(s => s.id === forcedSiteId);
+    } else {
+        // Se 18+ è attivo o il titolo è 18+, interroga in parallelo i top hub 18+ + i top hub Manhwa/Manga!
+        const isAdultMode = Boolean(state.showNsfw || mangaObj.is18);
+        activeSites = isAdultMode
+            ? MADARA_HUB_SITES.filter(s => ['mangadistrict', 'manga18club', 'manhwa18', 'toonily', 'mangaread', 'harimanga'].includes(s.id))
+            : MADARA_HUB_SITES.filter(s => !s.nsfw && ['mangaread', 'harimanga', 'manhuaplus', 'aquamanga'].includes(s.id));
+    }
+
+    const settled = await Promise.allSettled(activeSites.map(site => scrapeSingleMadaraSite(mangaObj, site)));
+    const combined = [];
+    settled.forEach(res => {
+        if (res.status === 'fulfilled' && Array.isArray(res.value)) {
+            res.value.forEach(ch => combined.push(ch));
+        }
+    });
+    return combined;
 }
 
 // =========================================================================
@@ -951,6 +1086,65 @@ async function extractPagesFromSourceVariant(variant, logFn) {
             const mdRx = /https?:\/\/[^\s)"'<>\\]+?\.(?:jpg|jpeg|png|webp)(?:\?[^\s)"'<>\\]*)?/gi;
             while ((m = mdRx.exec(raw)) !== null) pushNato(m[0]);
         }
+        if (pages.length > 0) return pages;
+    }
+
+    // 10. Universal Madara & Manhwa 18+ Page Extractor (MangaDistrict, Manga18.club, Manhwa18, Toonily, MangaRead, HariManga, ManhuaPlus, AquaManga)
+    if (variant.engine === 'madara' && variant.readUrl) {
+        logFn(`Estrazione tavole HD da ${variant.engineLabel}...`);
+        const cleanTarget = stripMangaReadAnchors(variant.readUrl);
+        const listTarget = cleanTarget.includes('?') ? cleanTarget : `${cleanTarget.replace(/\/+$/, '')}/?style=list`;
+        let raw = '';
+        try {
+            raw = await scrapePageRace(listTarget, true);
+        } catch (_) {
+            raw = await scrapePageRace(cleanTarget, true);
+        }
+
+        const pages = [];
+        const seen = new Set();
+        const pushMadaraImg = (u) => {
+            const clean = String(u || '').replace(/\\+/g, '').trim();
+            if (!clean.startsWith('http') || seen.has(clean)) return;
+            if (/logo|avatar|favicon|banner|icon|loading|spinner|ads|gravatar|discord|patreon|ko-fi|cropped-|150x150|300x/i.test(clean)) return;
+            if (!/\.(?:jpg|jpeg|png|webp)(\?[^"'\s<>)]*)?$/i.test(clean)) return;
+            seen.add(clean);
+            pages.push({ displayUrl: buildWsrvScanUrl(clean, 93), rawUrl: clean, fullHd: clean });
+        };
+
+        // Priorità 1: Tag `<img class="wp-manga-chapter-img" data-src="..." / src="...">` (standard WordPress Madara)
+        const wpImgRx = /<img[^>]+wp-manga-chapter-img[^>]+>/gi;
+        let tagMatch;
+        while ((tagMatch = wpImgRx.exec(raw)) !== null) {
+            const tag = tagMatch[0];
+            const attrM = tag.match(/(?:data-src|data-lazy-src|data-cfsrc|src)=["']\s*(https?:\/\/[^"'\s<>]+)["']/i);
+            if (attrM && attrM[1]) pushMadaraImg(attrM[1]);
+        }
+
+        // Priorità 2: Contenitore `.reading-content` / `chapter-content` / array JS (`chapter_preloaded_images`)
+        if (pages.length === 0) {
+            const preloadArr = raw.match(/chapter_preloaded_images\s*=\s*\[([\s\S]*?)\]/i);
+            if (preloadArr && preloadArr[1]) {
+                (preloadArr[1].match(/https?:\\?\/\\?\/[^"'\s\]]+/gi) || []).forEach(s => pushMadaraImg(s.replace(/\\\//g, '/')));
+            }
+        }
+
+        // Priorità 3: Qualsiasi `data-src` / `data-lazy-src` / `src` di tavole capitolo o Markdown Jina
+        if (pages.length === 0) {
+            const genericAttrRx = /(?:data-src|data-lazy-src|data-original|src)=["']\s*(https?:\/\/[^"'\s<>]+?\.(?:jpg|jpeg|png|webp)(?:\?[^"'\s<>]*)?)\s*["']/gi;
+            let gm;
+            while ((gm = genericAttrRx.exec(raw)) !== null) {
+                if (/WP-manga|uploads\/manga|chapters|chapter-|cdn|manhwa|webtoon|media|img/i.test(gm[1])) {
+                    pushMadaraImg(gm[1]);
+                }
+            }
+        }
+        if (pages.length === 0) {
+            const mdImgRx = /!\[[^\]]*\]\((https?:\/\/[^)\s]+?\.(?:jpg|jpeg|png|webp)(?:\?[^)\s]*)?)\)/gi;
+            let mm;
+            while ((mm = mdImgRx.exec(raw)) !== null) pushMadaraImg(mm[1]);
+        }
+
         if (pages.length > 0) return pages;
     }
 
